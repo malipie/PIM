@@ -49,7 +49,7 @@ CTA na przyciskach przywrócono na polecenie użytkownika: „Umów prezentację
 
 ## 5. Alternatywy nagłówka
 
-Wdrożony, rzeczowy: „System PIM do porządkowania danych i katalogów B2B”.
+Wdrożony, rzeczowy: „System PIM do porządkowania danych i katalogów E-Commerce”.
 Korzyściowy do przyszłego testu: „Dane dostawców w jednym katalogu. Gotowe dla Twoich odbiorców”.
 Problemowy do przyszłego testu: „Ile razy poprawiasz ten sam produkt w różnych plikach?”.
 Nie dodano testowania A/B ani równoległych wersji strony.
