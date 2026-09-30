@@ -3,14 +3,19 @@
  * Wejście: *.dc.html w katalogu głównym. Wyjście: dist/.
  */
 import { promises as fs } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import * as cheerio from "cheerio";
+import { loadGuides, guideCard, articleSource, articleUrl, escapeHtml } from "./guides.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DIST = path.join(ROOT, "dist");
 const SITE = "https://harmonpim.pl"; // ← domena produkcyjna (jedno miejsce do zmiany)
 const SITE_NAME = "Harmon PIM";
 const LOGIN_URL = "https://app.harmonpim.pl/"; // przyciski „Zaloguj się" (nowa karta)
+
+const guides = await loadGuides(ROOT);
+const publishedGuides = guides.filter((article) => article.status === "published");
 
 const PAGES = [
   { src: "Harmon PIM - Landing.dc.html", out: "index.html", url: "/", crumb: null },
@@ -20,6 +25,9 @@ const PAGES = [
   { src: "Wdrozenie.dc.html", out: "wdrozenie/index.html", url: "/wdrozenie/", crumb: "Wdrożenie PIM" },
   { src: "Cennik.dc.html", out: "cennik/index.html", url: "/cennik/", crumb: "Cennik" },
   { src: "Kontakt.dc.html", out: "kontakt/index.html", url: "/kontakt/", crumb: "Kontakt" },
+  { src: "Dystrybutorzy.dc.html", out: "pim-dla-dystrybutorow/index.html", url: "/pim-dla-dystrybutorow/", crumb: "Dla dystrybutorów B2B", og: "produkt" },
+  { src: "Poradnik.dc.html", out: "poradnik/index.html", url: "/poradnik/", crumb: "Poradnik PIM", og: "poradnik" },
+  ...publishedGuides.map((article) => ({ article, out: articleUrl(article).slice(1) + "index.html", url: articleUrl(article), crumb: article.title, og: "poradnik" })),
 ];
 
 const LINK_MAP = {
@@ -30,9 +38,11 @@ const LINK_MAP = {
   "Wdrozenie.dc.html": "/wdrozenie/",
   "Cennik.dc.html": "/cennik/",
   "Kontakt.dc.html": "/kontakt/",
+  "Dystrybutorzy.dc.html": "/pim-dla-dystrybutorow/",
+  "Poradnik.dc.html": "/poradnik/",
 };
 
-// Zasoby: podstrona /zasoby/ nie istnieje — linki prowadzą do dokumentacji w aplikacji
+// Zasoby: podstrona /zasoby/ nie istnieje - linki prowadzą do dokumentacji w aplikacji
 const DOCS_LINKS = {
   "Zasoby.dc.html#selfhost": "https://app.harmonpim.pl/docs/selfhost",
   "Zasoby.dc.html#dokumentacja": "https://app.harmonpim.pl/docs/guide/feeds.html",
@@ -80,7 +90,7 @@ const ATTR_HOLES = {
 };
 for (let i = 0; i < 6; i++) ATTR_HOLES["fq" + i + "exp"] = { value: i === 0 ? "true" : "false", hook: ["data-exp", "fq" + i + "open"] };
 
-// Typy obiektów (landing) — initial typeIdx = 1
+// Typy obiektów (landing) - initial typeIdx = 1
 const TYPES = [
   { name: "Produkt", kind: "typ systemowy", fields: "sku · ean · nazwa · cena · media · atrybuty", rel: "Produkt ⇄ Części zamienne", relB: "Produkt ⇄ Etykieta energetyczna" },
   { name: "Części zamienne", kind: "typ własny", fields: "numer katalogowy · zamienniki · dostępność · cena", rel: "Części zamienne ⇄ Produkt", relB: "Części zamienne ⇄ Dostawca" },
@@ -135,7 +145,7 @@ function rewriteHref(href) {
 /** „Zasoby" w nagłówku: link → przycisk rozwijający (jak „Produkt");
  *  „Zasoby" w menu mobilnym: link → nagłówek z wciętą listą 4 pozycji docs. */
 function transformZasobyNav($, $root) {
-  // nagłówek — przejmij style z przycisku „Produkt"
+  // nagłówek - przejmij style z przycisku „Produkt"
   const $prodBtn = $root.find('button[onclick="{{ toggleProd }}"]').first();
   $root.find('a[href="Zasoby.dc.html"][aria-haspopup]').each((_, el) => {
     const $el = $(el);
@@ -157,6 +167,7 @@ function transformZasobyNav($, $root) {
     $(el).replaceWith(
       `<div style="padding:14px 2px 10px;font-size:16px;font-weight:600;color:#16233f">Zasoby</div>
 <div style="display:flex;flex-direction:column;padding:0 0 12px 14px;border-bottom:1px solid #eef2f7;border-left:2px solid #ffd0bd;margin-left:2px">
+${subLink("Poradnik.dc.html", "Poradnik PIM")}
 ${subLink("Zasoby.dc.html#selfhost", "Self-host Harmon")}
 ${subLink("Zasoby.dc.html#dokumentacja", "Dokumentacja")}
 ${subLink("Zasoby.dc.html#api", "Dokumentacja API")}
@@ -164,6 +175,30 @@ ${subLink("Zasoby.dc.html#licencja", "Licencja")}
 </div>`
     );
   });
+}
+
+/** Shared additions and current states for desktop, mobile and footer navigation. */
+function updateNavigation($, $root, page) {
+  $root.find('header a[aria-label="Harmon PIM - strona główna"]').attr("href", "/");
+  $root.find('header a[href="Integracje.dc.html"], footer a[href="Integracje.dc.html"]').each((_, el) => {
+    const $new = $(el).clone().attr("href", "Dystrybutorzy.dc.html").removeAttr("aria-current").text("Dla dystrybutorów B2B");
+    $(el).after($new);
+  });
+  $root.find('header sc-if[value="{{ zasOpen }}"] a[href="Zasoby.dc.html#selfhost"], footer a[href="Zasoby.dc.html#selfhost"]').each((_, el) => {
+    $(el).before($(el).clone().attr("href", "Poradnik.dc.html").text("Poradnik PIM"));
+  });
+  $root.find('header [aria-current]').removeAttr("aria-current");
+  $root.find('header nav > a, header nav button').each((_, el) => {
+    // The prototypes carry the old page's active border as an inline style.
+    const style = ($(el).attr("style") || "").replace(/border-bottom:[^;]*(;|$)/g, "").replace(/font-weight:600/g, "font-weight:500");
+    $(el).attr("style", style);
+  });
+  $root.find('header a[href]').each((_, el) => {
+    if (rewriteHref($(el).attr("href")) === page.url) $(el).attr("aria-current", "page");
+  });
+  const productPages = ["/produkt/", "/funkcje/", "/integracje/", "/pim-dla-dystrybutorow/"];
+  if (productPages.includes(page.url)) $root.find('button[onclick="{{ toggleProd }}"]').addClass("nav-current");
+  if (page.url.startsWith("/poradnik/")) $root.find('button[onclick="{{ toggleZas }}"]').addClass("nav-current");
 }
 
 const EVENT_ATTRS = {
@@ -179,7 +214,7 @@ const EVENT_ATTRS = {
 };
 
 function transformBody($, $root, { isModal = false, pageIsFirstImgEager = true } = {}) {
-  // 1) sc-if — od najgłębszych (przetwarzamy aż nie zostanie żaden)
+  // 1) sc-if - od najgłębszych (przetwarzamy aż nie zostanie żaden)
   let guard = 0;
   while (guard++ < 200) {
     const scifs = $root.find("sc-if").toArray();
@@ -305,7 +340,7 @@ function transformBody($, $root, { isModal = false, pageIsFirstImgEager = true }
     if (el.tagName === "a" && attribs.href) {
       const nowy = rewriteHref(attribs.href);
       $el.attr("href", nowy);
-      // dokumentacja w aplikacji — nowa karta
+      // dokumentacja w aplikacji - nowa karta
       if (nowy.startsWith("https://app.harmonpim.pl/docs/")) {
         $el.attr("target", "_blank").attr("rel", "noopener");
       }
@@ -403,7 +438,7 @@ function buildHead($, $helmet, page, extraLd) {
   const ogDesc = $helmet.find('meta[property="og:description"]').attr("content") || desc;
   const lds = $helmet.find('script[type="application/ld+json"]').toArray().map((s) => $(s).text().trim());
   const url = SITE + page.url;
-  const ogImg = SITE + "/assets/og/" + (page.out === "index.html" ? "landing" : page.url.replaceAll("/", "")) + ".png";
+  const ogImg = page.article ? SITE + (page.article.socialImage || page.article.image) : SITE + "/assets/og/" + (page.og || (page.out === "index.html" ? "landing" : page.url.replaceAll("/", ""))) + ".png";
 
   const head = [
     `<meta charset="utf-8">`,
@@ -415,13 +450,20 @@ function buildHead($, $helmet, page, extraLd) {
     `<meta name="theme-color" content="#0e1830">`,
     `<meta property="og:site_name" content="${SITE_NAME}">`,
     `<meta property="og:locale" content="pl_PL">`,
-    `<meta property="og:type" content="website">`,
+    `<meta property="og:type" content="${page.article ? "article" : "website"}">`,
     `<meta property="og:url" content="${url}">`,
     `<meta property="og:title" content="${ogTitle.replace(/"/g, "&quot;")}">`,
     `<meta property="og:description" content="${ogDesc.replace(/"/g, "&quot;")}">`,
     `<meta property="og:image" content="${ogImg}">`,
-    `<meta property="og:image:width" content="1200">`,
-    `<meta property="og:image:height" content="630">`,
+    `<meta property="og:image:width" content="${page.article?.imageWidth || 1200}">`,
+    `<meta property="og:image:height" content="${page.article?.imageHeight || 630}">`,
+    ...(page.article ? [
+      `<meta property="og:image:alt" content="${escapeHtml(page.article.imageAlt)}">`,
+      ...(page.article.author?.trim() ? [`<meta name="author" content="${escapeHtml(page.article.author)}">`] : []),
+      `<meta property="article:published_time" content="${page.article.datePublished}">`,
+      `<meta property="article:modified_time" content="${page.article.dateModified}">`,
+      `<meta name="twitter:image:alt" content="${escapeHtml(page.article.imageAlt)}">`,
+    ] : []),
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${ogTitle.replace(/"/g, "&quot;")}">`,
     `<meta name="twitter:description" content="${ogDesc.replace(/"/g, "&quot;")}">`,
@@ -441,22 +483,39 @@ function buildHead($, $helmet, page, extraLd) {
 }
 
 // ---------- main ----------
+// Only the generated guide directory is cleared, so a withdrawn article cannot remain live.
+await fs.rm(path.join(DIST, "poradnik"), { recursive: true, force: true });
+const sharedSource = cheerio.load(await fs.readFile(path.join(ROOT, "Harmon PIM - Landing.dc.html"), "utf8"));
+const sharedHeader = sharedSource.html(sharedSource("header").first());
+const sharedFooter = sharedSource.html(sharedSource("footer").first());
 const modalFragment = await buildModalFragment();
 let baseCss = null;
 
 for (const page of PAGES) {
-  const raw = await fs.readFile(path.join(ROOT, page.src), "utf8");
+  const raw = page.article ? await articleSource(ROOT, page.article) : await fs.readFile(path.join(ROOT, page.src), "utf8");
   const $ = cheerio.load(raw.replace(/<helmet(\s|>)/gi, "<sc-helmet$1").replace(/<\/helmet\s*>/gi, "</sc-helmet>"));
   const $x = $("x-dc");
+  $x.find("site-header").replaceWith(sharedHeader);
+  $x.find("site-footer").replaceWith(sharedFooter);
+  $x.find("[data-guide-articles]").html(guides.map(guideCard).join("\n"));
+  if (page.article) {
+    const $toc = $x.find("[data-article-toc]");
+    $x.find(".article-body h2").each((i, el) => {
+      const id = $(el).attr("id") || "sekcja-" + (i + 1);
+      $(el).attr("id", id);
+      $toc.append($("<a></a>").attr("href", "#" + id).text($(el).text()));
+    });
+  }
   const $helmet = $x.find("sc-helmet").first();
 
-  // CSS bazowy z helmetu (identyczny na wszystkich stronach — zweryfikuj)
+  // CSS bazowy z helmetu (identyczny na wszystkich stronach - zweryfikuj)
   // CSS bazowy: landing (pierwsza strona) jest nadzbiorem pozostałych (dodatkowo @keyframes blink i selecty)
   const css = $helmet.find("style").toArray().map((s) => $(s).text()).join("\n").trim();
   if (baseCss === null) baseCss = css;
 
   $helmet.remove();
   transformZasobyNav($, $x);
+  updateNavigation($, $x, page);
   transformBody($, $x, { isModal: false, pageIsFirstImgEager: page.url === "/" });
 
   const extraLd = [];
@@ -473,6 +532,23 @@ for (const page of PAGES) {
         { "@type": "ListItem", position: 2, name: page.crumb, item: SITE + page.url },
       ],
     });
+  }
+
+  if (page.article) {
+    const breadcrumbs = extraLd.find((ld) => ld["@type"] === "BreadcrumbList");
+    breadcrumbs.itemListElement.splice(1, 0, { "@type": "ListItem", position: 2, name: "Poradnik PIM", item: SITE + "/poradnik/" });
+    breadcrumbs.itemListElement[2].position = 3;
+    extraLd.push({
+      "@context": "https://schema.org", "@type": "Article",
+      headline: page.article.title, description: page.article.description,
+      datePublished: page.article.datePublished, dateModified: page.article.dateModified,
+      ...(page.article.author?.trim() ? { author: { "@type": "Person", name: page.article.author } } : {}),
+      publisher: { "@type": "Organization", name: SITE_NAME, url: SITE },
+      image: SITE + page.article.image, mainEntityOfPage: SITE + page.url, inLanguage: "pl-PL",
+    });
+  }
+  if (page.url === "/poradnik/") {
+    extraLd.push({ "@context": "https://schema.org", "@type": "CollectionPage", name: "Poradnik PIM - wybór, dane i wdrożenie", url: SITE + page.url, inLanguage: "pl-PL", hasPart: publishedGuides.map((article) => ({ "@type": "Article", headline: article.title, url: SITE + articleUrl(article) })) });
   }
 
   // FAQPage z markupu (o ile helmet nie zawiera już własnego)
@@ -519,7 +595,7 @@ for (const page of PAGES) {
 
   const headHtml = buildHead($, $helmet, page, extraLd);
 
-  // dc-import (modal) — sc-if został już przetworzony; znajdź placeholder
+  // dc-import (modal) - sc-if został już przetworzony; znajdź placeholder
   $x.find("dc-import").each((_, el) => {
     const $el = $(el);
     const $parent = $el.parent();
@@ -527,7 +603,7 @@ for (const page of PAGES) {
     else $el.replaceWith(modalFragment); // data-if wylądował na samym dc-import
   });
 
-  // aktywna pozycja nawigacji (podkreślenie robi prototyp przez style — sprawdź czy jest w źródle; nic nie robimy)
+  // aktywna pozycja nawigacji (podkreślenie robi prototyp przez style - sprawdź czy jest w źródle; nic nie robimy)
 
   const bodyHtml = $x.html();
   const doc = `<!DOCTYPE html>
@@ -547,6 +623,7 @@ ${bodyHtml}
 }
 
 // ---------- main.css ----------
+const editorialCss = await fs.readFile(path.join(ROOT, "tools", "editorial.css"), "utf8");
 const fontsCss = await fs.readFile(path.join(ROOT, "tools", "fonts.css"), "utf8");
 const hoverCss = [...hoverClasses.entries()]
   .map(([key, cls]) => {
@@ -568,7 +645,7 @@ const layoutCss = `
 }
 `;
 await fs.mkdir(path.join(DIST, "assets/css"), { recursive: true });
-await fs.writeFile(path.join(DIST, "assets/css/main.css"), [fontsCss, baseCss, layoutCss, hoverCss].join("\n"));
+await fs.writeFile(path.join(DIST, "assets/css/main.css"), [fontsCss, baseCss, layoutCss, hoverCss, editorialCss].join("\n"));
 console.log("✓ assets/css/main.css");
 
 // pliki statyczne (site.js, robots, sitemap, .htaccess, 404, favicony)
@@ -576,3 +653,29 @@ await fs.cp(path.join(ROOT, "static"), DIST, { recursive: true });
 // katalog roboczy z oryginałami logotypów nie idzie na serwer
 await fs.rm(path.join(DIST, "assets/logos/new"), { recursive: true, force: true });
 console.log("✓ static/ → dist/");
+
+// Production caches assets for a year. New content gets a new URL; old URLs
+// remain available for visitors who still have a previous HTML page open.
+const versionedAssets = new Map();
+for (const asset of ["assets/css/main.css", "assets/js/site.js"]) {
+  const content = await fs.readFile(path.join(DIST, asset));
+  const version = createHash("sha256").update(content).digest("hex").slice(0, 12);
+  const ext = path.extname(asset);
+  const versioned = asset.slice(0, -ext.length) + "." + version + ext;
+  await fs.writeFile(path.join(DIST, versioned), content);
+  versionedAssets.set("/" + asset, "/" + versioned);
+}
+for (const file of [...PAGES.map((page) => page.out), "404.html"]) {
+  const output = path.join(DIST, file);
+  let html = await fs.readFile(output, "utf8");
+  for (const [original, versioned] of versionedAssets) html = html.replaceAll(`"${original}"`, `"${versioned}"`);
+  await fs.writeFile(output, html);
+}
+console.log("✓ wersjonowane adresy CSS i JavaScript");
+
+// One source of truth: only pages actually built belong in the sitemap.
+await fs.writeFile(path.join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${PAGES.map((page) => `  <url><loc>${SITE}${page.url}</loc>${page.article ? `<lastmod>${page.article.dateModified}</lastmod>` : ""}</url>`).join("\n")}
+</urlset>\n`);
+console.log("✓ sitemap.xml", PAGES.length, "stron (bez nieopublikowanych artykułów)");

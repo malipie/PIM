@@ -1,0 +1,44 @@
+/** Exercise publishing and withdrawing an article in a disposable copy, never the local preview. */
+import assert from 'node:assert/strict';
+import {promises as fs} from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import {execFileSync} from 'node:child_process';
+import * as cheerio from 'cheerio';
+const root=path.resolve(import.meta.dirname,'..');
+const fixture=await fs.mkdtemp(path.join(os.tmpdir(),'harmon-guide-build-'));
+try {
+  for(const name of await fs.readdir(root)) if(name.endsWith('.dc.html')) await fs.copyFile(path.join(root,name),path.join(fixture,name));
+  await fs.cp(path.join(root,'tools'),path.join(fixture,'tools'),{recursive:true});
+  await fs.cp(path.join(root,'static'),path.join(fixture,'static'),{recursive:true});
+  await fs.cp(path.join(root,'content'),path.join(fixture,'content'),{recursive:true});
+  await fs.symlink(path.join(root,'node_modules'),path.join(fixture,'node_modules'),'dir');
+  const articles=JSON.parse(await fs.readFile(path.join(fixture,'content/poradnik.json'),'utf8'));
+  const article=articles[0];article.status='published';article.author='Autor testowy';article.datePublished='2026-09-29';article.dateModified='2026-09-29';
+  const catalog=path.join(fixture,'content/poradnik.json');
+  const save=()=>fs.writeFile(catalog,JSON.stringify(articles));
+  const build=()=>execFileSync(process.execPath,['tools/build.mjs'],{cwd:fixture,stdio:'pipe'});
+  await save();
+  await fs.rm(path.join(fixture,'content/poradnik',article.slug+'.html'),{force:true});
+  assert.throws(build, 'Publishing without article content must fail');
+  await fs.writeFile(path.join(fixture,'content/poradnik',article.slug+'.html'),'<h2>Test generowania</h2><p>Treść wyłącznie technicznego testu, poza katalogiem podglądu.</p>');
+  build();
+  const output=path.join(fixture,'dist/poradnik',article.slug,'index.html');
+  const $=cheerio.load(await fs.readFile(output,'utf8'));
+  assert.equal($('h1').text(),article.title);
+  assert.equal($('.article-cover img').attr('src'),article.image);
+  assert.equal($('meta[property="og:image"]').attr('content'),'https://harmonpim.pl'+(article.socialImage||article.image));
+  assert.equal($('[data-article-toc] a').attr('href'),'#sekcja-1');
+  assert.equal($('.article-body h2').attr('id'),'sekcja-1');
+  const data=$('script[type="application/ld+json"]').toArray().map(el=>JSON.parse($(el).text()));
+  assert.equal(data.find(x=>x['@type']==='Article').author.name,'Autor testowy');
+  assert.equal(data.find(x=>x['@type']==='BreadcrumbList').itemListElement.length,3);
+  assert.match(await fs.readFile(path.join(fixture,'dist/sitemap.xml'),'utf8'),/poradnik\/pim-a-erp\//);
+  const index=cheerio.load(await fs.readFile(path.join(fixture,'dist/poradnik/index.html'),'utf8'));
+  assert.equal(index('.blog-post time').attr('datetime'),'2026-09-29');
+  assert.ok(index('.blog-post a[href="/poradnik/pim-a-erp/"]').length);
+  article.status='planned';await save();build();
+  await assert.rejects(fs.access(output));
+  assert.doesNotMatch(await fs.readFile(path.join(fixture,'dist/sitemap.xml'),'utf8'),/poradnik\/pim-a-erp\//);
+  console.log('PASS: incomplete articles blocked; published article, metadata, table of contents and sitemap generated; withdrawn article removed. Local preview untouched.');
+} finally {await fs.rm(fixture,{recursive:true,force:true});}

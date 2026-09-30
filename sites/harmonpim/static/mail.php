@@ -1,16 +1,16 @@
 <?php
 /**
- * Harmon PIM — wysyłka formularzy (modal demo + formularz kontaktowy).
+ * Harmon PIM - wysyłka formularzy (modal demo + formularz kontaktowy).
  * Jedyny plik wymagający PHP; reszta strony jest w pełni statyczna.
  */
 
 // ── KONFIGURACJA ──────────────────────────────────────────────────────────
-// Zgłoszenia trafiają na firmową skrzynkę w Hostingerze — rekordy MX apexu
+// Zgłoszenia trafiają na firmową skrzynkę w Hostingerze - rekordy MX apexu
 // wskazują mx1/mx2.hostinger.com. Kanał NADAWCZY (Resend) jest niezależny od
 // odbiorczego i siedzi na subdomenie `send`, więc ewentualna zmiana dostawcy
 // skrzynki nie wymaga tu żadnej korekty poza tą jedną linią.
 $ADRES_DOCELOWY = "kontakt@harmonpim.pl";
-// Nadawca techniczny — bez myślnika, żeby zgadzał się z MAILER_FROM aplikacji
+// Nadawca techniczny - bez myślnika, żeby zgadzał się z MAILER_FROM aplikacji
 // PIM. Jeden adres nadawcy = jedna reputacja do zbudowania, nie dwie.
 $ADRES_NADAWCY  = "noreply@harmonpim.pl";
 // ──────────────────────────────────────────────────────────────────────────
@@ -51,7 +51,7 @@ if ((string)($_POST["formularz"] ?? "") === "kontakt") {
            . "Firma: $firma\n\n"
            . "Wiadomość:\n$wiadomosc\n";
 } else {
-    $temat = "Zgłoszenie prezentacji Harmon PIM";
+    $temat = "Zgłoszenie 15-minutowej rozmowy o Harmon PIM";
     $platforma = pole("platforma", 100);
     $sku = pole("sku", 100);
     $tresc = "Imię: $imie\n"

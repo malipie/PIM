@@ -1,4 +1,4 @@
-# Harmon PIM — strona marketingowa harmonpim.pl.
+# Harmon PIM - strona marketingowa harmonpim.pl.
 #
 # TOPOLOGIA PO CUTOVERZE (2026-08-07):
 # Ten kontener NIE publikuje już portów. TLS terminuje `pim-caddy` ze stacku
@@ -7,8 +7,8 @@
 # Dzięki temu jeden Caddy trzyma 80/443 dla obu hostów, a cała logika strony
 # (PHP dla mail.php, cache, 404, CSP) zostaje tutaj.
 #
-# Deploy:  ./serwer/deploy.sh            — sama treść (dist/)
-#          ./serwer/deploy.sh --config   — dodatkowo Caddyfile + ten plik
+# Deploy:  ./serwer/deploy.sh            - sama treść (dist/)
+#          ./serwer/deploy.sh --config   - dodatkowo Caddyfile + ten plik
 #
 # Obraz: ten sam FrankenPHP (Caddy + PHP), co apps/api w stacku PIM.
 
@@ -24,7 +24,7 @@ services:
     image: harmon-www:local
     restart: unless-stopped
 
-    # UWAGA — NIE dodawaj tu `ports:`. Port 80 i 443 na hoście należą do
+    # UWAGA - NIE dodawaj tu `ports:`. Port 80 i 443 na hoście należą do
     # `pim-caddy`; publikacja stąd kończy się błędem "port is already
     # allocated" i kontener nie wstaje, co zdejmuje harmonpim.pl z sieci.
 
@@ -40,9 +40,9 @@ services:
       - ./Caddyfile:/etc/frankenphp/Caddyfile:ro
       - ./site:/srv/site:ro
       # Konfiguracja msmtp z kluczem API Resend. Plik żyje WYŁĄCZNIE na
-      # serwerze (600, root) i nie jest wersjonowany — nie dopisuj go do repo.
+      # serwerze (600, root) i nie jest wersjonowany - nie dopisuj go do repo.
       - /etc/msmtprc:/etc/msmtprc:ro
-      # Zostają na wypadek powrotu do samodzielnego terminowania TLS —
+      # Zostają na wypadek powrotu do samodzielnego terminowania TLS -
       # przy pracy za pim-caddy są nieużywane, ale nic nie kosztują.
       - caddy_data:/data
       - caddy_config:/config

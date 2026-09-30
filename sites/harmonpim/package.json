@@ -5,7 +5,9 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "serve": "node tools/serve.mjs",
-    "test": "node tools/test-interactions.mjs"
+    "test": "node tools/test-interactions.mjs",
+    "test:site": "node tools/test-site.mjs",
+    "test:guides": "node tools/test-guide-build.mjs"
   },
   "devDependencies": {
     "cheerio": "^1.2.0",

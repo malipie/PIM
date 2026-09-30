@@ -8,10 +8,10 @@
 <body>
 <x-dc>
 <helmet>
-<title>Wdrożenie PIM - jak przebiega i kto je prowadzi | Harmon PIM</title>
-<meta name="description" content="Wdrożenie PIM od strony praktycznej: cztery etapy projektu, zespół wdrożeniowy po naszej stronie (konsultant, architekt struktury danych, integrator, opiekun po starcie) oraz to, jak układamy strukturę danych i integracje.">
-<meta property="og:title" content="Wdrożenie PIM - jak przebiega i kto je prowadzi | Harmon PIM">
-<meta property="og:description" content="PIM łączy pracę kilku działów. Oprogramowanie to część sukcesu - drugą jest zespół, który pomoże je ułożyć.">
+<title>Wdrożenie PIM - etapy i migracja danych | Harmon</title>
+<meta name="description" content="Jak wdrożyć PIM? Poznaj etapy wdrożenia systemu PIM: przygotowanie danych, migrację, integracje i szkolenie. Sprawdź podział pracy z zespołem Harmon.">
+<meta property="og:title" content="Wdrożenie PIM - etapy i migracja danych | Harmon">
+<meta property="og:description" content="Jak wdrożyć PIM? Poznaj etapy wdrożenia systemu PIM: przygotowanie danych, migrację, integracje i szkolenie. Sprawdź podział pracy z zespołem Harmon.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff'/%3E%3Crect x='7.5' y='6' width='9' height='52' rx='4.5' fill='%230E1830'/%3E%3Crect x='21' y='24' width='9' height='19' rx='4.5' fill='%230E1830'/%3E%3Crect x='34.5' y='24' width='9' height='13' rx='4.5' fill='%23FF4F00'/%3E%3Crect x='48' y='24' width='9' height='34' rx='4.5' fill='%230E1830'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -102,17 +102,17 @@ input { font-family: inherit; letter-spacing: -0.011em; }
       <span style="color:#c8d5e6">/</span>
       <span>Wdrożenie PIM</span>
     </div>
-    <h1 data-reveal="1" style="margin:16px 0 0;font-size:clamp(32px,4.2vw,54px);font-weight:800;letter-spacing:-0.04em;line-height:1.04;color:#16233f;text-wrap:balance">Wdrożenie PIM to projekt. Możesz liczyć na naszą pomoc.</h1>
-    <p data-reveal="2" style="margin:20px auto 0;max-width:680px;font-size:19px;line-height:1.55;color:#2f405a;text-wrap:pretty">PIM łączy pracę kilku działów i musi wpasować się w to, jak pracuje organizacja przy okazji poprawiając niektóre procesy. Samo oprogramowanie to tylko część sukcesu - drugą jest zespół, który pomoże je wdrożyć. Przy każdym wdrożeniu pracują z Tobą nasi specjaliści: pomagają zamodelować strukturę danych i przeprowadzają integracje.</p>
+    <h1 data-reveal="1" style="margin:16px 0 0;font-size:clamp(32px,4.2vw,54px);font-weight:800;letter-spacing:-0.04em;line-height:1.04;color:#16233f;text-wrap:balance">Wdrożenie PIM - etapy, dane i integracje</h1>
+    <p data-reveal="2" style="margin:20px auto 0;max-width:680px;font-size:19px;line-height:1.55;color:#2f405a;text-wrap:pretty">Wdrożenie systemu PIM zaczynamy od Twojego katalogu i sposobu pracy. Ustalamy strukturę, przygotowujemy migrację danych do PIM i integracje, a następnie szkolimy zespół. Wspólnie określamy zakres konfiguracji, dodatkowych prac i odpowiedzialności.</p>
     <div data-reveal="3" style="margin-top:30px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
-      <a href="#zespol" style="display:inline-flex;background:#f6f8fb;border:1px solid #e3e9f1;border-radius:999px;padding:8px 15px;font-family:'Inter', system-ui, sans-serif;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#2f405a;text-decoration:none" style-hover="border-color:#ffb894;background:#fff1ec;color:#bd3a08;text-decoration:none">Nasz zespół</a>
+      <a href="#zespol" style="display:inline-flex;background:#f6f8fb;border:1px solid #e3e9f1;border-radius:999px;padding:8px 15px;font-family:'Inter', system-ui, sans-serif;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#2f405a;text-decoration:none" style-hover="border-color:#ffb894;background:#fff1ec;color:#bd3a08;text-decoration:none">Role we wdrożeniu</a>
       <a href="#przebieg" style="display:inline-flex;background:#f6f8fb;border:1px solid #e3e9f1;border-radius:999px;padding:8px 15px;font-family:'Inter', system-ui, sans-serif;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#2f405a;text-decoration:none" style-hover="border-color:#ffb894;background:#fff1ec;color:#bd3a08;text-decoration:none">Jak przebiega</a>
     </div>
   </div>
 </section>
 
 <sc-if value="{{ pokazZespol }}" hint-placeholder-val="{{ true }}">
-<section id="zespol" data-screen-label="Nasz zespół" style="background:linear-gradient(180deg,#ffdcc9 0%,#fff1ec 55%);border-radius:clamp(44px,8vw,130px) clamp(44px,8vw,130px) 0 0;padding:112px 24px 112px;scroll-margin-top:70px">
+<section id="zespol" data-screen-label="Role we wdrożeniu" style="background:linear-gradient(180deg,#ffdcc9 0%,#fff1ec 55%);border-radius:clamp(44px,8vw,130px) clamp(44px,8vw,130px) 0 0;padding:112px 24px 112px;scroll-margin-top:70px">
   <div style="max-width:1200px;margin:0 auto">
     <div data-reveal="0" style="max-width:720px;margin:0 auto;text-align:center">
       <h2 style="margin:14px 0 0;font-size:clamp(27px,3.2vw,40px);font-weight:800;letter-spacing:-0.035em;line-height:1.08;color:#16233f;text-wrap:balance">Nie zostajesz sam z pustym systemem</h2>
@@ -143,7 +143,7 @@ input { font-family: inherit; letter-spacing: -0.011em; }
 <section id="przebieg" data-screen-label="Jak przebiega" style="background:#ffffff;padding:104px 24px 110px;scroll-margin-top:70px">
   <div style="max-width:1200px;margin:0 auto">
     <div data-reveal="0" style="max-width:700px;margin:0 auto;text-align:center">
-      <h2 style="margin:14px 0 0;font-size:clamp(27px,3.2vw,40px);font-weight:800;letter-spacing:-0.035em;line-height:1.08;color:#16233f;text-wrap:balance">Cztery etapy, jeden zespół</h2>
+      <h2 style="margin:14px 0 0;font-size:clamp(27px,3.2vw,40px);font-weight:800;letter-spacing:-0.035em;line-height:1.08;color:#16233f;text-wrap:balance">Jak wdrożyć PIM? Cztery etapy uruchomienia</h2>
       <p style="margin:16px 0 0;font-size:17.5px;line-height:1.6;color:#5b6b87;text-wrap:pretty">Zaczynamy od rozmowy o procesie, a nie od konfiguracji. Pierwsze produkty widzisz w systemie w kilka dni.</p>
     </div>
     <div style="margin-top:44px;display:flex;flex-wrap:wrap;align-items:stretch;gap:18px">
@@ -159,8 +159,8 @@ input { font-family: inherit; letter-spacing: -0.011em; }
       </div>
       <div data-reveal="3" style="flex:1 1 260px;background:#f6f8fb;border:1px solid #e3e9f1;border-radius:20px;padding:26px 24px;display:flex;flex-direction:column;gap:14px">
         <span style="font-family:'Inter', system-ui, sans-serif;font-variant-numeric:tabular-nums;font-size:11px;font-weight:500;letter-spacing:0.14em;color:#9fadc2">03</span>
-        <h3 style="margin:0;font-size:19px;font-weight:600;letter-spacing:-0.02em;color:#16233f">Integracje i migracja</h3>
-        <p style="margin:0;font-size:15px;font-weight:300;line-height:1.7;color:#55647f;text-wrap:pretty">Podłączenie sklepu, ERP i kanałów, przeniesienie danych z arkuszy oraz uporządkowanie tego, co przyszło z importu.</p>
+        <h3 style="margin:0;font-size:19px;font-weight:600;letter-spacing:-0.02em;color:#16233f">Migracja danych do PIM i integracje</h3>
+        <p style="margin:0;font-size:15px;font-weight:300;line-height:1.7;color:#55647f;text-wrap:pretty">Mapujemy pola i wykonujemy import próbny. Sprawdzamy identyfikatory, warianty, zdjęcia i wartości atrybutów. Po akceptacji wyniku przenosimy uzgodniony zakres danych i uruchamiamy wymianę ze sklepem oraz ERP.</p>
       </div>
       <div data-reveal="4" style="flex:1 1 260px;background:#f6f8fb;border:1px solid #e3e9f1;border-radius:20px;padding:26px 24px;display:flex;flex-direction:column;gap:14px">
         <span style="font-family:'Inter', system-ui, sans-serif;font-variant-numeric:tabular-nums;font-size:11px;font-weight:500;letter-spacing:0.14em;color:#9fadc2">04</span>
@@ -171,10 +171,11 @@ input { font-family: inherit; letter-spacing: -0.011em; }
   </div>
 </section>
 
+<section class="content-section preparation-section" id="przygotowanie-danych"><div class="content-wrap"><div class="section-heading"><span class="eyebrow">Przygotowanie danych do PIM</span><h2>Jak przygotować dane do wdrożenia PIM?</h2><p>Nie musisz mieć idealnego katalogu. Potrzebujemy próbki, która pokazuje, z jakimi danymi pracuje Twój zespół.</p></div><ol class="preparation-list"><li><span class="check-number">01</span><div><h3>Próbka danych od dostawców</h3><p>Przygotuj reprezentatywny plik CSV, Excel lub XML. Wybierz także produkty z brakami i nietypowymi parametrami.</p></div></li><li><span class="check-number">02</span><div><h3>Identyfikatory i warianty</h3><p>Wskaż SKU, EAN lub numer producenta oraz powiązania między wariantami. Podaj liczbę produktów i wariantów.</p></div></li><li><span class="check-number">03</span><div><h3>Zdjęcia i dokumenty</h3><p>Określ, gdzie są pliki, jak są nazywane i jak łączą się z produktami. Uwzględnij instrukcje i karty techniczne.</p></div></li><li><span class="check-number">04</span><div><h3>Systemy i odbiorcy</h3><p>Wypisz ERP, sklepy, partnerów B2B i inne kanały. Przygotuj przykład pliku, którego oczekuje odbiorca.</p></div></li><li><span class="check-number">05</span><div><h3>Aktualizacje i źródła prawdy</h3><p>Ustal, skąd pochodzą poszczególne pola, jak często się zmieniają i które dane może nadpisywać import.</p></div></li><li><span class="check-number">06</span><div><h3>Odpowiedzialność i odbiór</h3><p>Wskaż osoby zatwierdzające strukturę, uzupełniające dane i testujące eksport. Ustal, co ma działać na koniec pierwszego etapu.</p></div></li></ol><div class="responsibility-grid"><div><span class="eyebrow">Po stronie Harmon</span><h3>Model i sposób wymiany danych</h3><p>Uzgadniamy konfigurację, mapowanie danych, import próbny i eksport. Dodatkowe integracje oraz prace programistyczne otrzymują osobny zakres.</p></div><div><span class="eyebrow">Po Twojej stronie</span><h3>Dane i reguły biznesowe</h3><p>Udostępniasz pliki i dostęp do systemów, wyjaśniasz znaczenie pól, wskazujesz właścicieli danych i akceptujesz wynik testów.</p></div></div><div class="section-actions"><a class="button-secondary" href="/cennik/#koszt-wdrozenia">Sprawdź koszt wdrożenia PIM <span aria-hidden="true">→</span></a><a class="text-link" href="/pim-dla-dystrybutorow/">Poznaj proces dla dystrybutora</a></div></div></section>
 <section data-screen-label="Domknięcie" style="position:relative;z-index:1;background:#0e1830;background-image:radial-gradient(720px 620px at 50% -10%,#1d2c47,rgba(29,44,71,0));border-radius:0 0 clamp(44px,8vw,130px) clamp(44px,8vw,130px);padding:132px 24px;display:flex;align-items:center;min-height:560px;box-sizing:border-box;overflow:hidden">
   <div style="max-width:900px;margin:0 auto;text-align:center;width:100%">
     <h2 data-reveal="0" style="margin:0;font-size:clamp(30px,3.8vw,48px);font-weight:800;letter-spacing:-0.035em;line-height:1.06;color:#ffffff;text-wrap:balance">Opowiedz o swoim katalogu i procesie</h2>
-    <p data-reveal="1" style="margin:20px auto 0;max-width:620px;font-size:19px;line-height:1.55;color:rgba(255,255,255,.78);text-wrap:pretty">30 minut rozmowy wystarczy, żeby powiedzieć, jak wyglądałoby wdrożenie w Twojej organizacji, ile realnie zajmie i jakie będą koszty.</p>
+    <p data-reveal="1" style="margin:20px auto 0;max-width:620px;font-size:19px;line-height:1.55;color:rgba(255,255,255,.78);text-wrap:pretty">15 minut rozmowy wystarczy, żeby powiedzieć, jak wyglądałoby wdrożenie w Twojej organizacji, ile realnie zajmie i jakie będą koszty.</p>
     <div data-reveal="2" style="margin-top:36px;display:flex;justify-content:center;align-items:center;gap:14px 16px;flex-wrap:wrap">
       <button type="button" onClick="{{ openModal }}" style="background:#ff4f00;color:#ffffff;font-size:19px;font-weight:700;padding:15px 30px;border-radius:12px;border:none;cursor:pointer;transition:background .15s ease,transform .15s ease" style-hover="background:#e64700;transform:translateY(-1px)" style-focus="outline:none;box-shadow:0 0 0 4px rgba(255,79,0,.24)">Zapytaj o szczegóły wdrożenia</button>
     </div>

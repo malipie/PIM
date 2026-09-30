@@ -1,4 +1,4 @@
-/* Harmon PIM — interakcje strony (wersja statyczna, bez zależności). */
+/* Harmon PIM - interakcje strony (wersja statyczna, bez zależności). */
 (function () {
   "use strict";
   var d = document;
@@ -89,6 +89,8 @@
     el.textContent = "Nie udało się wysłać zgłoszenia. Spróbuj ponownie za chwilę albo napisz na kontakt@harmonpim.pl.";
   }
   function wyslij(form, typ, poSukcesie) {
+    if (form.dataset.submitting === "true") return;
+    form.dataset.submitting = "true";
     var dane = new FormData(form);
     dane.append("formularz", typ);
     dane.append("_t", "harmon");
@@ -96,16 +98,25 @@
     var napis = btn ? btn.textContent : "";
     if (btn) { btn.disabled = true; btn.textContent = "Wysyłanie…"; }
     fetch("/mail.php", { method: "POST", body: dane })
-      .then(function (r) { return r.json(); })
+      .then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); })
       .then(function (j) {
         if (!j.ok) throw new Error("mail");
         var blad = form.querySelector(".form-blad");
         if (blad) blad.remove();
         form.reset();
         poSukcesie();
+        // Only a confirmed submission counts. Never pass names, email or message contents.
+        // On localhost this stays in dataLayer; the GA loader is production-only.
+        if (typeof window.gtag === "function") window.gtag("event", "generate_lead", {
+          form_name: typ === "kontakt" ? "contact" : "conversation",
+          method: "website_form",
+        });
       })
       .catch(function () { pokazBlad(form); })
-      .finally(function () { if (btn) { btn.disabled = false; btn.textContent = napis; } });
+      .finally(function () {
+        delete form.dataset.submitting;
+        if (btn) { btn.disabled = false; btn.textContent = napis; }
+      });
   }
 
   // ---------- akcje ----------
@@ -147,7 +158,7 @@
     var el = e.target.closest("[data-submit]");
     if (el && actions[el.getAttribute("data-submit")]) actions[el.getAttribute("data-submit")](e, el);
   });
-  // honeypot antyspamowy — niewidoczne pole, które wypełni tylko bot
+  // honeypot antyspamowy - niewidoczne pole, które wypełni tylko bot
   d.querySelectorAll('form[data-submit="modalSubmit"], form[data-submit="submitDemo"]').forEach(function (form) {
     var hp = d.createElement("input");
     hp.type = "text";
@@ -306,7 +317,7 @@
   // Tryb ZAAWANSOWANY (advanced consent mode):
   //  1. gtag.js wczytuje się zawsze, niezależnie od decyzji użytkownika.
   //  2. Bez zgody analytics_storage = denied, czyli GA NIE zapisuje żadnych
-  //     cookies ani trwałego identyfikatora — wysyła wyłącznie bezciasteczkowe
+  //     cookies ani trwałego identyfikatora - wysyła wyłącznie bezciasteczkowe
   //     trafienia, z których Google modeluje zagregowane statystyki.
   //     Dzięki temu „Tylko niezbędne" nadal daje obraz ruchu, a na urządzeniu
   //     użytkownika nic nie zostaje.
@@ -352,7 +363,7 @@
       functionality_storage: "granted",
       security_storage: "granted",
     };
-    // wait_for_update TYLKO gdy decyzji jeszcze nie ma — wtedy faktycznie
+    // wait_for_update TYLKO gdy decyzji jeszcze nie ma - wtedy faktycznie
     // czekamy na kliknięcie. Przy zapamiętanym wyborze update już nie nadejdzie,
     // a zostawione oczekiwanie wstrzymuje pierwszy page_view i trafienie ginie.
     if (wybor !== "tak" && wybor !== "nie") domyslne.wait_for_update = 500;
@@ -397,7 +408,7 @@
       // Stan zgody trafia do dataLayer PRZED wczytaniem gtag.js, więc pierwszy
       // page_view od razu niesie właściwe gcs. Doszywanie page_view po fakcie
       // nie działa: GA gubi zdarzenie wysłane tuż po consent update (sprawdzone
-      // — ten sam cykl, setTimeout 0 i 300 ms nie generują żadnego trafienia).
+      // - ten sam cykl, setTimeout 0 i 300 ms nie generują żadnego trafienia).
       wczytajGA();
       zamknij();
     }
@@ -416,7 +427,7 @@
       tresc.appendChild(el("div",
         "font-size:15px;font-weight:600;color:#16233f;margin-bottom:6px",
         "Pliki cookies"));
-      // Tekst celowo ogólny — mówi o kategoriach (niezbędne / analityczne
+      // Tekst celowo ogólny - mówi o kategoriach (niezbędne / analityczne
       // i marketingowe), a nie o konkretnych narzędziach. Dołożenie kolejnego
       // skryptu nie wymaga więc przepisywania banera.
       var opis = el("div", "font-size:13.5px;line-height:1.5;color:#5b6b87");
@@ -430,7 +441,7 @@
       }
       tresc.appendChild(opis);
 
-      // Oba przyciski celowo tej samej wielkości i wagi — zgoda i odmowa
+      // Oba przyciski celowo tej samej wielkości i wagi - zgoda i odmowa
       // muszą być równie łatwe do kliknięcia (wymóg RODO/EROD).
       var wsp = "font-family:inherit;font-size:14px;font-weight:600;padding:11px 20px;" +
                 "border-radius:10px;cursor:pointer;white-space:nowrap";
@@ -487,13 +498,13 @@
     }
 
     if (wybor === "tak" || wybor === "nie") {
-      // Decyzja z poprzedniej wizyty — stan siedzi już w `default` powyżej,
+      // Decyzja z poprzedniej wizyty - stan siedzi już w `default` powyżej,
       // więc wystarczy wystartować GA.
       wczytajGA();
     } else {
       // Pierwsza wizyta: GA czeka na decyzję, żeby pierwszy page_view poleciał
       // z prawidłowym gcs. Odwiedzający, który zignoruje baner, nie zostanie
-      // zmierzony — ale trafienia bez zgody i tak nie wchodzą do raportów,
+      // zmierzony - ale trafienia bez zgody i tak nie wchodzą do raportów,
       // więc realnie nic nie tracimy.
       pokazBaner();
     }

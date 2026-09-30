@@ -19,7 +19,7 @@ page.on("console", (m) => { if (m.type() === "error") errors.push("console: " + 
 await page.setViewport({ width: 1440, height: 900 });
 await page.goto(BASE + "/", { waitUntil: "networkidle0" });
 
-// 1. Dropdown Produkt (hover otwiera, mouseleave zamyka — jak w prototypie)
+// 1. Dropdown Produkt (hover otwiera, mouseleave zamyka - jak w prototypie)
 await page.mouse.move(10, 500);
 await page.hover('nav [data-mouseenter="openProd"]');
 await new Promise((r) => setTimeout(r, 100));
@@ -59,7 +59,7 @@ await page.keyboard.press("Escape");
 // 4. FAQ accordion
 const q1 = await page.$$('[data-click="faq:1"]');
 if (q1.length) {
-  await q1[0].evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await q1[0].evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
   await q1[0].click();
   await new Promise((r) => setTimeout(r, 100));
   const open1 = await page.$eval('p[data-if="fq1open"]', (el) => !el.hidden);
@@ -67,10 +67,10 @@ if (q1.length) {
   check("FAQ: klik otwiera panel 2 i zamyka panel 1", open1 && closed0);
 }
 
-// 5. Suwak — klawiatura
+// 5. Suwak - klawiatura
 const grip = await page.$("[data-grip]");
 if (grip) {
-  await grip.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await grip.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
   await grip.focus();
   await page.keyboard.press("ArrowRight");
   await new Promise((r) => setTimeout(r, 400));
@@ -81,7 +81,7 @@ if (grip) {
 // 6. Kafelki typów
 const tile3 = await page.$('[data-pick="3"]');
 if (tile3) {
-  await tile3.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await tile3.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
   await tile3.click();
   await new Promise((r) => setTimeout(r, 100));
   const name = await page.$eval('[data-t="name"]', (el) => el.textContent);
@@ -128,14 +128,14 @@ const zasOpen = await page.$eval('[data-if="zasOpen"]', (el) => !el.hidden);
 check("Zasoby: klik rozwija dropdown bez nawigacji", zasOpen && page.url() === urlBefore);
 const docsHrefs = await page.$$eval('[data-if="zasOpen"] a', (as) => as.map((a) => a.getAttribute("href")));
 check(
-  "Zasoby: 4 linki do docs w aplikacji",
-  docsHrefs.length === 4 && docsHrefs.every((h) => h.startsWith("https://app.harmonpim.pl/docs/")),
+  "Zasoby: Poradnik PIM i 4 linki do docs w aplikacji",
+  docsHrefs.length === 5 && docsHrefs[0] === "/poradnik/" && docsHrefs.slice(1).every((h) => h.startsWith("https://app.harmonpim.pl/docs/")),
   docsHrefs.join(" ")
 );
 await page.keyboard.press("Escape");
 
 // 10. Wszystkie strony: brak błędów JS + jest H1 + canonical
-for (const path of ["/", "/produkt/", "/funkcje/", "/integracje/", "/wdrozenie/", "/cennik/", "/kontakt/"]) {
+for (const path of ["/", "/produkt/", "/funkcje/", "/integracje/", "/wdrozenie/", "/cennik/", "/kontakt/", "/poradnik/", "/pim-dla-dystrybutorow/"]) {
   await page.goto(BASE + path, { waitUntil: "networkidle0" });
   const h1 = await page.$$eval("h1", (els) => els.length);
   const canonical = await page.$eval('link[rel="canonical"]', (el) => el.href);
@@ -147,3 +147,4 @@ check("brak błędów JS w konsoli", errors.length === 0, errors.join(" | ").sli
 
 await browser.close();
 console.log(results.join("\n"));
+if (results.some((result) => result.startsWith("FAIL"))) process.exitCode = 1;

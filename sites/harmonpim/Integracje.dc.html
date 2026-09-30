@@ -8,10 +8,10 @@
 <body>
 <x-dc>
 <helmet>
-<title>Integracje - Harmon PIM</title>
-<meta name="description" content="Integracje Harmon PIM: REST i GraphQL API, feedy XML i CSV, importy plikowe, webhooki i harmonogram. Sklepy, marketplace'y, ERP, porównywarki - wszystko konfigurowane z panelu.">
-<meta property="og:title" content="Integracje - Harmon PIM">
-<meta property="og:description" content="Cztery drogi wymiany danych i katalog systemów, z którymi Harmon PIM rozmawia.">
+<title>Integracja PIM z ERP - import i eksport danych | Harmon</title>
+<meta name="description" content="Integracja PIM z ERP, sklepem i kanałami B2B. Poznaj import i eksport danych oraz synchronizację informacji produktowych przez API, feedy i pliki.">
+<meta property="og:title" content="Integracja PIM z ERP - import i eksport danych | Harmon">
+<meta property="og:description" content="Integracja PIM z ERP, sklepem i kanałami B2B. Poznaj import i eksport danych oraz synchronizację informacji produktowych przez API, feedy i pliki.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff'/%3E%3Crect x='7.5' y='6' width='9' height='52' rx='4.5' fill='%230E1830'/%3E%3Crect x='21' y='24' width='9' height='19' rx='4.5' fill='%230E1830'/%3E%3Crect x='34.5' y='24' width='9' height='13' rx='4.5' fill='%23FF4F00'/%3E%3Crect x='48' y='24' width='9' height='34' rx='4.5' fill='%230E1830'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -104,8 +104,9 @@ input { font-family: inherit; letter-spacing: -0.011em; }
       <span style="color:#c8d5e6">/</span>
       <span>Integracje</span>
     </div>
-    <h1 data-reveal="1" style="margin:16px 0 0;font-size:clamp(32px,4.2vw,54px);font-weight:800;letter-spacing:-0.04em;line-height:1.04;color:#16233f;text-wrap:balance">Rozmawia po polsku. Także z Twoimi systemami</h1>
-    <p data-reveal="2" style="margin:20px auto 0;max-width:660px;font-size:19px;line-height:1.55;color:#2f405a;text-wrap:pretty">Harmon PIM nie zastępuje sklepu ani systemu ERP - karmi je danymi. Nowy odbiorca to nie projekt integracyjny, a konfiguracja w panelu: wybierasz sposób integracji, mapujesz pola, ustawiasz porę wysyłki.</p>
+    <h1 data-reveal="1" style="margin:16px 0 0;font-size:clamp(32px,4.2vw,54px);font-weight:800;letter-spacing:-0.04em;line-height:1.04;color:#16233f;text-wrap:balance">Integracja PIM z ERP i kanałami sprzedaży</h1>
+    <p data-reveal="2" style="margin:20px auto 0;max-width:660px;font-size:19px;line-height:1.55;color:#2f405a;text-wrap:pretty">Integracja PIM z ERP łączy katalog produktowy z danymi potrzebnymi w sprzedaży. Ustalamy źródła pól, kierunki wymiany i częstotliwość aktualizacji. Integracje PIM ze sklepami i partnerami konfigurujemy przez API, feedy lub pliki; dodatkową logikę uzgadniamy osobno.</p>
+    <p style="margin:18px auto 0;max-width:660px;font-size:15px;line-height:1.6;color:#5b6b87">Zastanawiasz się, czy potrzebujesz obu systemów? <a href="/poradnik/pim-a-erp/" style="color:#a43910;text-decoration:underline;text-underline-offset:3px">Poznaj różnice między PIM a ERP</a>.</p>
     <div data-reveal="3" style="margin-top:30px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
       <a href="#drogi" style="display:inline-flex;background:#f6f8fb;border:1px solid #e3e9f1;border-radius:999px;padding:8px 15px;font-family:'Inter', system-ui, sans-serif;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#2f405a;text-decoration:none" style-hover="border-color:#ffb894;background:#fff1ec;color:#bd3a08;text-decoration:none">Cztery drogi</a>
       <a href="#systemy" style="display:inline-flex;background:#f6f8fb;border:1px solid #e3e9f1;border-radius:999px;padding:8px 15px;font-family:'Inter', system-ui, sans-serif;font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#2f405a;text-decoration:none" style-hover="border-color:#ffb894;background:#fff1ec;color:#bd3a08;text-decoration:none">Katalog systemów</a>
@@ -118,8 +119,8 @@ input { font-family: inherit; letter-spacing: -0.011em; }
 <section id="drogi" data-screen-label="Cztery drogi integracji" style="background:#f6f8fb;border-radius:clamp(44px,8vw,130px) clamp(44px,8vw,130px) 0 0;padding:96px 24px 104px;scroll-margin-top:70px">
   <div style="max-width:1200px;margin:0 auto">
     <div data-reveal="0" style="max-width:700px;margin:0 auto;text-align:center">
-      <h2 style="margin:14px 0 0;font-size:clamp(27px,3.2vw,40px);font-weight:800;letter-spacing:-0.035em;line-height:1.08;color:#16233f;text-wrap:balance">Każdy odbiorca dostaje dane po swojemu</h2>
-      <p style="margin:16px 0 0;font-size:17.5px;line-height:1.6;color:#5b6b87;text-wrap:pretty">Sklep wymienia dane przez API, porównywarka przez feed, partner B2B chce plik na maila. Wszystkie drogi ustawisz z panelu.</p>
+      <h2 style="margin:14px 0 0;font-size:clamp(27px,3.2vw,40px);font-weight:800;letter-spacing:-0.035em;line-height:1.08;color:#16233f;text-wrap:balance">Import danych do PIM i eksport danych z PIM</h2>
+      <p style="margin:16px 0 0;font-size:17.5px;line-height:1.6;color:#5b6b87;text-wrap:pretty">Dane dostawców mogą trafiać do katalogu z plików lub przez API. Eksport dobierasz do odbiorcy: API dla sklepu, feed dla porównywarki lub plik dla partnera B2B. Zakres konfiguracji zależy od wymagań połączonych systemów.</p>
     </div>
 
     <div style="margin-top:44px;display:flex;flex-wrap:wrap;gap:18px">
@@ -185,7 +186,7 @@ input { font-family: inherit; letter-spacing: -0.011em; }
 <section id="systemy" data-screen-label="Katalog systemów" style="background:#ffffff;padding:96px 24px 104px;scroll-margin-top:70px">
   <div style="max-width:1200px;margin:0 auto">
     <div data-reveal="0" style="max-width:700px;margin:0 auto;text-align:center">
-      <h2 style="margin:14px 0 0;font-size:clamp(27px,3.2vw,40px);font-weight:800;letter-spacing:-0.035em;line-height:1.08;color:#16233f;text-wrap:balance">Z czym Harmon PIM już rozmawia</h2>
+      <h2 style="margin:14px 0 0;font-size:clamp(27px,3.2vw,40px);font-weight:800;letter-spacing:-0.035em;line-height:1.08;color:#16233f;text-wrap:balance">Z czym integrujemy Harmon PIM</h2>
       <p style="margin:16px 0 0;font-size:17.5px;line-height:1.6;color:#5b6b87;text-wrap:pretty">Poniżej systemy, które integrujemy najczęściej. Każdy inny możemy połączyć przez API, feed albo plik.</p>
     </div>
 
@@ -331,8 +332,8 @@ input { font-family: inherit; letter-spacing: -0.011em; }
 <section id="przeplyw" data-screen-label="Przepływ danych" style="background:#0e1830;background-image:radial-gradient(760px 640px at 50% -10%,#1d2c47,rgba(29,44,71,0));border-radius:clamp(44px,8vw,130px);position:relative;z-index:1;padding:112px 24px 120px;scroll-margin-top:70px">
   <div style="max-width:1200px;margin:0 auto">
     <div data-reveal="0" style="max-width:720px;margin:0 auto;text-align:center">
-      <h2 style="margin:14px 0 0;font-size:clamp(27px,3.2vw,40px);font-weight:800;letter-spacing:-0.035em;line-height:1.08;color:#ffffff;text-wrap:balance">Jedno źródło w środku, wiele wyjść na zewnątrz</h2>
-      <p style="margin:16px 0 0;font-size:17.5px;line-height:1.6;color:rgba(255,255,255,.72);text-wrap:pretty">Eksporty i integracje dostają tylko te pola, które przeszły walidację i akceptację. Dlatego dane w kanałach są zawsze aktualne.</p>
+      <h2 style="margin:14px 0 0;font-size:clamp(27px,3.2vw,40px);font-weight:800;letter-spacing:-0.035em;line-height:1.08;color:#ffffff;text-wrap:balance">Synchronizacja danych produktowych między PIM, ERP i sklepem</h2>
+      <p style="margin:16px 0 0;font-size:17.5px;line-height:1.6;color:rgba(255,255,255,.72);text-wrap:pretty">Dla każdego przepływu ustalamy źródło danych, mapowanie pól i moment aktualizacji. Walidacja oraz uzgodniony proces akceptacji pomagają sprawdzić dane przed eksportem. Aktualność w kanałach zależy także od harmonogramu i poprawnego odbioru danych.</p>
     </div>
 
     <div data-reveal="1" style="margin-top:44px;display:flex;flex-wrap:wrap;gap:18px;align-items:stretch">
@@ -376,7 +377,7 @@ input { font-family: inherit; letter-spacing: -0.011em; }
 <section id="wdrozenie" data-screen-label="Jak podłączamy" style="background:#ffffff;border-radius:clamp(44px,8vw,130px) clamp(44px,8vw,130px) 0 0;margin-top:-72px;padding:144px 24px 110px;scroll-margin-top:70px">
   <div style="max-width:1200px;margin:0 auto">
     <div data-reveal="0" style="max-width:700px;margin:0 auto;text-align:center">
-      <h2 style="margin:14px 0 0;font-size:clamp(27px,3.2vw,40px);font-weight:800;letter-spacing:-0.035em;line-height:1.08;color:#16233f;text-wrap:balance">Trzy kroki, nie trzy miesiące</h2>
+      <h2 style="margin:14px 0 0;font-size:clamp(27px,3.2vw,40px);font-weight:800;letter-spacing:-0.035em;line-height:1.08;color:#16233f;text-wrap:balance">Trzy kroki do ustalenia integracji</h2>
       <p style="margin:16px 0 0;font-size:17.5px;line-height:1.6;color:#5b6b87;text-wrap:pretty">Niezbędne integracje tworzone są podczas wdrożenia. Kolejne dokładasz sam lub z naszą pomocą.</p>
     </div>
     <div style="margin-top:44px;display:flex;flex-wrap:wrap;gap:18px">
@@ -405,10 +406,11 @@ input { font-family: inherit; letter-spacing: -0.011em; }
   </div>
 </section>
 
+<section class="content-section related-use-case"><div class="content-wrap related-strip"><div><span class="eyebrow">Zastosowanie w praktyce</span><h2>Dane dostawców w katalogu B2B</h2><p>Zobacz, jak połączyć import, uporządkowanie informacji i eksport dla odbiorcy w jednym procesie.</p></div><a class="text-link" href="/pim-dla-dystrybutorow/">Zobacz przykład dla dystrybutora <span aria-hidden="true">↗</span></a></div></section>
 <section data-screen-label="Domknięcie" style="position:relative;z-index:1;background:#0e1830;background-image:radial-gradient(720px 620px at 50% -10%,#1d2c47,rgba(29,44,71,0));border-radius:0 0 clamp(44px,8vw,130px) clamp(44px,8vw,130px);padding:132px 24px;display:flex;align-items:center;min-height:560px;box-sizing:border-box;overflow:hidden">
   <div style="max-width:900px;margin:0 auto;text-align:center;width:100%">
     <h2 data-reveal="0" style="margin:0;font-size:clamp(30px,3.8vw,48px);font-weight:800;letter-spacing:-0.035em;line-height:1.06;color:#ffffff;text-wrap:balance">Powiedz jakie masz systemy. Sprawdzimy, jak je połączyć.</h2>
-    <p data-reveal="1" style="margin:20px auto 0;max-width:620px;font-size:19px;line-height:1.55;color:rgba(255,255,255,.78);text-wrap:pretty">Umów się na 30-minutową rozmowę, a jeśli Ci się spodoba - przygotujemy demo z Twoimi produktami.</p>
+    <p data-reveal="1" style="margin:20px auto 0;max-width:620px;font-size:19px;line-height:1.55;color:rgba(255,255,255,.78);text-wrap:pretty">Umów się na 15-minutową rozmowę, a jeśli Ci się spodoba - przygotujemy demo z Twoimi produktami.</p>
     <div data-reveal="2" style="margin-top:36px;display:flex;justify-content:center;align-items:center;gap:14px 16px;flex-wrap:wrap">
       <button type="button" onClick="{{ openModal }}" style="background:#ff4f00;color:#ffffff;font-size:19px;font-weight:700;padding:15px 30px;border-radius:12px;border:none;cursor:pointer;transition:background .15s ease,transform .15s ease" style-hover="background:#e64700;transform:translateY(-1px)" style-focus="outline:none;box-shadow:0 0 0 4px rgba(255,79,0,.24)">Umów darmową prezentację</button>
       <a href="Funkcje.dc.html" style="border:1px solid rgba(255,255,255,.32);color:#ffffff;font-size:19px;font-weight:600;padding:14px 28px;border-radius:12px;text-decoration:none;transition:background .15s ease,transform .15s ease" style-hover="background:rgba(255,255,255,.08);color:#ffffff;transform:translateY(-1px);text-decoration:none" style-focus="outline:none;box-shadow:0 0 0 4px rgba(255,255,255,.16)">Wszystkie funkcje</a>
