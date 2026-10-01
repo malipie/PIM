@@ -12,6 +12,7 @@ Fraza główna wskazuje temat i intencję strony. Frazy dodatkowe stosujemy tam,
 | `/wdrozenie/` | wdrożenie PIM | wdrożenie systemu PIM; jak wdrożyć PIM; przygotowanie danych do PIM; migracja danych do PIM | Jak przebiega wdrożenie, co przygotować, kto odpowiada za dane i jak sprawdzić migrację? |
 | `/integracje/` | integracja PIM z ERP | integracje PIM; import danych do PIM; eksport danych z PIM; synchronizacja danych produktowych | Jakimi sposobami systemy wymieniają dane, w jakim kierunku i jak często? |
 | `/poradnik/pim-a-erp/` | PIM a ERP | różnice między PIM a ERP; czy ERP zastąpi PIM; czy potrzebuję PIM mając ERP; ERP czy PIM | Czy potrzebuję dodatkowego systemu i czym różnią się odpowiedzialności PIM oraz ERP? |
+| `/poradnik/jak-przygotowac-sie-do-wdrozenia-pim/` | jak przygotować się do wdrożenia PIM | przygotowanie danych do PIM; zakres wdrożenia PIM; migracja danych; kryteria odbioru | Poradnik przygotowań po stronie klienta: próbka katalogu, role zespołu, importy, integracje i testy. Opublikowany online 01.10.2026. |
 
 ## Wdrożone zmiany
 
@@ -49,6 +50,20 @@ Description: `PIM a ERP w firmie dystrybucyjnej. Poznaj różnice, podział dany
 Zdjęcie użytkownika: `erp_a_pim.jpeg`, pełny kadr w WebP 1200 × 896 i wersja 600 px. JPEG 1200 × 896 służy do udostępniania w Open Graph. Alt opisuje widoczną scenę, bez przypisywania jej rzeczywistemu wdrożeniu lub zespołowi Harmon.
 
 Status generatora `published` oznacza generowanie strony, wpisu w sitemap i danych Article. Publikację online wykonano 30.09.2026 na polecenie użytkownika; ta sama data widnieje w artykule i metadanych. Artykuł jest prezentowany bez autora, również w danych strukturalnych i metadanych.
+
+## Artykuł o przygotowaniu do wdrożenia PIM, publikacja 01.10.2026
+
+Na polecenie użytkownika 30.09.2026 dodano lokalnie artykuł „Jak przygotować się do wdrożenia PIM? Dane, zespół i zakres prac”. Źródło: `Downloads/writing-block (1).md`; zdjęcie z załącznika `510f3dd2-f8cb-48b6-9000-6f8c57cb8756/image-1.jpeg` jest identyczne z plikiem `Downloads/jak_wdrozyc_pim.jpeg`.
+
+Adres podglądu: `http://localhost:8642/poradnik/jak-przygotowac-sie-do-wdrozenia-pim/`. Data na liście, w artykule i metadanych: 01.10.2026, zgodnie z prośbą o jutrzejszą datę. Bez podpisu autora.
+
+Zachowano treść, dwie tabele i listy. Końcowe wezwanie do prezentacji jest działającym przyciskiem. Linki do podstron Harmon mają adresy względne, aby pozostać w lokalnym podglądzie. Dodano kontekstowy odnośnik do strony usługi `/wdrozenie/`. Ten poradnik opisuje przygotowania klienta i scenariusze testowe; strona usługi opisuje ofertę oraz przebieg wdrożenia Harmon.
+
+Title: `Jak przygotować się do wdrożenia PIM? | Harmon`.
+Description: `Jak przygotować się do wdrożenia PIM? Sprawdź, jakie dane zebrać, jak podzielić zadania zespołu oraz ustalić zakres integracji, budżet i kryteria odbioru.`
+Zdjęcie ma wersje WebP 1200 × 896 i 600 × 448 oraz JPEG do Open Graph. Bez zmiany kadru. Alt opisuje scenę.
+
+Na polecenie użytkownika 01.10.2026 artykuł opublikowano pod adresem `https://harmonpim.pl/poradnik/jak-przygotowac-sie-do-wdrozenia-pim/`, razem ze zdjęciem, wpisem w poradniku, metadanymi i sitemapą. Data publikacji pozostaje 01.10.2026. Artykuł z datą 05.10.2026 wykluczono z paczki wdrożeniowej.
 
 ## Zasady redakcyjne i weryfikacja
 

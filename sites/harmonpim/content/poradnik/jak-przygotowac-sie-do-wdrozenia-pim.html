@@ -1,0 +1,141 @@
+<p>Przygotowanie do wdrożenia PIM zacznij od ustalenia, skąd pochodzą informacje o produktach, kto odpowiada za ich poprawność i w jakiej postaci mają trafiać do odbiorców. Następnie zbierz reprezentatywną próbkę katalogu i opisz zadania, które zespół będzie wykonywał w systemie.</p>
+
+<p>Dzięki temu łatwiej określisz zakres projektu, podzielisz odpowiedzialności i sprawdzisz efekt wdrożenia. Zanim rozpoczną się właściwe prace, powinno być jasne, które dane przenosisz, jakie procesy chcesz uporządkować oraz po czym poznasz, że system jest gotowy do codziennego użytku.</p>
+
+<h2>Zacznij od pracy, którą chcesz usprawnić</h2>
+
+<p>Przyjrzyj się kilku ostatnim aktualizacjom katalogu. Gdzie zespół stracił najwięcej czasu? Co trzeba było poprawiać? Które informacje dotarły do sklepu lub kontrahenta z opóźnieniem?</p>
+
+<p>Sformułowanie „potrzebujemy importu danych” niewiele mówi o rzeczywistym zadaniu. Znacznie więcej wyjaśnia taki opis:</p>
+
+<p>„Otrzymujemy pliki od kilku dostawców. Każdy inaczej nazywa parametry, a część produktów występuje w kilku źródłach. Chcemy aktualizować dane techniczne, zachowując opisy przygotowane przez marketing”.</p>
+
+<p>Z tego opisu wynikają konkretne rzeczy do ustalenia: przypisywanie kolumn do pól, rozpoznawanie produktów, pierwszeństwo źródeł oraz zasady nadpisywania wartości. Każdą z nich można później sprawdzić na przykładzie.</p>
+
+<p>Wymagania podziel na niezbędne do uruchomienia, potrzebne w kolejnym etapie oraz opcjonalne. Przy każdym zapisz, kto będzie korzystał z danej funkcji i po czym pozna, że zadanie zostało wykonane poprawnie.</p>
+
+<p>Ustal też granice projektu. Które informacje będą utrzymywane w PIM, a które pozostaną w ERP, sklepie lub innym narzędziu? Ten temat rozwijamy w artykule <a href="/poradnik/pim-a-erp/">PIM a ERP: kiedy dystrybutor potrzebuje obu systemów?</a>.</p>
+
+<h2>Wyznacz osoby odpowiedzialne za dane i decyzje</h2>
+
+<p>Przed rozpoczęciem konfiguracji wskaż osobę, która rozstrzygnie pytania o strukturę katalogu i sposób pracy z danymi. Zespół wdrożeniowy będzie potrzebował odpowiedzi między innymi na to, które parametry są obowiązkowe, jak rozpoznawać warianty i czy informacje od dostawcy mogą zastępować wartości wpisane ręcznie.</p>
+
+<p>W przygotowania zaangażuj osoby pracujące z katalogiem oraz kogoś odpowiedzialnego za integracje. Ustal, kto zatwierdzi model danych, kto sprawdzi migrację, a kto zaakceptuje wynik w sklepie lub pliku dla kontrahenta. W mniejszej firmie kilka tych ról może pełnić jedna osoba.</p>
+
+<p>Zarezerwuj czas na te zadania. W harmonogramie powinno znaleźć się miejsce na przegląd danych, odpowiedzi na pytania wykonawcy, testy i szkolenia. Bez takiego ustalenia nawet drobna decyzja o nazwie lub znaczeniu pola może zatrzymać dalsze prace.</p>
+
+<h2>Przygotuj próbkę, która pokazuje Twój katalog</h2>
+
+<p>Do pierwszych warsztatów wybierz produkty reprezentujące różne sytuacje w firmie. Losowo wybrany fragment katalogu może pominąć właśnie te przypadki, z którymi najtrudniej pracować.</p>
+
+<p>W próbce uwzględnij:</p>
+
+<ul><li><strong>Produkty typowe</strong>, które stanowią podstawę codziennej pracy.</li><li><strong>Warianty i powiązania</strong>, na przykład jeden model w kilku rozmiarach, z osobnymi zdjęciami i numerami katalogowymi.</li><li><strong>Dane wymagające uporządkowania</strong>, takie jak różne jednostki, puste pola, niespójne nazwy kolorów czy opisy ze znacznikami HTML.</li><li><strong>Zdjęcia i dokumenty</strong>, również te o nazwach, których nie da się łatwo połączyć z numerem produktu.</li><li><strong>Różnice między odbiorcami</strong>, na przykład inne wymagane parametry dla sklepu, partnera B2B i zagranicznego rynku.</li></ul>
+
+<p>Nie ma potrzeby ustalania próbki jako stałego procentu całego asortymentu. Jej wielkość powinna pozwolić sprawdzić istotne przypadki. Badanie wydajności dużego katalogu zaplanuj osobno.</p>
+
+<p>Dołącz także wzór pliku, który dziś przekazujesz odbiorcy. Dzięki temu będzie można zaprojektować obie strony procesu: przyjęcie informacji i przygotowanie ich do dalszego wykorzystania.</p>
+
+<p>Nie musisz przed pierwszym spotkaniem porządkować całego katalogu. Zachowaj oryginalne pliki i wskaż znane problemy. Podczas analizy ustalicie, które poprawki wykonać u źródła, które przy imporcie i kto będzie za nie odpowiadał.</p>
+
+<h2>Opisz cały obieg danych, łącznie z kolejną aktualizacją</h2>
+
+<p>Załadowanie pliku jest początkiem procesu. Później ktoś uzupełni opis, przypisze zdjęcie, zatwierdzi produkt i przekaże go do sprzedaży. Następnego dnia może przyjść nowy plik od dostawcy.</p>
+
+<p>Właśnie taki cykl warto opisać przed wdrożeniem, a następnie odtworzyć w środowisku testowym.</p>
+
+<h3>Import: co system ma zrobić z niejednoznaczną informacją?</h3>
+
+<p>Ustal, jak będzie rozpoznawany produkt. Czy wystarczy wewnętrzny numer SKU? Jak zostanie powiązany z numerem dostawcy? Co ma się stać, gdy w dwóch plikach wystąpi ten sam identyfikator, ale będzie oznaczał różne towary?</p>
+
+<p>Do scenariusza testowego dodaj kilka kontrolowanych błędów: tekst w polu liczbowym, nieznaną jednostkę, brak wymaganego identyfikatora. Później sprawdzisz, czy komunikat wskazuje konkretny produkt i sposób poprawy.</p>
+
+<p>Zatrzymanie importu może być uzasadnione, jeżeli dane muszą zostać przyjęte jako spójna całość. W innym procesie lepsze będzie przyjęcie poprawnych pozycji i odrzucenie pozostałych. Ustal oczekiwane zachowanie przed konfiguracją.</p>
+
+<h3>Ponowny import: jak zachować pracę zespołu?</h3>
+
+<p>Rozważmy hipotetyczny przykład. Dostawca przesyła wymiary i podstawowy opis lampy. Marketing poprawia opis, dodaje zdjęcie aranżacyjne i przygotowuje wersję dla sklepu. Tydzień później przychodzi aktualizacja wymiarów, ale w pliku nadal znajduje się stary tekst.</p>
+
+<p>Oczekiwany wynik trzeba ustalić wcześniej: wymiary mają się zaktualizować, a zaakceptowany opis i zdjęcie pozostać bez zmian.</p>
+
+<p>Określ przy okazji znaczenie pustego pola. Czy oznacza „usuń dotychczasową wartość”, czy „nie aktualizuj tego atrybutu”? Zaplanuj też sprawdzenie ponownego przesłania tego samego pliku. Nie powinno tworzyć niezamierzonych duplikatów.</p>
+
+<p>Takie ustalenia pomagają przygotować aktualizację, która zachowa wcześniejszą pracę zespołu.</p>
+
+<h3>Eksport: jakie dane mają otrzymać poszczególni odbiorcy?</h3>
+
+<p>Przygotuj dwa zestawy wymagań, na przykład dla sklepu i kontrahenta B2B. Mogą różnić się nazwami pól, długością opisu, jednostkami lub obowiązkowymi dokumentami.</p>
+
+<p>Zapisz również sposób postępowania z produktami, którym brakuje danych. Czy mają zostać pominięte, trafić do poprawy, czy zostać wysłane z ograniczonym zakresem informacji?</p>
+
+<p>Podczas testów sprawdź wygenerowane pliki, powiązania zdjęć i zgodność z wymaganiami odbiorców. Jeżeli zakres wdrożenia obejmuje integrację, zweryfikuj także odbiór informacji w systemie docelowym. Sam komunikat „eksport zakończony” nie potwierdza jeszcze, że produkt został poprawnie przyjęty i może być opublikowany.</p>
+
+<h2>Przygotuj sposób pracy zespołu</h2>
+
+<p>Ustal, kto tworzy produkt, kto uzupełnia informacje i kto zatwierdza je do publikacji. Osoba przygotowująca treść może potrzebować innych uprawnień niż osoba odpowiedzialna za jej akceptację.</p>
+
+<p>Opisz także zadania wykonywane regularnie: wyszukiwanie produktów bez zdjęcia, uzupełnianie parametrów, zmiany zbiorcze czy przygotowanie grupy produktów dla nowego odbiorcy. Te czynności powinny później znaleźć się w testach i szkoleniu.</p>
+
+<p>Gdy środowisko będzie gotowe, poproś przyszłego użytkownika o samodzielne wykonanie kilku zadań po krótkim wprowadzeniu. Obserwuj, w których miejscach potrzebuje pomocy. Czy rozumie komunikaty? Wie, których produktów dotyczy zmiana zbiorcza? Potrafi sprawdzić jej wynik?</p>
+
+<p>Ustal sposób naprawiania błędnych edycji. Rejestrowanie zmian i możliwość ich cofnięcia to dwie osobne funkcje, dlatego sprawdź obie w zakresie potrzebnym zespołowi.</p>
+
+<p>Podobnie potraktuj wskaźnik kompletności. Wynik 100% ma znaczenie dopiero wtedy, gdy wiadomo, jakie pola obejmuje i dla którego odbiorcy jest liczony. Wypełnienie pola nie potwierdza jeszcze poprawności jego zawartości.</p>
+
+<p>Jeśli wdrożenie obejmuje funkcje AI, określ, na jakich danych mają powstawać opisy, jak oznaczać braki informacji i kto zatwierdzi wynik. Przy generowaniu tekstu nie powinny pojawiać się parametry techniczne, których nie ma w materiale źródłowym.</p>
+
+<h2>Ustal zakres integracji i oczekiwaną wydajność</h2>
+
+<p>Przed rozpoczęciem prac nad połączeniem PIM z ERP lub sklepem przygotuj opis wymiany danych. Dla każdej integracji ustal:</p>
+
+<ul><li>jakie dane będą przesyłane i w którym kierunku;</li><li>który system rozstrzyga o wartości danego pola;</li><li>kiedy odbywa się aktualizacja;</li><li>co dzieje się po błędzie lub przerwie w połączeniu;</li><li>kto utrzymuje integrację po zmianie wersji jednego z systemów.</li></ul>
+
+<p>Nawet gotowy konektor wymaga sprawdzenia pod kątem wersji oprogramowania, dodatkowych pól i sposobu pracy firmy. Integracja dedykowana może być uzasadnionym rozwiązaniem, jeśli jej zakres, koszt i utrzymanie są jasno określone.</p>
+
+<p>Oczekiwania dotyczące wydajności oprzyj na własnym obciążeniu: wielkości katalogu, liczbie zmienianych produktów, zdjęć, użytkowników i wymaganym czasie aktualizacji. Krótki test na małej próbce nie potwierdza działania przy pełnej skali.</p>
+
+<p>Test obciążeniowy uzgodnij z wykonawcą na przeznaczonym do tego środowisku. Mierz czas zakończenia całego zadania oraz błędy i ponowienia. Wynik powinien odpowiadać na praktyczne pytanie, na przykład: czy nocna aktualizacja zdąży dotrzeć do odbiorców przed rozpoczęciem pracy?</p>
+
+<p>Więcej o ustalaniu przepływu informacji znajdziesz na stronie dotyczącej <a href="/integracje/">integracji PIM z ERP</a>.</p>
+
+<h2>Zaplanuj budżet wdrożenia i późniejszej obsługi</h2>
+
+<p>Cena licencji lub abonamentu jest jednym ze składników budżetu. Uwzględnij również przygotowanie danych, konfigurację, integracje i późniejszą obsługę.</p>
+
+<p>Poproś o zestawienie kosztów dla uzgodnionego zakresu oraz okresu, na przykład trzech lat. To założenie do kalkulacji, które możesz dopasować do planów firmy.</p>
+
+<div class="article-table-scroll" role="region" tabindex="0" aria-label="Składniki budżetu wdrożenia PIM"><table><thead><tr><th scope="col">Składnik kosztu</th><th scope="col">Co ustalić przed rozpoczęciem prac</th></tr></thead><tbody><tr><td>Licencja lub abonament</td><td>Jakie limity obejmuje cena i co ją zmienia: produkty, użytkownicy, języki, pliki, API?</td></tr><tr><td>Przygotowanie i migracja danych</td><td>Kto porządkuje źródła, usuwa duplikaty i sprawdza wynik przeniesienia?</td></tr><tr><td>Konfiguracja i integracje</td><td>Co obejmuje wycena, a które elementy wymagają osobnych prac?</td></tr><tr><td>Praca zespołu</td><td>Ile czasu trzeba przeznaczyć na decyzje dotyczące danych, testy i szkolenia?</td></tr><tr><td>Utrzymanie i rozwój</td><td>Kto płaci za aktualizacje, wsparcie, hosting i dostosowanie integracji?</td></tr></tbody></table></div>
+
+<p>Przy każdym ważnym wymaganiu określ sposób realizacji: dostępne w wybranym pakiecie, do skonfigurowania, przez dodatkowy moduł, przez prace dedykowane lub dopiero planowane.</p>
+
+<p>Sformułowanie „system to obsłuży” powinno prowadzić do konkretnego zakresu, kosztu i terminu. Funkcji zapowiedzianej na przyszłość nie traktuj jako dostępnej przy uruchomieniu.</p>
+
+<p>W modelu na własnej infrastrukturze uwzględnij administrację, kopie zapasowe i aktualizacje. Przy usłudze chmurowej sprawdź zakres tych obowiązków po stronie dostawcy. Składniki budżetu Harmon opisujemy na stronie <a href="/cennik/">ceny systemu PIM i kosztu wdrożenia</a>.</p>
+
+<h2>Uzgodnij wsparcie i zasady dostępu do danych</h2>
+
+<p>Przed uruchomieniem ustal sposób zgłaszania problemów i godziny działania wsparcia. Rozróżnij czas reakcji od czasu przywrócenia działania usługi. Sprawdź, jak dostawca klasyfikuje awarie i które zobowiązania obejmuje wybrany wariant współpracy.</p>
+
+<p>Zapytaj też o kopie zapasowe, sprawdzanie możliwości odtworzenia danych oraz testowanie aktualizacji, szczególnie gdy wdrożenie zawiera dodatkowe rozszerzenia.</p>
+
+<p>Uzgodnij również możliwość eksportu danych na potrzeby przyszłej migracji. Sprawdź, czy możesz otrzymać produkty, atrybuty, relacje, tłumaczenia i pliki w uzgodnionym formacie. Określ ewentualne koszty oraz zasady dostępu do danych po zakończeniu współpracy.</p>
+
+<h2>Przygotuj scenariusz warsztatu i kryteria odbioru</h2>
+
+<p>Na warsztat poświęcony próbce katalogu możesz przeznaczyć około 90 minut, po wcześniejszym uzgodnieniu zakresu i przygotowania środowiska. Poniższy plan jest propozycją do dopasowania do Twoich danych. Może posłużyć do weryfikacji założeń przed wdrożeniem, a później stać się podstawą części testów odbiorowych.</p>
+
+<div class="article-table-scroll" role="region" tabindex="0" aria-label="Przykładowy plan warsztatu wdrożeniowego PIM"><table><thead><tr><th scope="col">Etap</th><th scope="col">Zadanie</th><th scope="col">Co powinno zostać po teście</th></tr></thead><tbody><tr><td>Import i błędy, 15 minut</td><td>Wczytanie próbki z celowo dodanymi problemami</td><td>Raport wskazujący przyjęte i odrzucone dane</td></tr><tr><td>Struktura katalogu, 15 minut</td><td>Utworzenie wariantów i zmiana wspólnego atrybutu</td><td>Potwierdzenie, które wartości są wspólne, a które odrębne</td></tr><tr><td>Praca zespołu, 20 minut</td><td>Edycja zbiorcza, przypisanie plików i akceptacja</td><td>Sprawdzony wynik zmian oraz podział uprawnień</td></tr><tr><td>Kolejna aktualizacja, 20 minut</td><td>Ponowny import po ręcznej poprawie opisu</td><td>Aktualne parametry i zachowana treść zgodnie z ustaloną regułą</td></tr><tr><td>Eksport, 20 minut</td><td>Przygotowanie danych dla dwóch odbiorców</td><td>Pliki zgodne z uzgodnionymi wymaganiami</td></tr></tbody></table></div>
+
+<p>Po spotkaniu zbierz wyniki w jednym dokumencie. Przy każdym wymaganiu zapisz: sprawdzone i spełnione, spełnione pod określonym warunkiem, niespełnione albo niezweryfikowane. Do warunków dopisz koszt, odpowiedzialną osobę i termin potwierdzenia.</p>
+
+<p>Na tej podstawie ustal zakres pierwszego uruchomienia. Możesz zacząć od wybranej grupy produktów i jednego kanału, jeśli taki etap pozwoli przejść przez cały potrzebny proces. Określ, kto zatwierdzi rezultat i jakie problemy muszą zostać rozwiązane przed rozszerzeniem zakresu.</p>
+
+<p>Przed migracją produkcyjną ustal także termin przeniesienia danych, sposób uwzględnienia zmian powstałych w trakcie migracji oraz plan postępowania, gdy kontrola wyniku wykaże błędy. Warsztat na próbce pomoże przygotować te decyzje, ale nie zastąpi sprawdzenia pełnego zakresu wdrożenia.</p>
+
+<h2>Przygotuj pierwszy krok z Harmon PIM</h2>
+
+<p>Rozmowę o <a href="/wdrozenie/">wdrożeniu Harmon PIM</a> możesz zacząć od przykładowego pliku dostawcy, oczekiwanego pliku dla odbiorcy oraz kilku produktów, które sprawiają zespołowi najwięcej trudności.</p>
+
+<p>Podczas pierwszej krótkiej rozmowy omówimy, skąd otrzymujesz dane, kto je uzupełnia i komu je przekazujesz. Będzie to punkt wyjścia do ustalenia zakresu prezentacji na Twoich danych i dalszych przygotowań.</p>
+
+<p class="article-action"><button type="button" class="button-primary" data-click="openModal">Umów darmową prezentację</button></p>

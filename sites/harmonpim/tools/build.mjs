@@ -75,7 +75,7 @@ const COND_INITIAL = {
   pokazLogotypy: "unwrap", pokazZespol: "unwrap",
   deskSlider: "slider-desk", mobSlider: "slider-mob", // sterowane media query
 };
-for (let i = 0; i < 6; i++) {
+for (let i = 0; i < 8; i++) {
   COND_INITIAL["fq" + i + "open"] = i === 0;
   COND_INITIAL["fq" + i + "shut"] = i !== 0;
 }
@@ -88,7 +88,7 @@ const ATTR_HOLES = {
   zasExp: { value: "false", hook: ["data-exp", "zasOpen"] },
   menuOpen: { value: "false", hook: ["data-exp", "menuOpen"] }, // aria-expanded na hamburgerze
 };
-for (let i = 0; i < 6; i++) ATTR_HOLES["fq" + i + "exp"] = { value: i === 0 ? "true" : "false", hook: ["data-exp", "fq" + i + "open"] };
+for (let i = 0; i < 8; i++) ATTR_HOLES["fq" + i + "exp"] = { value: i === 0 ? "true" : "false", hook: ["data-exp", "fq" + i + "open"] };
 
 // Typy obiektów (landing) - initial typeIdx = 1
 const TYPES = [

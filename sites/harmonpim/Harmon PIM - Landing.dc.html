@@ -19,7 +19,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
 <script>document.documentElement.lang='pl';</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Harmon PIM","description":"Polski, agentowy system zarządzania informacją produktową (PIM) dla e-commerce i dystrybucji B2B.","url":"https://harmonpim.pl","address":{"@type":"PostalAddress","addressCountry":"PL"}}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Czym to się różni od arkusza, w którym trzymamy dziś produkty?","acceptedAnswer":{"@type":"Answer","text":"Arkusz nie powie Ci, czego brakuje, nie zapisze, kto co zmienił, i nie wypchnie danych do sklepu. Harmon PIM pilnuje kompletności opisów, trzyma historię zmian i sam wysyła gotowe dane tam, gdzie mają się pojawić. Arkusz zostaje do liczenia, nie do prowadzenia katalogu."}},{"@type":"Question","name":"Czy cały zespół musi teraz rozmawiać z AI?","acceptedAnswer":{"@type":"Answer","text":"Nie. Agent to dodatkowa droga, nie jedyna. Każde zadanie zrobisz klikając w interfejsie, tak jak w każdym innym systemie. Osoby, które wolą pisać polecenia, po prostu pracują szybciej przy powtarzalnych zmianach na setkach produktów."}},{"@type":"Question","name":"Kto pilnuje tego, co zmienia agent?","acceptedAnswer":{"@type":"Answer","text":"Ty. Agent najpierw pokazuje plan zmian i nie zapisuje niczego bez zatwierdzenia. Działa na Twoich uprawnieniach, zostawia wpis w historii i pozwala cofnąć całą akcję jednym kliknięciem przez 24 h - dokładnie tak samo jak zmianę zrobioną ręcznie."}},{"@type":"Question","name":"Gdzie trafiają moje dane, kiedy korzystam z agenta?","acceptedAnswer":{"@type":"Answer","text":"Twoje treści produktowe nie są używane do trenowania modeli. Możesz podpiąć własny klucz do modelu albo model działający u Ciebie - wtedy dane w ogóle nie opuszczają Twojej serwerowni. Umowę powierzenia przetwarzania podpisujemy standardowo."}},{"@type":"Question","name":"Nasz katalog to nie tylko produkty. Zmieścimy w nim resztę?","acceptedAnswer":{"@type":"Answer","text":"Tak. Poza produktami dodasz własne typy obiektów: części zamienne, dokumentację, etykiety energetyczne, punkty serwisowe - i połączysz je relacjami z produktami. Nowy typ tworzysz w panelu, bez migracji bazy i bez dewelopera."}},{"@type":"Question","name":"Czy przy dużym katalogu to jeszcze działa?","acceptedAnswer":{"@type":"Answer","text":"System bez problemu obsłuży katalogi 300 000 SKU lub większe. Wyszukiwanie, filtry i akcje zbiorcze projektowaliśmy pod taki katalog. A jeśli kiedykolwiek zechcesz odejść, eksportujesz wszystko ze strukturą, w ustrukturyzowanym formacie importu lub przenosisz się na wersję self-hosted."}}]}</script>
 <style>
 html { scroll-behavior: smooth; }
 * { box-sizing: border-box; }
@@ -304,92 +303,121 @@ input, select { font-family: inherit; letter-spacing: -0.011em; }
   </div>
 </section>
 <div aria-hidden="true" style="height:220px;margin:-110px 0;background:#ffdcc9"></div>
-<section data-screen-label="FAQ" style="background:linear-gradient(180deg,#ffdcc9 0%,#fff1ec 55%);border-radius:clamp(44px,8vw,130px) clamp(44px,8vw,130px) 0 0;margin-top:-72px;padding:152px 24px 112px">
+<section id="faq" aria-labelledby="faq-heading" data-screen-label="FAQ" style="background:linear-gradient(180deg,#ffdcc9 0%,#fff1ec 55%);border-radius:clamp(44px,8vw,130px) clamp(44px,8vw,130px) 0 0;margin-top:-72px;padding:152px 24px 112px">
   <div style="max-width:720px;margin:0 auto">
-    <h2 data-reveal="0" style="margin:0;font-size:clamp(30px,3.6vw,44px);font-weight:800;letter-spacing:-0.035em;line-height:1.08;color:#16233f;text-align:center;text-wrap:balance">Pytania, które słyszymy najczęściej.</h2>
-    <div data-reveal="1" style="margin-top:48px;display:flex;flex-direction:column;gap:12px">
+    <h2 id="faq-heading" data-reveal="0" style="margin:0;font-size:clamp(30px,3.6vw,44px);font-weight:800;letter-spacing:-0.035em;line-height:1.08;color:#16233f;text-align:center;text-wrap:balance">System PIM - pytania i odpowiedzi</h2>
+    <p style="margin:20px auto 0;max-width:600px;font-size:17px;line-height:1.65;color:#5b6b87;text-align:center;text-wrap:pretty">Sprawdź, kiedy PIM pomaga w pracy z katalogiem, jak łączy się z innymi systemami i co warto wiedzieć przed wdrożeniem.</p>
+    <div data-reveal="1" style="margin-top:36px;display:flex;flex-direction:column;gap:12px">
       <div style="background:#ffffff;border:1px solid #e3e9f1;border-radius:16px;overflow:hidden">
-        <button type="button" onClick="{{ fq0t }}" aria-expanded="{{ fq0exp }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:transparent;border:none;cursor:pointer;padding:20px 24px;text-align:left" style-focus="outline:none;box-shadow:inset 0 0 0 4px rgba(20,32,58,.08)">
-          <span style="font-size:17px;font-weight:600;color:#16233f">Czym to się różni od arkusza, w którym trzymamy dziś produkty?</span>
+        <h3 style="margin:0"><button id="faq-question-0" aria-controls="faq-answer-0" type="button" onClick="{{ fq0t }}" aria-expanded="{{ fq0exp }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:transparent;border:none;cursor:pointer;padding:20px 24px;text-align:left" style-focus="outline:none;box-shadow:inset 0 0 0 4px rgba(20,32,58,.08)">
+          <span style="font-size:17px;font-weight:600;color:#16233f">Co to jest system PIM i do czego służy?</span>
           <sc-if value="{{ fq0open }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#bd3a08" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m18 15-6-6-6 6"></path></svg>
           </sc-if>
           <sc-if value="{{ fq0shut }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6b87" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg>
           </sc-if>
-        </button>
+        </button></h3>
         <sc-if value="{{ fq0open }}">
-          <p style="margin:0;padding:0 24px 22px;font-size:15.5px;line-height:1.65;color:#5b6b87;text-wrap:pretty">Arkusz nie powie Ci, czego brakuje, nie zapisze, kto co zmienił, i nie wypchnie danych do sklepu. Harmon PIM pilnuje kompletności opisów, trzyma historię zmian i sam wysyła gotowe dane tam, gdzie mają się pojawić. Arkusz zostaje do liczenia, nie do prowadzenia katalogu.</p>
+          <p id="faq-answer-0" role="region" aria-labelledby="faq-question-0" style="margin:0;padding:0 24px 22px;font-size:15.5px;line-height:1.65;color:#5b6b87;text-wrap:pretty">System PIM (Product Information Management) służy do zarządzania informacją produktową. W jednym miejscu porządkuje opisy, parametry, zdjęcia i dokumenty, które firma wykorzystuje w sklepach internetowych, katalogach i sprzedaży B2B. Harmon PIM pozwala pracować nad wspólnym katalogiem oraz przygotowywać dane dla różnych odbiorców. <a style="color:#bd3a08;text-decoration:underline;text-underline-offset:3px" href="/produkt/">Poznaj możliwości Harmon PIM</a>.</p>
         </sc-if>
       </div>
       <div style="background:#ffffff;border:1px solid #e3e9f1;border-radius:16px;overflow:hidden">
-        <button type="button" onClick="{{ fq1t }}" aria-expanded="{{ fq1exp }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:transparent;border:none;cursor:pointer;padding:20px 24px;text-align:left" style-focus="outline:none;box-shadow:inset 0 0 0 4px rgba(20,32,58,.08)">
-          <span style="font-size:17px;font-weight:600;color:#16233f">Czy cały zespół musi teraz rozmawiać z AI?</span>
+        <h3 style="margin:0"><button id="faq-question-1" aria-controls="faq-answer-1" type="button" onClick="{{ fq1t }}" aria-expanded="{{ fq1exp }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:transparent;border:none;cursor:pointer;padding:20px 24px;text-align:left" style-focus="outline:none;box-shadow:inset 0 0 0 4px rgba(20,32,58,.08)">
+          <span style="font-size:17px;font-weight:600;color:#16233f">Kiedy firma potrzebuje systemu PIM?</span>
           <sc-if value="{{ fq1open }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#bd3a08" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m18 15-6-6-6 6"></path></svg>
           </sc-if>
           <sc-if value="{{ fq1shut }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6b87" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg>
           </sc-if>
-        </button>
+        </button></h3>
         <sc-if value="{{ fq1open }}">
-          <p style="margin:0;padding:0 24px 22px;font-size:15.5px;line-height:1.65;color:#5b6b87;text-wrap:pretty">Nie. Agent to dodatkowa droga, nie jedyna. Każde zadanie zrobisz klikając w interfejsie, tak jak w każdym innym systemie. Osoby, które wolą pisać polecenia, po prostu pracują szybciej przy powtarzalnych zmianach na setkach produktów.</p>
+          <p id="faq-answer-1" role="region" aria-labelledby="faq-question-1" style="margin:0;padding:0 24px 22px;font-size:15.5px;line-height:1.65;color:#5b6b87;text-wrap:pretty">PIM warto rozważyć, gdy aktualizacja produktu wymaga poprawiania wielu plików, dane od dostawców mają różne formaty, a kanały sprzedaży potrzebują innych opisów i parametrów. O potrzebie systemu decyduje złożoność pracy, liczba źródeł i odbiorców danych, a nie sama liczba produktów. Sprawdź <a style="color:#bd3a08;text-decoration:underline;text-underline-offset:3px" href="/pim-dla-dystrybutorow/">zastosowanie PIM u dystrybutorów i w hurtowniach</a>.</p>
         </sc-if>
       </div>
       <div style="background:#ffffff;border:1px solid #e3e9f1;border-radius:16px;overflow:hidden">
-        <button type="button" onClick="{{ fq2t }}" aria-expanded="{{ fq2exp }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:transparent;border:none;cursor:pointer;padding:20px 24px;text-align:left" style-focus="outline:none;box-shadow:inset 0 0 0 4px rgba(20,32,58,.08)">
-          <span style="font-size:17px;font-weight:600;color:#16233f">Kto pilnuje tego, co zmienia agent?</span>
+        <h3 style="margin:0"><button id="faq-question-2" aria-controls="faq-answer-2" type="button" onClick="{{ fq2t }}" aria-expanded="{{ fq2exp }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:transparent;border:none;cursor:pointer;padding:20px 24px;text-align:left" style-focus="outline:none;box-shadow:inset 0 0 0 4px rgba(20,32,58,.08)">
+          <span style="font-size:17px;font-weight:600;color:#16233f">Czym różni się PIM od ERP?</span>
           <sc-if value="{{ fq2open }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#bd3a08" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m18 15-6-6-6 6"></path></svg>
           </sc-if>
           <sc-if value="{{ fq2shut }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6b87" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg>
           </sc-if>
-        </button>
+        </button></h3>
         <sc-if value="{{ fq2open }}">
-          <p style="margin:0;padding:0 24px 22px;font-size:15.5px;line-height:1.65;color:#5b6b87;text-wrap:pretty">Ty. Agent najpierw pokazuje plan zmian i nie zapisuje niczego bez zatwierdzenia. Działa na Twoich uprawnieniach, zostawia wpis w historii i pozwala cofnąć całą akcję jednym kliknięciem przez 24 h - dokładnie tak samo jak zmianę zrobioną ręcznie.</p>
+          <p id="faq-answer-2" role="region" aria-labelledby="faq-question-2" style="margin:0;padding:0 24px 22px;font-size:15.5px;line-height:1.65;color:#5b6b87;text-wrap:pretty">ERP obsługuje zwykle zamówienia, rozliczenia i gospodarkę magazynową. PIM skupia się na opisach, parametrach, zdjęciach i innych informacjach potrzebnych do prezentacji produktów. Zakres obu systemów może się częściowo pokrywać, dlatego przed integracją trzeba ustalić, gdzie powstaje i jest aktualizowany każdy rodzaj danych. Przeczytaj, <a style="color:#bd3a08;text-decoration:underline;text-underline-offset:3px" href="/poradnik/pim-a-erp/">kiedy firma potrzebuje PIM i ERP</a>.</p>
         </sc-if>
       </div>
       <div style="background:#ffffff;border:1px solid #e3e9f1;border-radius:16px;overflow:hidden">
-        <button type="button" onClick="{{ fq3t }}" aria-expanded="{{ fq3exp }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:transparent;border:none;cursor:pointer;padding:20px 24px;text-align:left" style-focus="outline:none;box-shadow:inset 0 0 0 4px rgba(20,32,58,.08)">
-          <span style="font-size:17px;font-weight:600;color:#16233f">Gdzie trafiają moje dane, kiedy korzystam z agenta?</span>
+        <h3 style="margin:0"><button id="faq-question-3" aria-controls="faq-answer-3" type="button" onClick="{{ fq3t }}" aria-expanded="{{ fq3exp }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:transparent;border:none;cursor:pointer;padding:20px 24px;text-align:left" style-focus="outline:none;box-shadow:inset 0 0 0 4px rgba(20,32,58,.08)">
+          <span style="font-size:17px;font-weight:600;color:#16233f">Czy PIM może zastąpić Excel w zarządzaniu produktami?</span>
           <sc-if value="{{ fq3open }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#bd3a08" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m18 15-6-6-6 6"></path></svg>
           </sc-if>
           <sc-if value="{{ fq3shut }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6b87" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg>
           </sc-if>
-        </button>
+        </button></h3>
         <sc-if value="{{ fq3open }}">
-          <p style="margin:0;padding:0 24px 22px;font-size:15.5px;line-height:1.65;color:#5b6b87;text-wrap:pretty">Twoje treści produktowe nie są używane do trenowania modeli. Możesz podpiąć własny klucz do modelu albo model działający u Ciebie - wtedy dane w ogóle nie opuszczają Twojej serwerowni. Umowę powierzenia przetwarzania podpisujemy standardowo.</p>
+          <p id="faq-answer-3" role="region" aria-labelledby="faq-question-3" style="margin:0;padding:0 24px 22px;font-size:15.5px;line-height:1.65;color:#5b6b87;text-wrap:pretty">PIM może przejąć prowadzenie katalogu, gdy arkusze stają się trudne do utrzymania: powstają rozbieżne wersje opisów, brakuje jednolitej struktury parametrów lub kilka osób poprawia te same dane. Harmon łączy katalog z edycją zbiorczą, historią zmian oraz importem i eksportem danych. Excel nadal może służyć do analiz lub przygotowania plików. Przy prostym katalogu sam arkusz może wystarczyć.</p>
         </sc-if>
       </div>
       <div style="background:#ffffff;border:1px solid #e3e9f1;border-radius:16px;overflow:hidden">
-        <button type="button" onClick="{{ fq4t }}" aria-expanded="{{ fq4exp }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:transparent;border:none;cursor:pointer;padding:20px 24px;text-align:left" style-focus="outline:none;box-shadow:inset 0 0 0 4px rgba(20,32,58,.08)">
-          <span style="font-size:17px;font-weight:600;color:#16233f">Nasz katalog to nie tylko produkty. Zmieścimy w nim resztę?</span>
+        <h3 style="margin:0"><button id="faq-question-4" aria-controls="faq-answer-4" type="button" onClick="{{ fq4t }}" aria-expanded="{{ fq4exp }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:transparent;border:none;cursor:pointer;padding:20px 24px;text-align:left" style-focus="outline:none;box-shadow:inset 0 0 0 4px rgba(20,32,58,.08)">
+          <span style="font-size:17px;font-weight:600;color:#16233f">Czy Harmon PIM można połączyć z ERP i sklepem internetowym?</span>
           <sc-if value="{{ fq4open }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#bd3a08" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m18 15-6-6-6 6"></path></svg>
           </sc-if>
           <sc-if value="{{ fq4shut }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6b87" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg>
           </sc-if>
-        </button>
+        </button></h3>
         <sc-if value="{{ fq4open }}">
-          <p style="margin:0;padding:0 24px 22px;font-size:15.5px;line-height:1.65;color:#5b6b87;text-wrap:pretty">Tak. Poza produktami dodasz własne typy obiektów: części zamienne, dokumentację, etykiety energetyczne, punkty serwisowe - i połączysz je relacjami z produktami. Nowy typ tworzysz w panelu, bez migracji bazy i bez dewelopera.</p>
+          <p id="faq-answer-4" role="region" aria-labelledby="faq-question-4" style="margin:0;padding:0 24px 22px;font-size:15.5px;line-height:1.65;color:#5b6b87;text-wrap:pretty">Tak. Wymianę danych można przygotować przez API lub pliki, zależnie od możliwości ERP, sklepu i wymagań odbiorcy. Trzeba ustalić mapowanie pól, kierunek aktualizacji, harmonogram i obsługę błędów. Podobnego przygotowania wymagają importy od dostawców. Zakres gotowej konfiguracji oraz ewentualnych prac dodatkowych ustalamy dla konkretnego połączenia. Zobacz <a style="color:#bd3a08;text-decoration:underline;text-underline-offset:3px" href="/integracje/">sposoby integracji Harmon PIM</a>.</p>
         </sc-if>
       </div>
       <div style="background:#ffffff;border:1px solid #e3e9f1;border-radius:16px;overflow:hidden">
-        <button type="button" onClick="{{ fq5t }}" aria-expanded="{{ fq5exp }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:transparent;border:none;cursor:pointer;padding:20px 24px;text-align:left" style-focus="outline:none;box-shadow:inset 0 0 0 4px rgba(20,32,58,.08)">
-          <span style="font-size:17px;font-weight:600;color:#16233f">Czy przy dużym katalogu to jeszcze działa?</span>
+        <h3 style="margin:0"><button id="faq-question-5" aria-controls="faq-answer-5" type="button" onClick="{{ fq5t }}" aria-expanded="{{ fq5exp }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:transparent;border:none;cursor:pointer;padding:20px 24px;text-align:left" style-focus="outline:none;box-shadow:inset 0 0 0 4px rgba(20,32,58,.08)">
+          <span style="font-size:17px;font-weight:600;color:#16233f">Jak wygląda wdrożenie systemu PIM?</span>
           <sc-if value="{{ fq5open }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#bd3a08" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m18 15-6-6-6 6"></path></svg>
           </sc-if>
           <sc-if value="{{ fq5shut }}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6b87" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg>
           </sc-if>
-        </button>
+        </button></h3>
         <sc-if value="{{ fq5open }}">
-          <p style="margin:0;padding:0 24px 22px;font-size:15.5px;line-height:1.65;color:#5b6b87;text-wrap:pretty">System bez problemu obsłuży katalogi 300 000 SKU lub większe. Wyszukiwanie, filtry i akcje zbiorcze projektowaliśmy pod taki katalog. A jeśli kiedykolwiek zechcesz odejść, eksportujesz wszystko ze strukturą, w ustrukturyzowanym formacie importu lub przenosisz się na wersję self-hosted.</p>
+          <p id="faq-answer-5" role="region" aria-labelledby="faq-question-5" style="margin:0;padding:0 24px 22px;font-size:15.5px;line-height:1.65;color:#5b6b87;text-wrap:pretty">Wdrożenie zaczyna się od przeglądu katalogu i sposobu pracy zespołu. Następnie ustalamy model danych, przygotowujemy import próbny i potrzebne integracje, sprawdzamy wyniki oraz szkolimy użytkowników. Do pierwszej rozmowy warto przygotować próbkę produktów, listę źródeł danych i odbiorców katalogu. Czas projektu zależy od tego zakresu i jakości materiałów. Sprawdź <a style="color:#bd3a08;text-decoration:underline;text-underline-offset:3px" href="/wdrozenie/">etapy wdrożenia PIM</a>.</p>
+        </sc-if>
+      </div>
+      <div style="background:#ffffff;border:1px solid #e3e9f1;border-radius:16px;overflow:hidden">
+        <h3 style="margin:0"><button id="faq-question-6" aria-controls="faq-answer-6" type="button" onClick="{{ fq6t }}" aria-expanded="{{ fq6exp }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:transparent;border:none;cursor:pointer;padding:20px 24px;text-align:left" style-focus="outline:none;box-shadow:inset 0 0 0 4px rgba(20,32,58,.08)">
+          <span style="font-size:17px;font-weight:600;color:#16233f">Ile kosztuje system PIM i jego wdrożenie?</span>
+          <sc-if value="{{ fq6open }}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#bd3a08" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m18 15-6-6-6 6"></path></svg>
+          </sc-if>
+          <sc-if value="{{ fq6shut }}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6b87" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg>
+          </sc-if>
+        </button></h3>
+        <sc-if value="{{ fq6open }}">
+          <p id="faq-answer-6" role="region" aria-labelledby="faq-question-6" style="margin:0;padding:0 24px 22px;font-size:15.5px;line-height:1.65;color:#5b6b87;text-wrap:pretty">Koszt PIM obejmuje wybrany model korzystania z systemu oraz prace potrzebne do uruchomienia katalogu: konfigurację, przygotowanie danych, migrację i integracje. W Harmon dostępne są warianty self-host, chmurowy i Enterprise. Bezpłatna licencja self-host nie oznacza braku kosztów serwera, utrzymania ani wdrożenia. Aktualne warunki i składniki wyceny znajdziesz w <a style="color:#bd3a08;text-decoration:underline;text-underline-offset:3px" href="/cennik/">cenniku Harmon PIM</a>.</p>
+        </sc-if>
+      </div>
+      <div style="background:#ffffff;border:1px solid #e3e9f1;border-radius:16px;overflow:hidden">
+        <h3 style="margin:0"><button id="faq-question-7" aria-controls="faq-answer-7" type="button" onClick="{{ fq7t }}" aria-expanded="{{ fq7exp }}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;background:transparent;border:none;cursor:pointer;padding:20px 24px;text-align:left" style-focus="outline:none;box-shadow:inset 0 0 0 4px rgba(20,32,58,.08)">
+          <span style="font-size:17px;font-weight:600;color:#16233f">Czy z Harmon PIM można korzystać bez sztucznej inteligencji?</span>
+          <sc-if value="{{ fq7open }}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#bd3a08" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m18 15-6-6-6 6"></path></svg>
+          </sc-if>
+          <sc-if value="{{ fq7shut }}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6b87" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m6 9 6 6 6-6"></path></svg>
+          </sc-if>
+        </button></h3>
+        <sc-if value="{{ fq7open }}">
+          <p id="faq-answer-7" role="region" aria-labelledby="faq-question-7" style="margin:0;padding:0 24px 22px;font-size:15.5px;line-height:1.65;color:#5b6b87;text-wrap:pretty">Tak. Katalogiem można zarządzać w interfejsie Harmon PIM bez rozmowy z agentem AI. Agent jest dodatkowym sposobem pracy z danymi, dostępnym w wybranych wariantach systemu. Przed zapisaniem proponowanych zmian użytkownik może je przejrzeć i zatwierdzić. Szczegóły zakresu AI oraz pozostałych możliwości opisujemy na stronie <a style="color:#bd3a08;text-decoration:underline;text-underline-offset:3px" href="/funkcje/">funkcji Harmon PIM</a>.</p>
         </sc-if>
       </div>
     </div>
@@ -702,7 +730,7 @@ class Component extends DCLogic {
     vals.tFields = this.TYPES[ti].fields;
     vals.tRel = this.TYPES[ti].rel;
     vals.tRelB = this.TYPES[ti].relB;
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       const open = s.faq === i;
       vals["fq" + i + "open"] = open;
       vals["fq" + i + "shut"] = !open;

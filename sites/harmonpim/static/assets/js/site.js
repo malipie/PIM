@@ -10,7 +10,8 @@
     sent: false, notSent: true, modalSent: false, modalNotSent: true,
     uiOn: true, agOn: false,
   };
-  for (var i = 0; i < 6; i++) {
+  var faqCount = d.querySelectorAll('[data-click^="faq:"]').length;
+  for (var i = 0; i < faqCount; i++) {
     cond["fq" + i + "open"] = i === 0;
     cond["fq" + i + "shut"] = i !== 0;
   }
@@ -42,7 +43,7 @@
   function setFaq(n) {
     faqOpen = faqOpen === n ? -1 : n;
     var patch = {};
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < faqCount; i++) {
       patch["fq" + i + "open"] = faqOpen === i;
       patch["fq" + i + "shut"] = faqOpen !== i;
     }

@@ -14,5 +14,21 @@
     "imageHeight": 896,
     "imageSmall": "/assets/img/pim-a-erp-600.webp",
     "socialImage": "/assets/img/pim-a-erp.jpg"
+  },
+  {
+    "slug": "jak-przygotowac-sie-do-wdrozenia-pim",
+    "title": "Jak przygotować się do wdrożenia PIM? Dane, zespół i zakres prac",
+    "description": "Jak przygotować się do wdrożenia PIM? Sprawdź, jakie dane zebrać, jak podzielić zadania zespołu oraz ustalić zakres integracji, budżet i kryteria odbioru.",
+    "topic": "Wdrożenie PIM",
+    "status": "published",
+    "image": "/assets/img/przygotowanie-do-wdrozenia-pim.webp",
+    "imageAlt": "Zespół przy stole z próbkami produktów i dokumentami omawia na tablicy import danych, kontrolę jakości i kanały sprzedaży",
+    "datePublished": "2026-10-01",
+    "dateModified": "2026-10-01",
+    "seoTitle": "Jak przygotować się do wdrożenia PIM? | Harmon",
+    "imageWidth": 1200,
+    "imageHeight": 896,
+    "imageSmall": "/assets/img/przygotowanie-do-wdrozenia-pim-600.webp",
+    "socialImage": "/assets/img/przygotowanie-do-wdrozenia-pim.jpg"
   }
 ]
