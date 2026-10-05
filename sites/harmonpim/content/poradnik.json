@@ -30,5 +30,21 @@
     "imageHeight": 896,
     "imageSmall": "/assets/img/przygotowanie-do-wdrozenia-pim-600.webp",
     "socialImage": "/assets/img/przygotowanie-do-wdrozenia-pim.jpg"
+  },
+  {
+    "slug": "jak-wybrac-system-pim",
+    "title": "Jak wybrać system PIM?",
+    "description": "Jak wybrać system PIM dopasowany do firmy? Porównaj funkcje, integracje, wygodę pracy, modele SaaS i self-host oraz koszt wdrożenia i utrzymania.",
+    "topic": "Wybór systemu",
+    "status": "published",
+    "image": "/assets/img/jak-wybrac-system-pim.webp",
+    "imageAlt": "Zespół w sali konferencyjnej porównuje funkcje i koszty systemów PIM na ekranie oraz w arkuszu na laptopie",
+    "datePublished": "2026-10-05",
+    "dateModified": "2026-10-05",
+    "seoTitle": "Jak wybrać system PIM? Kryteria i koszty | Harmon",
+    "imageWidth": 1408,
+    "imageHeight": 768,
+    "imageSmall": "/assets/img/jak-wybrac-system-pim-600.webp",
+    "socialImage": "/assets/img/jak-wybrac-system-pim.jpg"
   }
 ]

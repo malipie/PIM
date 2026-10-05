@@ -13,6 +13,7 @@ Fraza główna wskazuje temat i intencję strony. Frazy dodatkowe stosujemy tam,
 | `/integracje/` | integracja PIM z ERP | integracje PIM; import danych do PIM; eksport danych z PIM; synchronizacja danych produktowych | Jakimi sposobami systemy wymieniają dane, w jakim kierunku i jak często? |
 | `/poradnik/pim-a-erp/` | PIM a ERP | różnice między PIM a ERP; czy ERP zastąpi PIM; czy potrzebuję PIM mając ERP; ERP czy PIM | Czy potrzebuję dodatkowego systemu i czym różnią się odpowiedzialności PIM oraz ERP? |
 | `/poradnik/jak-przygotowac-sie-do-wdrozenia-pim/` | jak przygotować się do wdrożenia PIM | przygotowanie danych do PIM; zakres wdrożenia PIM; migracja danych; kryteria odbioru | Poradnik przygotowań po stronie klienta: próbka katalogu, role zespołu, importy, integracje i testy. Opublikowany online 01.10.2026. |
+| `/poradnik/jak-wybrac-system-pim/` | jak wybrać system PIM | wybór systemu PIM; porównanie systemów PIM; funkcje PIM; SaaS czy self-host; koszt utrzymania PIM | Kryteria decyzji zakupowej: dopasowanie funkcji, kosztów i współpracy. Opublikowany online 05.10.2026. |
 
 ## Wdrożone zmiany
 
@@ -64,6 +65,18 @@ Description: `Jak przygotować się do wdrożenia PIM? Sprawdź, jakie dane zebr
 Zdjęcie ma wersje WebP 1200 × 896 i 600 × 448 oraz JPEG do Open Graph. Bez zmiany kadru. Alt opisuje scenę.
 
 Na polecenie użytkownika 01.10.2026 artykuł opublikowano pod adresem `https://harmonpim.pl/poradnik/jak-przygotowac-sie-do-wdrozenia-pim/`, razem ze zdjęciem, wpisem w poradniku, metadanymi i sitemapą. Data publikacji pozostaje 01.10.2026. Artykuł z datą 05.10.2026 wykluczono z paczki wdrożeniowej.
+
+## Artykuł Jak wybrać system PIM, publikacja 05.10.2026
+
+Źródło: `Downloads/Jak wybrać system PIM.md` oraz zdjęcie `Downloads/Jak wybrać system PIM.jpeg`. Adres podglądu: `http://localhost:8642/poradnik/jak-wybrac-system-pim/`. Data na liście, w artykule i metadanych: 05.10.2026. Bez autora.
+
+Na wyraźne polecenie użytkownika pominięto zdanie rozpoczynające się od „Taki podział opisuje” wraz z linkiem do modelu współodpowiedzialności Microsoft. Reszta tekstu, dwie tabele, listy i źródło Open Source Initiative zostały zachowane. Linki Harmon są względne; dodano kontekstowy link do integracji. CTA pozostaje „Umów darmową prezentację”.
+
+Title: `Jak wybrać system PIM? Kryteria i koszty | Harmon`.
+Description: `Jak wybrać system PIM dopasowany do firmy? Porównaj funkcje, integracje, wygodę pracy, modele SaaS i self-host oraz koszt wdrożenia i utrzymania.`
+Obraz: pełny kadr 1408 × 768 w WebP i JPEG oraz miniatura 600 × 327. Alt opisuje rzeczywistą scenę, bez deklarowania, że pokazuje klienta lub zespół Harmon.
+
+Artykuł dotyczy decyzji zakupowej. Nie zastępuje strony głównej z ofertą systemu, cennika ani poradnika o przygotowaniu do wdrożenia. Na polecenie użytkownika 05.10.2026 artykuł opublikowano pod adresem `https://harmonpim.pl/poradnik/jak-wybrac-system-pim/`, razem ze zdjęciem, wpisem na liście poradnika i w sitemapie. Zachowano datę 05.10.2026, brak autora i wcześniej uzgodnione pominięcie zdania ze źródłem Microsoft.
 
 ## Zasady redakcyjne i weryfikacja
 
