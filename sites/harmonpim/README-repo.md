@@ -50,3 +50,7 @@ Przy działającym podglądzie: `npm test` i `npm run test:site`. Zakres zmian, 
 ## Cache plików po wdrożeniu
 
 Build tworzy nazwy `main.<hash>.css` i `site.<hash>.js` oraz aktualizuje odnośniki w HTML. Produkcyjny cache `immutable` może dzięki temu pozostać bez zmian. Starsze pliki należy zachować, aby otwarte strony mogły nadal z nich korzystać. Przed kolejnym deployem porównaj pliki z serwerem i zrób backup. Wdrożenie 30.09 użyło rsync bez `--delete`, najpierw dla assetów, potem HTML i PHP; nie używało `--config`.
+
+## Konwersje formularzy
+
+Poprawna wysyłka prowadzi na `/dziekujemy/` i generuje jedno zdarzenie GA4 `generate_lead`. Strona potwierdzenia ma `noindex` i jest wykluczona z sitemapy. Konfigurację celu GA4/Google Ads oraz zakres testów opisuje [pomiar konwersji](POMIAR-KONWERSJI.md). Testy mechanizmu: `npm run test:conversions`.

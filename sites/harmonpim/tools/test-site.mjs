@@ -114,7 +114,7 @@ try {
     const form=document.querySelector('[data-submit="modalSubmit"]');
     form.requestSubmit();form.requestSubmit();
   });
-  await page.waitForFunction(()=>!document.querySelector('[data-if="modalSent"]').hidden);
+  await page.waitForFunction(()=>location.pathname==='/dziekujemy/');
   const events=await leads();
   check(events.length===1,'Successful form must generate exactly one lead');
   check(posts===2,'Duplicate pending submission sent an extra request');

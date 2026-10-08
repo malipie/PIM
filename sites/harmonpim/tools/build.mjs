@@ -27,6 +27,7 @@ const PAGES = [
   { src: "Kontakt.dc.html", out: "kontakt/index.html", url: "/kontakt/", crumb: "Kontakt" },
   { src: "Dystrybutorzy.dc.html", out: "pim-dla-dystrybutorow/index.html", url: "/pim-dla-dystrybutorow/", crumb: "Dla dystrybutorów B2B", og: "produkt" },
   { src: "Poradnik.dc.html", out: "poradnik/index.html", url: "/poradnik/", crumb: "Poradnik PIM", og: "poradnik" },
+  { src: "Dziekujemy.dc.html", out: "dziekujemy/index.html", url: "/dziekujemy/", crumb: "Dziękujemy", og: "kontakt", noindex: true },
   ...publishedGuides.map((article) => ({ article, out: articleUrl(article).slice(1) + "index.html", url: articleUrl(article), crumb: article.title, og: "poradnik" })),
 ];
 
@@ -446,7 +447,7 @@ function buildHead($, $helmet, page, extraLd) {
     `<title>${title}</title>`,
     `<meta name="description" content="${desc.replace(/"/g, "&quot;")}">`,
     `<link rel="canonical" href="${url}">`,
-    `<meta name="robots" content="index, follow, max-image-preview:large">`,
+    `<meta name="robots" content="${page.noindex ? "noindex, follow" : "index, follow, max-image-preview:large"}">`,
     `<meta name="theme-color" content="#0e1830">`,
     `<meta property="og:site_name" content="${SITE_NAME}">`,
     `<meta property="og:locale" content="pl_PL">`,
@@ -676,6 +677,6 @@ console.log("✓ wersjonowane adresy CSS i JavaScript");
 // One source of truth: only pages actually built belong in the sitemap.
 await fs.writeFile(path.join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${PAGES.map((page) => `  <url><loc>${SITE}${page.url}</loc>${page.article ? `<lastmod>${page.article.dateModified}</lastmod>` : ""}</url>`).join("\n")}
+${PAGES.filter((page) => !page.noindex).map((page) => `  <url><loc>${SITE}${page.url}</loc>${page.article ? `<lastmod>${page.article.dateModified}</lastmod>` : ""}</url>`).join("\n")}
 </urlset>\n`);
-console.log("✓ sitemap.xml", PAGES.length, "stron (bez nieopublikowanych artykułów)");
+console.log("✓ sitemap.xml", PAGES.filter((page) => !page.noindex).length, "stron (bez noindex i nieopublikowanych artykułów)");

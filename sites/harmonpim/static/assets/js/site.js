@@ -4,6 +4,51 @@
   var d = document;
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // A short-lived receipt connects a confirmed POST with the thank-you page.
+  // It contains no form values and is consumed before queuing the lead event.
+  var THANK_YOU = "/dziekujemy/";
+  var LEAD_RECEIPT = "harmon-form-success";
+  var isThankYou = /^\/dziekujemy(?:\/|\/index\.html)?$/.test(location.pathname);
+  var analyticsReady = false;
+  function readLeadReceipt() {
+    try {
+      var receipt = JSON.parse(sessionStorage.getItem(LEAD_RECEIPT));
+      var age = receipt && Date.now() - receipt.created_at;
+      if (receipt && typeof receipt.created_at === "number" && age >= 0 && age < 10 * 60 * 1000 &&
+          (receipt.form_name === "contact" || receipt.form_name === "conversation")) {
+        return { form_name: receipt.form_name, created_at: receipt.created_at };
+      }
+    } catch (e) {}
+    try { sessionStorage.removeItem(LEAD_RECEIPT); } catch (e) {}
+    return null;
+  }
+  var pendingLead = isThankYou ? readLeadReceipt() : null;
+  var confirmedThankYou = !!pendingLead;
+  if (confirmedThankYou) {
+    var confirmation = d.querySelector("[data-confirmation-message]");
+    if (confirmation) confirmation.textContent = "Zgłoszenie zostało wysłane. Skontaktujemy się z Tobą, aby omówić szczegóły. W międzyczasie możesz zajrzeć do naszego poradnika.";
+  }
+  function flushLead() {
+    if (!pendingLead || !analyticsReady) return;
+    var lead = pendingLead;
+    pendingLead = null;
+    try { sessionStorage.removeItem(LEAD_RECEIPT); } catch (e) {}
+    window.gtag("event", "generate_lead", { form_name: lead.form_name, method: "website_form" });
+  }
+  function confirmSubmission(typ) {
+    var receipt = { form_name: typ === "kontakt" ? "contact" : "conversation", created_at: Date.now() };
+    try {
+      sessionStorage.setItem(LEAD_RECEIPT, JSON.stringify(receipt));
+    } catch (e) {
+      // Storage can be unavailable. Keep the existing inline confirmation and
+      // measure on this page, including when the cookie choice happens later.
+      pendingLead = receipt;
+      flushLead();
+      return;
+    }
+    location.assign(THANK_YOU);
+  }
+
   // ---------- warunki (data-if) ----------
   var cond = {
     prodOpen: false, zasOpen: false, menuOpen: false, modalOpen: false,
@@ -90,7 +135,7 @@
     el.textContent = "Nie udało się wysłać zgłoszenia. Spróbuj ponownie za chwilę albo napisz na kontakt@harmonpim.pl.";
   }
   function wyslij(form, typ, poSukcesie) {
-    if (form.dataset.submitting === "true") return;
+    if (form.dataset.submitting === "true" || form.dataset.submitted === "true") return;
     form.dataset.submitting = "true";
     var dane = new FormData(form);
     dane.append("formularz", typ);
@@ -101,22 +146,18 @@
     fetch("/mail.php", { method: "POST", body: dane })
       .then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); })
       .then(function (j) {
-        if (!j.ok) throw new Error("mail");
+        if (j.ok !== true) throw new Error("mail");
         var blad = form.querySelector(".form-blad");
         if (blad) blad.remove();
+        form.dataset.submitted = "true";
         form.reset();
         poSukcesie();
-        // Only a confirmed submission counts. Never pass names, email or message contents.
-        // On localhost this stays in dataLayer; the GA loader is production-only.
-        if (typeof window.gtag === "function") window.gtag("event", "generate_lead", {
-          form_name: typ === "kontakt" ? "contact" : "conversation",
-          method: "website_form",
-        });
+        confirmSubmission(typ);
       })
       .catch(function () { pokazBlad(form); })
       .finally(function () {
         delete form.dataset.submitting;
-        if (btn) { btn.disabled = false; btn.textContent = napis; }
+        if (btn && form.dataset.submitted !== "true") { btn.disabled = false; btn.textContent = napis; }
       });
   }
 
@@ -379,7 +420,11 @@
       s.src = "https://www.googletagmanager.com/gtag/js?id=" + ID;
       d.head.appendChild(s);
       gtag("js", new Date());
-      gtag("config", ID);
+      // A direct visit or refresh of /dziekujemy/ must not count as a URL goal.
+      if (isThankYou) gtag("config", ID, { send_page_view: confirmedThankYou });
+      else gtag("config", ID);
+      analyticsReady = true;
+      flushLead();
     }
 
     // ---- baner ----
@@ -510,5 +555,7 @@
       pokazBaner();
     }
     dodajPrzelacznik();
+    // Tests and the local preview use the same events without loading Google.
+    if (!NA_PRODUKCJI) { analyticsReady = true; flushLead(); }
   })();
 })();

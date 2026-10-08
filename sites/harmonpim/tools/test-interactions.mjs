@@ -51,10 +51,10 @@ await page.type('[data-if="modalOpen"] input[name="email"]', "test@example.com")
 await page.type('[data-if="modalOpen"] input[name="firma"]', "Testowa");
 await page.click('[data-if="modalOpen"] input[type="checkbox"]');
 await page.click('[data-if="modalOpen"] button[type="submit"]');
-await new Promise((r) => setTimeout(r, 100));
-vis = await page.$eval('[data-if="modalSent"]', (el) => !el.hidden);
-check("po wysłaniu formularza widać potwierdzenie", vis);
-await page.keyboard.press("Escape");
+await page.waitForFunction(() => location.pathname === "/dziekujemy/");
+vis = await page.$eval('[data-confirmation-message]', (el) => el.textContent.includes("Zgłoszenie zostało wysłane"));
+check("po wysłaniu formularza widać stronę podziękowania", vis);
+await page.goto(BASE + "/", { waitUntil: "networkidle0" });
 
 // 4. FAQ accordion
 const q1 = await page.$$('[data-click="faq:1"]');
@@ -113,9 +113,9 @@ if (form) {
     });
   });
   await page.click('[data-submit="submitDemo"] button[type="submit"]');
-  await new Promise((r) => setTimeout(r, 100));
-  const sentVis = await page.$$eval('[data-if="sent"]', (els) => els.some((el) => !el.hidden));
-  check("kontakt: formularz pokazuje potwierdzenie", sentVis);
+  await page.waitForFunction(() => location.pathname === "/dziekujemy/");
+  const sentVis = await page.$eval('[data-confirmation-message]', (el) => el.textContent.includes("Zgłoszenie zostało wysłane"));
+  check("kontakt: formularz prowadzi do podziękowania", sentVis);
 }
 
 // 9. Zasoby: przycisk rozwija dropdown (bez nawigacji), linki prowadzą do docs
