@@ -46,5 +46,21 @@
     "imageHeight": 768,
     "imageSmall": "/assets/img/jak-wybrac-system-pim-600.webp",
     "socialImage": "/assets/img/jak-wybrac-system-pim.jpg"
+  },
+  {
+    "slug": "akeneo-czy-pimcore",
+    "title": "Akeneo czy Pimcore? Porównanie systemów PIM, kosztów i wdrożenia",
+    "description": "Akeneo czy Pimcore? Porównaj funkcje, ceny, licencje i koszt wdrożenia. Sprawdź, co uwzględnić w budżecie i jak ocenić oba systemy na własnych danych.",
+    "topic": "Wybór systemu",
+    "status": "published",
+    "image": "/assets/img/akeneo-czy-pimcore.webp",
+    "imageAlt": "Porównanie Akeneo i Pimcore: dwa panele z kartami produktów, tabelą danych i kalkulatorami",
+    "datePublished": "2026-10-07",
+    "dateModified": "2026-10-07",
+    "seoTitle": "Akeneo czy Pimcore? Koszty i wdrożenie PIM | Harmon",
+    "imageWidth": 1200,
+    "imageHeight": 1160,
+    "imageSmall": "/assets/img/akeneo-czy-pimcore-600.webp",
+    "socialImage": "/assets/img/akeneo-czy-pimcore.jpg"
   }
 ]

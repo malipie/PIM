@@ -14,6 +14,7 @@ Fraza główna wskazuje temat i intencję strony. Frazy dodatkowe stosujemy tam,
 | `/poradnik/pim-a-erp/` | PIM a ERP | różnice między PIM a ERP; czy ERP zastąpi PIM; czy potrzebuję PIM mając ERP; ERP czy PIM | Czy potrzebuję dodatkowego systemu i czym różnią się odpowiedzialności PIM oraz ERP? |
 | `/poradnik/jak-przygotowac-sie-do-wdrozenia-pim/` | jak przygotować się do wdrożenia PIM | przygotowanie danych do PIM; zakres wdrożenia PIM; migracja danych; kryteria odbioru | Poradnik przygotowań po stronie klienta: próbka katalogu, role zespołu, importy, integracje i testy. Opublikowany online 01.10.2026. |
 | `/poradnik/jak-wybrac-system-pim/` | jak wybrać system PIM | wybór systemu PIM; porównanie systemów PIM; funkcje PIM; SaaS czy self-host; koszt utrzymania PIM | Kryteria decyzji zakupowej: dopasowanie funkcji, kosztów i współpracy. Opublikowany online 05.10.2026. |
+| `/poradnik/akeneo-czy-pimcore/` | Akeneo czy Pimcore | Akeneo vs Pimcore; porównanie systemów PIM; Akeneo cena; Pimcore cena; koszt wdrożenia PIM | Porównanie dwóch platform, modeli licencji, pełnego kosztu i scenariusza demonstracji. Publikacja 07.10.2026. |
 
 ## Wdrożone zmiany
 
@@ -85,3 +86,16 @@ Nagłówki i tytuły mają być opisowe oraz zgodne z treścią, a warianty fraz
 Kontrola lokalna obejmuje tytuły, opisy, H1/H2, widoczną treść, linki, canonical, mapę strony, działanie podglądu na telefonie i zgodność dostępności artykułów z ich statusem. Po wdrożeniu osobnym zadaniem pozostaje sprawdzenie indeksacji i zapytań w Search Console; sama zgodność z mapą fraz nie jest pomiarem widoczności.
 
 Dane Article sprawdzono według [dokumentacji Google](https://developers.google.com/search/docs/appearance/structured-data/article). Lokalny test sprawdza zgodność danych z widoczną treścią; indeksacja i test adresu w Search Console pozostają osobnym zadaniem po wdrożeniu online.
+
+## Artykuł Akeneo czy Pimcore, publikacja 07.10.2026
+
+Źródło: tekst dostarczony w załączniku `cdba0240-8c2a-4eac-b5f4-7b699fa5cde2/pasted-text.txt` i grafika użytkownika `Downloads/akeneo i pimcore.png`. Adres: `/poradnik/akeneo-czy-pimcore/`. Zachowano pełny tekst, źródła, dwie tabele i listy. Linki wewnętrzne są względne, końcowe CTA otwiera formularz prezentacji. Bez autora; data publikacji i modyfikacji 07.10.2026.
+
+Title: `Akeneo czy Pimcore? Koszty i wdrożenie PIM | Harmon`.
+Description: `Akeneo czy Pimcore? Porównaj funkcje, ceny, licencje i koszt wdrożenia. Sprawdź, co uwzględnić w budżecie i jak ocenić oba systemy na własnych danych.`
+
+Główna intencja to porównanie dwóch konkretnych dostawców. Artykuł linkuje do ogólnego poradnika wyboru systemu PIM, integracji, oferty dla dystrybutorów i cennika Harmon.
+
+Grafika bez zmiany kadru: WebP 1200 × 1160 i miniatura 600 × 580, JPEG do Open Graph. Alt opisuje ilustrację, nie zrzut rzeczywistego oprogramowania. Spis treści obejmuje 6 sekcji H2, zachowano 5 nagłówków H3.
+
+Sprawdzono ceny w oficjalnych cennikach Akeneo, Pimcore i Harmon oraz próg przychodów i warunki POCL 2026.x. Cena Akeneo jest animowana: początkowe `$0` w statycznym odczycie zmienia się po wyświetleniu sekcji na `$45,000`. Stan zweryfikowano w przeglądarce 07.10.2026.
