@@ -1,40 +1,48 @@
-# Pomiar wysłania formularzy Harmon PIM
+# Pomiar formularzy Harmon PIM
 
-Adres po poprawnej wysyłce: `https://harmonpim.pl/dziekujemy/`.
-Zdarzenie GA4: `generate_lead`, wysyłane do istniejącego strumienia `G-ZP9WLBSRGT`.
+## Aktywna konfiguracja od 09.10.2026
 
-## Zalecana konfiguracja GA4 i Google Ads
+Jeden tag Google ma połączone miejsca docelowe GA4 `G-ZP9WLBSRGT` i Google Ads `AW-18502202233`. Kod strony ładuje bibliotekę Google raz. Połączenie miejsc docelowych sprawdzono w panelu Google.
 
-1. W usłudze GA4 dla harmonpim.pl oznacz `generate_lead` jako kluczowe zdarzenie. Zdarzenie jest już wysyłane przez kod strony, więc nie twórz drugiej reguły generującej je z `form_submit` ani z kliknięcia przycisku. Google opisuje konfigurację w [instrukcji kluczowych zdarzeń](https://support.google.com/analytics/answer/13128484).
-2. Połącz właściwe konto Google Ads z tą usługą GA4, jeśli połączenie jeszcze nie istnieje. Utwórz konwersję Google Ads na podstawie `generate_lead`, zgodnie z [instrukcją importu zdarzeń GA4](https://support.google.com/analytics/answer/10632359).
-3. Dla pozyskania kontaktu wybierz w Google Ads zliczanie „Jedna”. Jeżeli to cel optymalizacji kampanii, ustaw go jako podstawowy. Sprawdź, czy istniejąca konwersja formularza lub adresu podziękowania nie jest już drugim podstawowym celem tej samej czynności.
+W Ads skonfigurowana jest konwersja „Przesłanie formularza kontaktowego”, ID `7830869677`, z warunkiem: URL zaczyna się od `harmonpim.pl/dziekujemy`. Etykieta konwersji otrzymana z aktualnej konfiguracji tagu: `DSd7CK2thpYdEPnmxPZE`. Zdarzenie `generate_lead` jest nadal wysyłane do GA4, ale nie jest obecnie źródłem tej konwersji Ads.
 
-Zmiana strony nie oznacza wykonania tych ustawień w panelach Google. Zdarzenie można oznaczyć jako kluczowe przed pojawieniem się go w standardowych raportach. Raporty mogą aktualizować się z opóźnieniem.
+Nie importuj `generate_lead` jako drugiej głównej konwersji tej samej wysyłki. Wcześniejsza instrukcja importu GA4 została zastąpiona tym opisem, ponieważ w panelu skonfigurowano już bezpośredni pomiar Ads przez URL.
 
-Nie dodano kwoty ani waluty konwersji: biznesowa wartość zgłoszenia nie została określona. Do analityki nie przekazujemy imienia, telefonu, adresu e-mail, firmy ani wiadomości.
+## Zabezpieczenie przed fałszywą konwersją
 
-## Parametry i alternatywa oparta na URL
+- Oba formularze przechodzą na `/dziekujemy/` dopiero po odpowiedzi HTTP sukces i JSON `{"ok":true}` z `mail.php`.
+- Potwierdzenie w sessionStorage zawiera wyłącznie typ formularza i czas. Jest ważne 10 minut i zużywane jednorazowo.
+- Bez ważnego potwierdzenia biblioteka Google w ogóle nie jest ładowana na stronie podziękowania. Dotyczy to samodzielnego wejścia, odświeżenia po naliczeniu oraz uszkodzonych i wygasłych potwierdzeń. Wyłączenie samej odsłony GA4 nie wystarcza do ochrony automatycznej reguły URL Google Ads.
+- Błąd wysyłki i podwójne kliknięcie nie tworzą dodatkowej konwersji.
+- Podziękowanie ma `noindex, follow` i nie występuje w sitemapie.
 
-- `form_name=conversation`: formularz prezentacji w oknie modalnym, dostępny na podstronach.
-- `form_name=contact`: formularz kontaktowy.
-- `method=website_form`: źródłem zdarzenia jest formularz strony.
+Jeśli sessionStorage jest niedostępne, pozostaje potwierdzenie w formularzu i zdarzenie GA4 na stronie formularza. Konwersja Ads przez URL nie powstanie w tym trybie. Nie tworzymy automatycznie drugiego mechanizmu pomiaru tego samego zgłoszenia.
 
-Alternatywnie w GA4 można utworzyć osobne zdarzenie na podstawie `page_view`, gdy `page_location` jest równe `https://harmonpim.pl/dziekujemy/`, i zaimportować je do Google Ads. Wybierz jeden główny sposób zliczania. Nie traktuj równocześnie odsłony tego adresu i `generate_lead` jako dwóch kontaktów. Zalecane jest `generate_lead`, ponieważ działa także w trybie awaryjnym bez sessionStorage.
+## Zgody i dane
 
-## Kiedy powstaje konwersja
+Baner pozwala oddzielnie wybrać analitykę oraz pomiar reklam. Nowy zapis `harmon-zgody-v2` obowiązuje przez 180 dni. Dawne `harmon-zgoda-analityka` nie jest interpretowane jako zgoda reklamowa. Odwiedzający wybiera ponownie; ustawienia można zmienić w stopce.
 
-Formularz musi otrzymać poprawną odpowiedź HTTP i JSON `{"ok":true}` z `mail.php`. Dopiero wtedy przeglądarka przechodzi na `/dziekujemy/`. Błąd sieci, walidacji lub wysyłki nie zapisuje konwersji i nie przekierowuje.
+- Analityka steruje `analytics_storage`.
+- Pomiar reklam steruje `ad_storage` i `ad_user_data`.
+- `ad_personalization` pozostaje `denied`, a sygnały personalizacji są wyłączone.
+- Biblioteka Google ładuje się dopiero po wyborze. Po odmowie może wysyłać sygnały bez cookies zgodnie z Consent Mode. To nie oznacza pełnej atrybucji pojedynczego zgłoszenia.
 
-Jednorazowe potwierdzenie w sessionStorage zawiera wyłącznie typ formularza i czas. Strona podziękowania akceptuje je przez 10 minut od wysyłki. Po zainicjowaniu GA potwierdzenie jest usuwane i kolejkowane jest jedno `generate_lead`. Nie zmieniono dotychczasowego mechanizmu zgody: jeśli odwiedzający nie wybrał jeszcze opcji cookies, inicjalizacja analityki czeka na jego decyzję. Jeśli wybór nastąpi na podziękowaniu, zdarzenie zostanie wysłane wtedy. Parametry zgód reklamowych nie zostały rozszerzone.
+Zdarzenie `generate_lead` ma parametry `form_name=contact` albo `conversation` i `method=website_form`. Kod nie przekazuje do niego danych wpisanych w formularz. Nie dodaje też wartości pieniężnej zgłoszenia. Panel Ads miał ustawioną domyślną wartość 1 zł i zliczanie wszystkich konwersji; te ustawienia nie były zmieniane podczas poprawki strony. Dla pozyskania kontaktu zalecane jest zliczanie „Jedna”.
 
-Samodzielne otwarcie lub odświeżenie `/dziekujemy/` po zużyciu potwierdzenia nie wysyła `generate_lead` i ma wyłączoną domyślną odsłonę GA (`send_page_view:false`). Strona ma `noindex, follow` i nie znajduje się w sitemapie. Nie należy dopisywać do niej drugiego tagu automatycznie liczącego każdą odsłonę jako konwersję.
+Nagłówek CSP dopuszcza konkretne adresy pomiarowe Google Ads oraz ramkę Google Tag Manager. Nie wprowadzono `unsafe-inline` ani `unsafe-eval` dla skryptów.
 
-Gdy sessionStorage jest zablokowane, użytkownik pozostaje przy dotychczasowym potwierdzeniu w formularzu, a `generate_lead` powstaje na bieżącej stronie. Jeśli decyzja cookies nastąpi później, zdarzenie czeka w pamięci tej strony. Blokada tagów Google lub opuszczenie strony przed decyzją cookies mogą uniemożliwić pomiar.
+## Sprawdzenie przed włączeniem kampanii
 
-Serwerowa odpowiedź potwierdza przyjęcie wiadomości przez mechanizm wysyłki, a nie jej dostarczenie do skrzynki odbiorczej.
+1. W Google Ads otwórz Cele > Konwersje > Podsumowanie > „Przesłanie formularza kontaktowego” (źródło: Witryna), następnie „Rozwiąż problemy”.
+2. W Tag Assistant połącz się z `https://harmonpim.pl/kontakt/`. Testuj w przeglądarce bez blokowania skryptów reklamowych.
+3. Wybierz zgodę na pomiar reklam, wypełnij i wyślij jedno zgłoszenie oznaczone jako test. Ta czynność wyśle prawdziwą wiadomość przez formularz.
+4. Potwierdź w Tag Assistant uruchomienie konwersji `AW-18502202233/DSd7CK2thpYdEPnmxPZE` na podziękowaniu. Odświeżenie nie może uruchomić jej ponownie.
+5. Zakończ diagnostykę i sprawdź stan konwersji w Ads. Google podaje, że aktualizacja po diagnostyce może potrwać około 30 minut. „Brak konwersji w ostatnim czasie” może oznaczać poprawnie zweryfikowany pomiar przed pierwszym pozyskanym kontaktem z reklam. Test bez kliknięcia reklamy nie musi zwiększyć licznika konwersji przypisanych kampanii.
+6. Kampania pozostaje wstrzymana do potwierdzenia diagnostyki. Sprawdź, że wykorzystuje właściwe główne działanie z witryny. Drugie działanie „Formularz kontaktowy - prześlij” dotyczy formularzy hostowanych przez Google i nie jest potwierdzeniem działania formularza na harmonpim.pl.
 
-## Weryfikacja
+## Testy techniczne
 
-`npm run build` i `npm run test:conversions` sprawdzają oba formularze, błędy i ponowienie wysyłki, podwójne kliknięcie, bezpośrednią wizytę, odświeżenie, uszkodzone i wygasłe potwierdzenie, późny wybór cookies oraz blokadę sessionStorage. Test używa produkcyjnego adresu w izolowanej przeglądarce, ale przechwytuje wszystkie żądania i nie wysyła wiadomości ani zdarzeń do Google.
+- `npm run test:conversions`: oba formularze, błędy, powtórzenia, ważność potwierdzeń, wybór kategorii zgód, ponowny wybór po starym banerze i wycofanie zgody.
+- `npm run test:google-ads`: aktualna biblioteka i konfiguracja Google, produkcyjny nagłówek CSP, oba formularze, właściwa etykieta Ads, jeden identyfikator konwersji mimo wielu żądań transportowych, GA4, bezpośrednie wizyty i odświeżenia. Wszystkie żądania pomiarowe i pocztowe są przechwytywane. Ten test nie wysyła sztucznych konwersji do Google i nie zastępuje potwierdzenia odbioru w panelu.
 
-Po konfiguracji kont sprawdź realne zgłoszenie w GA4 oraz dostępność konwersji w Google Ads. Sam test kodu nie potwierdza ustawień ani importu na koncie Google.
+Źródła: [konwersje przez URL](https://support.google.com/google-ads/answer/12676738?hl=pl), [weryfikacja w Tag Assistant](https://support.google.com/google-ads/answer/10989978?hl=pl), [CSP Google](https://developers.google.com/tag-platform/security/guides/csp), [Consent Mode](https://support.google.com/analytics/answer/13802165).

@@ -65,7 +65,7 @@ const browser=await puppeteer.launch({executablePath:'/Applications/Google Chrom
 try {
   const page=await browser.newPage();
   await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
-  await page.evaluateOnNewDocument(()=>localStorage.setItem('harmon-zgoda-analityka','nie'));
+  await page.evaluateOnNewDocument(()=>localStorage.setItem('harmon-zgody-v2',JSON.stringify({version:2,analytics:false,ads:false,updatedAt:Date.now()})));
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   for(const width of [1440,1024,390,320]) {
     await page.setViewport({width,height:900});

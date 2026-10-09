@@ -53,4 +53,4 @@ Build tworzy nazwy `main.<hash>.css` i `site.<hash>.js` oraz aktualizuje odnośn
 
 ## Konwersje formularzy
 
-Poprawna wysyłka prowadzi na `/dziekujemy/` i generuje jedno zdarzenie GA4 `generate_lead`. Strona potwierdzenia ma `noindex` i jest wykluczona z sitemapy. Konfigurację celu GA4/Google Ads oraz zakres testów opisuje [pomiar konwersji](POMIAR-KONWERSJI.md). Testy mechanizmu: `npm run test:conversions`.
+Poprawna wysyłka prowadzi na `/dziekujemy/`, generuje zdarzenie GA4 `generate_lead` i uruchamia skonfigurowaną w Ads konwersję przez URL. Wspólny tag ma oba miejsca docelowe połączone w panelu Google. Na podziękowaniu bez ważnego potwierdzenia wysyłki nie ładuje się biblioteka Google, co chroni także regułę URL Ads przed naliczeniem odświeżenia. Strona ma `noindex` i jest wykluczona z sitemapy. Kategorie zgód są wybierane oddzielnie, ze świeżym wyborem po dawnym banerze analitycznym. Konfigurację i końcowy test w panelu opisuje [pomiar konwersji](POMIAR-KONWERSJI.md). Testy: `npm run test:conversions` i `npm run test:google-ads` (ten drugi pobiera aktualną bibliotekę Google, ale przechwytuje wszystkie żądania pomiarowe i pocztowe).

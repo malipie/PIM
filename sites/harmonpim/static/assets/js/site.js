@@ -355,38 +355,42 @@
     setTimeout(check, 120);
   })();
 
-  // ---------- Zgoda na cookies + Google Analytics (Consent Mode v2) ----------
-  // Tryb ZAAWANSOWANY (advanced consent mode):
-  //  1. gtag.js wczytuje się zawsze, niezależnie od decyzji użytkownika.
-  //  2. Bez zgody analytics_storage = denied, czyli GA NIE zapisuje żadnych
-  //     cookies ani trwałego identyfikatora - wysyła wyłącznie bezciasteczkowe
-  //     trafienia, z których Google modeluje zagregowane statystyki.
-  //     Dzięki temu „Tylko niezbędne" nadal daje obraz ruchu, a na urządzeniu
-  //     użytkownika nic nie zostaje.
-  //  3. Po „Akceptuję" analytics_storage przechodzi w granted i GA działa
-  //     normalnie (cookie _ga, sesje, użytkownicy powracający).
-  //  4. GA działa wyłącznie na produkcji; baner pokazuje się także lokalnie,
-  //     żeby dało się go obejrzeć bez wdrażania.
-  //  5. Loader stoi w tym pliku (self-hosted), a nie jako inline <script>,
-  //     dzięki czemu CSP zostaje bez 'unsafe-inline' dla script-src.
-  //     Domeny Google są dopuszczone w serwer/Caddyfile.
+  // ---------- Zgody + wspólny tag Google Analytics / Google Ads ----------
+  // One Google tag, with the Ads destination connected in Google's panel.
+  // Load after a cookie choice; denied categories use Google's consent mode.
+  // No ad personalization. The old analytics-only choice does not grant Ads.
   (function () {
     var HOSTY = ["harmonpim.pl", "www.harmonpim.pl"];
     var NA_PRODUKCJI = HOSTY.indexOf(location.hostname) !== -1;
     var ID = "G-ZP9WLBSRGT";
-    var KLUCZ = "harmon-zgoda-analityka"; // localStorage: "tak" | "nie"
+    var KLUCZ = "harmon-zgody-v2";
     // Adres polityki prywatności. Pusty ⇒ link w banerze się nie pokazuje.
     // Po dodaniu podstrony wpisz tu np. "/prywatnosc/".
     var POLITYKA = "";
 
-    function pamiec() { try { return localStorage.getItem(KLUCZ); } catch (e) { return null; } }
-    function zapamietaj(v) { try { localStorage.setItem(KLUCZ, v); } catch (e) {} }
+    function pamiec() {
+      try {
+        var v = JSON.parse(localStorage.getItem(KLUCZ));
+        if (v && v.version === 2 && typeof v.analytics === "boolean" && typeof v.ads === "boolean" &&
+            typeof v.updatedAt === "number" && Date.now() >= v.updatedAt && Date.now() - v.updatedAt < 180 * 86400000) return v;
+      } catch (e) {}
+      return null;
+    }
+    function zapamietaj(v) { try { localStorage.setItem(KLUCZ, JSON.stringify(v)); } catch (e) {} }
+    function stany(v) {
+      return {
+        analytics_storage: v && v.analytics ? "granted" : "denied",
+        ad_storage: v && v.ads ? "granted" : "denied",
+        ad_user_data: v && v.ads ? "granted" : "denied",
+        ad_personalization: "denied"
+      };
+    }
 
     window.dataLayer = window.dataLayer || [];
     function gtag() { window.dataLayer.push(arguments); }
     window.gtag = gtag;
 
-    var wybor = pamiec(); // "tak" | "nie" | null
+    var wybor = pamiec();
 
     // Stan wyjściowy. Gdy decyzja jest już znana z poprzedniej wizyty, ustawiamy
     // ją PROSTO W `default` i nie wysyłamy w ogóle `update`.
@@ -397,23 +401,21 @@
     // gdzie między default a update mija realny czas reakcji użytkownika.
     // Zapis samego wyboru (localStorage) jest niezbędny do działania serwisu,
     // więc nie wymaga zgody.
-    var domyslne = {
-      ad_storage: "denied",
-      ad_user_data: "denied",
-      ad_personalization: "denied",
-      analytics_storage: wybor === "tak" ? "granted" : "denied",
-      functionality_storage: "granted",
-      security_storage: "granted",
-    };
+    var domyslne = stany(wybor);
+    domyslne.functionality_storage = "granted";
+    domyslne.security_storage = "granted";
     // wait_for_update TYLKO gdy decyzji jeszcze nie ma - wtedy faktycznie
     // czekamy na kliknięcie. Przy zapamiętanym wyborze update już nie nadejdzie,
     // a zostawione oczekiwanie wstrzymuje pierwszy page_view i trafienie ginie.
-    if (wybor !== "tak" && wybor !== "nie") domyslne.wait_for_update = 500;
+    if (!wybor) domyslne.wait_for_update = 500;
     gtag("consent", "default", domyslne);
+    gtag("set", "allow_ad_personalization_signals", false);
 
     var wczytany = false;
     function wczytajGA() {
-      if (wczytany || !NA_PRODUKCJI) return;
+      // Ads URL rules can run on tag initialization independently of GA's
+      // send_page_view. Do not load the tag on unconfirmed thank-you visits.
+      if (wczytany || !NA_PRODUKCJI || (isThankYou && !confirmedThankYou)) return;
       wczytany = true;
       var s = d.createElement("script");
       s.async = true;
@@ -448,9 +450,10 @@
       setTimeout(function () { b.remove(); }, 200);
     }
 
-    function decyzja(zgoda) {
-      zapamietaj(zgoda ? "tak" : "nie");
-      gtag("consent", "update", { analytics_storage: zgoda ? "granted" : "denied" });
+    function decyzja(analityka, reklamy) {
+      wybor = { version: 2, analytics: analityka, ads: reklamy, updatedAt: Date.now() };
+      zapamietaj(wybor);
+      gtag("consent", "update", stany(wybor));
       // Stan zgody trafia do dataLayer PRZED wczytaniem gtag.js, więc pierwszy
       // page_view od razu niesie właściwe gcs. Doszywanie page_view po fakcie
       // nie działa: GA gubi zdarzenie wysłane tuż po consent update (sprawdzone
@@ -465,7 +468,7 @@
         "position:fixed;left:16px;right:16px;bottom:16px;z-index:90;margin:0 auto;" +
         "max-width:720px;background:#ffffff;border:1px solid #e3e9f1;border-radius:16px;" +
         "box-shadow:0 12px 40px rgba(14,24,48,.16);padding:20px 22px;" +
-        "display:flex;flex-wrap:wrap;align-items:center;gap:16px 20px");
+        "display:flex;flex-wrap:wrap;align-items:center;gap:16px 20px;max-height:85vh;overflow:auto");
       baner.setAttribute("role", "dialog");
       baner.setAttribute("aria-label", "Zgoda na pliki cookies");
 
@@ -473,13 +476,16 @@
       tresc.appendChild(el("div",
         "font-size:15px;font-weight:600;color:#16233f;margin-bottom:6px",
         "Pliki cookies"));
-      // Tekst celowo ogólny - mówi o kategoriach (niezbędne / analityczne
-      // i marketingowe), a nie o konkretnych narzędziach. Dołożenie kolejnego
-      // skryptu nie wymaga więc przepisywania banera.
       var opis = el("div", "font-size:13.5px;line-height:1.5;color:#5b6b87");
       opis.appendChild(d.createTextNode(
-        "Używamy plików cookies i podobnych technologii, żeby serwis działał poprawnie " +
-        "i żeby zrozumieć, jak z niego korzystasz. "));
+        "Niezbędne technologie zapewniają działanie strony. Za Twoją zgodą Google Analytics pomaga nam analizować ruch, " +
+        "a Google Ads mierzyć skuteczność reklam. Bez zgody Google może otrzymywać sygnały pomiarowe bez cookies. " +
+        "Nie włączamy personalizacji reklam. Wybór możesz zmienić w stopce. "));
+      var googlePrivacy = el("a", "color:#bd3a08;text-decoration:underline", "Jak Google wykorzystuje dane");
+      googlePrivacy.href = "https://business.safety.google/privacy/";
+      googlePrivacy.target = "_blank";
+      googlePrivacy.rel = "noopener noreferrer";
+      opis.appendChild(googlePrivacy);
       if (POLITYKA) {
         var a = el("a", "color:#bd3a08;text-decoration:underline", "Polityka prywatności");
         a.href = POLITYKA;
@@ -487,23 +493,44 @@
       }
       tresc.appendChild(opis);
 
+      var kategorie = el("div", "display:flex;flex-wrap:wrap;gap:12px 20px;margin-top:12px");
+      function kategoria(nazwa, klucz) {
+        var label = el("label", "display:flex;align-items:center;gap:8px;font-size:13.5px;color:#16233f;cursor:pointer");
+        var input = el("input", "width:18px;height:18px;accent-color:#ff4f00;margin:0;flex:0 0 auto");
+        input.type = "checkbox";
+        input.name = "consent_" + klucz;
+        input.checked = !!(wybor && wybor[klucz]);
+        label.appendChild(input);
+        label.appendChild(d.createTextNode(nazwa));
+        kategorie.appendChild(label);
+        return input;
+      }
+      var analityka = kategoria("Analityka (Google Analytics)", "analytics");
+      var reklamy = kategoria("Pomiar reklam (Google Ads)", "ads");
+      tresc.appendChild(kategorie);
+
       // Oba przyciski celowo tej samej wielkości i wagi - zgoda i odmowa
       // muszą być równie łatwe do kliknięcia (wymóg RODO/EROD).
       var wsp = "font-family:inherit;font-size:14px;font-weight:600;padding:11px 20px;" +
-                "border-radius:10px;cursor:pointer;white-space:nowrap";
-      var przyciski = el("div", "display:flex;gap:10px;flex:0 0 auto;flex-wrap:wrap");
+                "border-radius:10px;cursor:pointer;white-space:nowrap;flex:1 1 auto";
+      var przyciski = el("div", "display:flex;gap:10px;flex:1 1 100%;min-width:0;flex-wrap:wrap");
 
       var odmow = el("button", wsp + ";background:#ffffff;color:#16233f;border:1px solid #cbd5e5",
         "Tylko niezbędne");
       odmow.type = "button";
-      odmow.addEventListener("click", function () { decyzja(false); });
+      odmow.addEventListener("click", function () { decyzja(false, false); });
+
+      var zapisz = el("button", wsp + ";background:#ffffff;color:#16233f;border:1px solid #cbd5e5", "Zapisz wybór");
+      zapisz.type = "button";
+      zapisz.addEventListener("click", function () { decyzja(analityka.checked, reklamy.checked); });
 
       var akceptuj = el("button", wsp + ";background:#ff4f00;color:#ffffff;border:1px solid #ff4f00",
-        "Akceptuję");
+        "Akceptuję wszystkie");
       akceptuj.type = "button";
-      akceptuj.addEventListener("click", function () { decyzja(true); });
+      akceptuj.addEventListener("click", function () { decyzja(true, true); });
 
       przyciski.appendChild(odmow);
+      przyciski.appendChild(zapisz);
       przyciski.appendChild(akceptuj);
       baner.appendChild(tresc);
       baner.appendChild(przyciski);
@@ -543,15 +570,13 @@
       grupa.appendChild(b);
     }
 
-    if (wybor === "tak" || wybor === "nie") {
+    if (wybor) {
       // Decyzja z poprzedniej wizyty - stan siedzi już w `default` powyżej,
       // więc wystarczy wystartować GA.
       wczytajGA();
     } else {
-      // Pierwsza wizyta: GA czeka na decyzję, żeby pierwszy page_view poleciał
-      // z prawidłowym gcs. Odwiedzający, który zignoruje baner, nie zostanie
-      // zmierzony - ale trafienia bez zgody i tak nie wchodzą do raportów,
-      // więc realnie nic nie tracimy.
+      // Pierwsza wizyta lub poprzednia zgoda tylko na analitykę:
+      // czekamy na wybór kategorii. Brak decyzji nie oznacza zgody.
       pokazBaner();
     }
     dodajPrzelacznik();

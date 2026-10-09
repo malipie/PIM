@@ -8,7 +8,8 @@
     "test": "node tools/test-interactions.mjs",
     "test:site": "node tools/test-site.mjs",
     "test:guides": "node tools/test-guide-build.mjs",
-    "test:conversions": "node tools/test-conversions.mjs"
+    "test:conversions": "node tools/test-conversions.mjs",
+    "test:google-ads": "node tools/test-google-ads.mjs"
   },
   "devDependencies": {
     "cheerio": "^1.2.0",

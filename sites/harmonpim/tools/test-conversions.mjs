@@ -12,19 +12,20 @@ const KEY = 'harmon-form-success';
 const browser = await puppeteer.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
 const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.png':'image/png'};
 
-async function scenario({consent='tak', blockedStorage=false, reply='success'}={}) {
+async function scenario({consent='tak', blockedStorage=false, reply='success', legacy=null}={}) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   await page.setViewport({width:1440,height:900});
   const state = {page, context, reply, posts:0, googleLoads:0, errors:[]};
   page.on('pageerror', e=>state.errors.push(e.message));
-  await page.evaluateOnNewDocument(({consent,blockedStorage,key})=>{
-    if(consent!==null && localStorage.getItem('harmon-zgoda-analityka')===null) localStorage.setItem('harmon-zgoda-analityka',consent);
+  await page.evaluateOnNewDocument(({consent,blockedStorage,key,legacy})=>{
+    if(consent!==null && localStorage.getItem('harmon-zgody-v2')===null) localStorage.setItem('harmon-zgody-v2',JSON.stringify({version:2,analytics:consent==='tak',ads:consent==='tak',updatedAt:Date.now()}));
+    if(legacy!==null) localStorage.setItem('harmon-zgoda-analityka',legacy);
     if(blockedStorage) {
       const original=Storage.prototype.setItem;
       Storage.prototype.setItem=function(k,v){if(k===key) throw new DOMException('Blocked','SecurityError');return original.call(this,k,v);};
     }
-  },{consent,blockedStorage,key:KEY});
+  },{consent,blockedStorage,key:KEY,legacy});
   await page.setRequestInterception(true);
   page.on('request', async req=>{
     const url=new URL(req.url());
@@ -76,7 +77,7 @@ try {
     assert.deepEqual(await configs(s.page),[{send_page_view:true}]);assert.equal(await receipt(s.page),null);
     assert((await s.page.$eval('[data-confirmation-message]',e=>e.textContent)).includes('Zgłoszenie zostało wysłane'));
     for(const width of [1440,390,320]) {await s.page.setViewport({width,height:900});assert(await s.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
-    await s.page.reload({waitUntil:'networkidle0'});assert.deepEqual(await leads(s.page),[]);assert.deepEqual(await configs(s.page),[{send_page_view:false}]);
+    await s.page.reload({waitUntil:'networkidle0'});assert.deepEqual(await leads(s.page),[]);assert.deepEqual(await configs(s.page),[]);
     await close(s);
   }
 
@@ -96,9 +97,9 @@ try {
     const s=await scenario();await s.page.goto(ORIGIN+'/',{waitUntil:'networkidle0'});
     if(value!==null) await s.page.evaluate(({key,value})=>sessionStorage.setItem(key,value),{key:KEY,value});
     await s.page.goto(ORIGIN+'/dziekujemy/',{waitUntil:'networkidle0'});
-    assert.deepEqual(await leads(s.page),[]);assert.deepEqual(await configs(s.page),[{send_page_view:false}]);assert.equal(await receipt(s.page),null);await close(s);
+    assert.deepEqual(await leads(s.page),[]);assert.deepEqual(await configs(s.page),[]);assert.equal(await receipt(s.page),null);await close(s);
   }
-  for(const label of ['Akceptuję','Tylko niezbędne']) {
+  for(const label of ['Akceptuję wszystkie','Tylko niezbędne']) {
     const s=await scenario({consent:null});const sel=await prepare(s);await submit(s,sel);await s.page.waitForFunction(()=>location.pathname==='/dziekujemy/');
     assert.equal(s.googleLoads,0);assert.deepEqual(await leads(s.page),[]);assert(await receipt(s.page));
     await s.page.reload({waitUntil:'networkidle0'});assert.deepEqual(await leads(s.page),[]);await choose(s.page,label);
@@ -109,8 +110,29 @@ try {
     const s=await scenario({consent,blockedStorage:true});const sel=await prepare(s);await submit(s,sel);
     await s.page.waitForFunction(()=>!document.querySelector('[data-if="modalSent"]').hidden);
     assert.equal(new URL(s.page.url()).pathname,'/poradnik/');assert.equal(s.posts,1);
-    if(consent===null){assert.deepEqual(await leads(s.page),[]);await choose(s.page,'Akceptuję');}
+    if(consent===null){assert.deepEqual(await leads(s.page),[]);await choose(s.page,'Akceptuję wszystkie');}
     assert.equal((await leads(s.page)).length,1);await submit(s,sel);assert.equal(s.posts,1);await close(s);
+  }
+  for(const legacy of ['tak','nie']) {
+    const s=await scenario({consent:null,legacy});await prepare(s);
+    assert.equal(s.googleLoads,0);assert.deepEqual(await configs(s.page),[]);
+    assert.equal(await s.page.$eval('[name=consent_ads]',e=>e.checked),false);
+    await choose(s.page,'Akceptuję wszystkie');await s.page.waitForNetworkIdle();assert.equal(s.googleLoads,1);await close(s);
+  }
+  for(const [analytics,ads] of [[true,false],[false,true],[true,true],[false,false]]) {
+    const s=await scenario({consent:null});await prepare(s);
+    await s.page.$eval('[name=consent_analytics]',(e,v)=>e.checked=v,analytics);
+    await s.page.$eval('[name=consent_ads]',(e,v)=>e.checked=v,ads);
+    await choose(s.page,'Zapisz wybór');
+    const expected={analytics_storage:analytics?'granted':'denied',ad_storage:ads?'granted':'denied',ad_user_data:ads?'granted':'denied',ad_personalization:'denied'};
+    assert.deepEqual(await s.page.evaluate(()=>dataLayer.filter(e=>e[0]==='consent'&&e[1]==='update').at(-1)[2]),expected);
+    await s.page.reload({waitUntil:'networkidle0'});
+    const defaults=await s.page.evaluate(()=>dataLayer.find(e=>e[0]==='consent'&&e[1]==='default')[2]);
+    for(const [k,v] of Object.entries(expected))assert.equal(defaults[k],v);
+    await choose(s.page,'Ustawienia cookies');await choose(s.page,'Tylko niezbędne');
+    const revoked=await s.page.evaluate(()=>dataLayer.filter(e=>e[0]==='consent'&&e[1]==='update').at(-1)[2]);
+    for(const v of Object.values(revoked))assert.equal(v,'denied');
+    await close(s);
   }
   console.log('PASS: both forms, confirmed-only conversion and redirect, duplicate suppression, errors/retry, validation, direct visits/refresh, expired/invalid receipt, late consent, blocked storage, noindex and mobile layout. No mail or Google event sent.');
 } finally {await browser.close();}

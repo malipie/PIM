@@ -40,7 +40,8 @@
 	# (script-src) plus endpointy zbierające trafienia — GA4 wysyła je na
 	# regionalne hosty (region1.google-analytics.com itd.), stąd wildcardy
 	# w connect-src. img-src pokrywa starszy transport przez piksel.
-	header Content-Security-Policy "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
+	# Ads: merged tag, URL conversion transport and Google measurement frame.
+	header Content-Security-Policy "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.googleadservices.com https://www.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com https://www.google.pl; font-src 'self'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com https://www.google.pl https://ad.doubleclick.net; frame-src 'self' https://www.googletagmanager.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
 
 	# `route` wymusza kolejność z pliku zamiast domyślnej kolejności dyrektyw
 	# Caddy'ego — blokady (dotfiles, obce .php) przed serwowaniem plików.
