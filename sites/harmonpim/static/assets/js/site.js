@@ -364,9 +364,6 @@
     var NA_PRODUKCJI = HOSTY.indexOf(location.hostname) !== -1;
     var ID = "G-ZP9WLBSRGT";
     var KLUCZ = "harmon-zgody-v2";
-    // Adres polityki prywatności. Pusty ⇒ link w banerze się nie pokazuje.
-    // Po dodaniu podstrony wpisz tu np. "/prywatnosc/".
-    var POLITYKA = "";
 
     function pamiec() {
       try {
@@ -474,40 +471,8 @@
 
       var tresc = el("div", "flex:1 1 320px;min-width:0");
       tresc.appendChild(el("div",
-        "font-size:15px;font-weight:600;color:#16233f;margin-bottom:6px",
+        "font-size:15px;font-weight:600;color:#16233f",
         "Pliki cookies"));
-      var opis = el("div", "font-size:13.5px;line-height:1.5;color:#5b6b87");
-      opis.appendChild(d.createTextNode(
-        "Niezbędne technologie zapewniają działanie strony. Za Twoją zgodą Google Analytics pomaga nam analizować ruch, " +
-        "a Google Ads mierzyć skuteczność reklam. Bez zgody Google może otrzymywać sygnały pomiarowe bez cookies. " +
-        "Nie włączamy personalizacji reklam. Wybór możesz zmienić w stopce. "));
-      var googlePrivacy = el("a", "color:#bd3a08;text-decoration:underline", "Jak Google wykorzystuje dane");
-      googlePrivacy.href = "https://business.safety.google/privacy/";
-      googlePrivacy.target = "_blank";
-      googlePrivacy.rel = "noopener noreferrer";
-      opis.appendChild(googlePrivacy);
-      if (POLITYKA) {
-        var a = el("a", "color:#bd3a08;text-decoration:underline", "Polityka prywatności");
-        a.href = POLITYKA;
-        opis.appendChild(a);
-      }
-      tresc.appendChild(opis);
-
-      var kategorie = el("div", "display:flex;flex-wrap:wrap;gap:12px 20px;margin-top:12px");
-      function kategoria(nazwa, klucz) {
-        var label = el("label", "display:flex;align-items:center;gap:8px;font-size:13.5px;color:#16233f;cursor:pointer");
-        var input = el("input", "width:18px;height:18px;accent-color:#ff4f00;margin:0;flex:0 0 auto");
-        input.type = "checkbox";
-        input.name = "consent_" + klucz;
-        input.checked = !!(wybor && wybor[klucz]);
-        label.appendChild(input);
-        label.appendChild(d.createTextNode(nazwa));
-        kategorie.appendChild(label);
-        return input;
-      }
-      var analityka = kategoria("Analityka (Google Analytics)", "analytics");
-      var reklamy = kategoria("Pomiar reklam (Google Ads)", "ads");
-      tresc.appendChild(kategorie);
 
       // Oba przyciski celowo tej samej wielkości i wagi - zgoda i odmowa
       // muszą być równie łatwe do kliknięcia (wymóg RODO/EROD).
@@ -520,17 +485,12 @@
       odmow.type = "button";
       odmow.addEventListener("click", function () { decyzja(false, false); });
 
-      var zapisz = el("button", wsp + ";background:#ffffff;color:#16233f;border:1px solid #cbd5e5", "Zapisz wybór");
-      zapisz.type = "button";
-      zapisz.addEventListener("click", function () { decyzja(analityka.checked, reklamy.checked); });
-
       var akceptuj = el("button", wsp + ";background:#ff4f00;color:#ffffff;border:1px solid #ff4f00",
         "Akceptuję wszystkie");
       akceptuj.type = "button";
       akceptuj.addEventListener("click", function () { decyzja(true, true); });
 
       przyciski.appendChild(odmow);
-      przyciski.appendChild(zapisz);
       przyciski.appendChild(akceptuj);
       baner.appendChild(tresc);
       baner.appendChild(przyciski);
@@ -576,7 +536,7 @@
       wczytajGA();
     } else {
       // Pierwsza wizyta lub poprzednia zgoda tylko na analitykę:
-      // czekamy na wybór kategorii. Brak decyzji nie oznacza zgody.
+      // czekamy na decyzję. Brak decyzji nie oznacza zgody.
       pokazBaner();
     }
     dodajPrzelacznik();

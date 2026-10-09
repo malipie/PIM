@@ -116,14 +116,13 @@ try {
   for(const legacy of ['tak','nie']) {
     const s=await scenario({consent:null,legacy});await prepare(s);
     assert.equal(s.googleLoads,0);assert.deepEqual(await configs(s.page),[]);
-    assert.equal(await s.page.$eval('[name=consent_ads]',e=>e.checked),false);
+    assert.deepEqual(await s.page.$$eval('[aria-label="Zgoda na pliki cookies"] button',buttons=>buttons.map(b=>b.textContent)),['Tylko niezbędne','Akceptuję wszystkie']);
+    assert.equal(await s.page.$('[aria-label="Zgoda na pliki cookies"] input'),null);
     await choose(s.page,'Akceptuję wszystkie');await s.page.waitForNetworkIdle();assert.equal(s.googleLoads,1);await close(s);
   }
-  for(const [analytics,ads] of [[true,false],[false,true],[true,true],[false,false]]) {
+  for(const [label,analytics,ads] of [['Akceptuję wszystkie',true,true],['Tylko niezbędne',false,false]]) {
     const s=await scenario({consent:null});await prepare(s);
-    await s.page.$eval('[name=consent_analytics]',(e,v)=>e.checked=v,analytics);
-    await s.page.$eval('[name=consent_ads]',(e,v)=>e.checked=v,ads);
-    await choose(s.page,'Zapisz wybór');
+    await choose(s.page,label);
     const expected={analytics_storage:analytics?'granted':'denied',ad_storage:ads?'granted':'denied',ad_user_data:ads?'granted':'denied',ad_personalization:'denied'};
     assert.deepEqual(await s.page.evaluate(()=>dataLayer.filter(e=>e[0]==='consent'&&e[1]==='update').at(-1)[2]),expected);
     await s.page.reload({waitUntil:'networkidle0'});

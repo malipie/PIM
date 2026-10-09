@@ -20,7 +20,7 @@ Jeśli sessionStorage jest niedostępne, pozostaje potwierdzenie w formularzu i 
 
 ## Zgody i dane
 
-Baner pozwala oddzielnie wybrać analitykę oraz pomiar reklam. Nowy zapis `harmon-zgody-v2` obowiązuje przez 180 dni. Dawne `harmon-zgoda-analityka` nie jest interpretowane jako zgoda reklamowa. Odwiedzający wybiera ponownie; ustawienia można zmienić w stopce.
+Baner ma dwa przyciski: „Tylko niezbędne” odmawia zgody na analitykę i pomiar reklam, a „Akceptuję wszystkie” udziela obu zgód. Zapis `harmon-zgody-v2` obowiązuje przez 180 dni. Dawne `harmon-zgoda-analityka` nie jest interpretowane jako zgoda reklamowa. Odwiedzający wybiera ponownie; ustawienia można zmienić w stopce. Wcześniej zapisane zgody z wersji z osobnymi kategoriami pozostają ważne do zmiany decyzji lub wygaśnięcia.
 
 - Analityka steruje `analytics_storage`.
 - Pomiar reklam steruje `ad_storage` i `ad_user_data`.
@@ -33,16 +33,18 @@ Nagłówek CSP dopuszcza konkretne adresy pomiarowe Google Ads oraz ramkę Googl
 
 ## Sprawdzenie przed włączeniem kampanii
 
+09.10.2026 użytkownik potwierdził odbiór danych zrzutem diagnostyki Tag Assistant: „To działanie powodujące konwersję przesyła dane do Google Ads”, dla działania `7830869677`. Poniższe kroki służą również do ponownej weryfikacji po przyszłych zmianach.
+
 1. W Google Ads otwórz Cele > Konwersje > Podsumowanie > „Przesłanie formularza kontaktowego” (źródło: Witryna), następnie „Rozwiąż problemy”.
 2. W Tag Assistant połącz się z `https://harmonpim.pl/kontakt/`. Testuj w przeglądarce bez blokowania skryptów reklamowych.
-3. Wybierz zgodę na pomiar reklam, wypełnij i wyślij jedno zgłoszenie oznaczone jako test. Ta czynność wyśle prawdziwą wiadomość przez formularz.
+3. Kliknij „Akceptuję wszystkie”, wypełnij i wyślij jedno zgłoszenie oznaczone jako test. Ta czynność wyśle prawdziwą wiadomość przez formularz.
 4. Potwierdź w Tag Assistant uruchomienie konwersji `AW-18502202233/DSd7CK2thpYdEPnmxPZE` na podziękowaniu. Odświeżenie nie może uruchomić jej ponownie.
 5. Zakończ diagnostykę i sprawdź stan konwersji w Ads. Google podaje, że aktualizacja po diagnostyce może potrwać około 30 minut. „Brak konwersji w ostatnim czasie” może oznaczać poprawnie zweryfikowany pomiar przed pierwszym pozyskanym kontaktem z reklam. Test bez kliknięcia reklamy nie musi zwiększyć licznika konwersji przypisanych kampanii.
 6. Kampania pozostaje wstrzymana do potwierdzenia diagnostyki. Sprawdź, że wykorzystuje właściwe główne działanie z witryny. Drugie działanie „Formularz kontaktowy - prześlij” dotyczy formularzy hostowanych przez Google i nie jest potwierdzeniem działania formularza na harmonpim.pl.
 
 ## Testy techniczne
 
-- `npm run test:conversions`: oba formularze, błędy, powtórzenia, ważność potwierdzeń, wybór kategorii zgód, ponowny wybór po starym banerze i wycofanie zgody.
+- `npm run test:conversions`: oba formularze, błędy, powtórzenia, ważność potwierdzeń, oba przyciski zgód, ponowny wybór po starym banerze i wycofanie zgody.
 - `npm run test:google-ads`: aktualna biblioteka i konfiguracja Google, produkcyjny nagłówek CSP, oba formularze, właściwa etykieta Ads, jeden identyfikator konwersji mimo wielu żądań transportowych, GA4, bezpośrednie wizyty i odświeżenia. Wszystkie żądania pomiarowe i pocztowe są przechwytywane. Ten test nie wysyła sztucznych konwersji do Google i nie zastępuje potwierdzenia odbioru w panelu.
 
 Źródła: [konwersje przez URL](https://support.google.com/google-ads/answer/12676738?hl=pl), [weryfikacja w Tag Assistant](https://support.google.com/google-ads/answer/10989978?hl=pl), [CSP Google](https://developers.google.com/tag-platform/security/guides/csp), [Consent Mode](https://support.google.com/analytics/answer/13802165).
