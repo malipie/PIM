@@ -62,5 +62,21 @@
     "imageHeight": 1160,
     "imageSmall": "/assets/img/akeneo-czy-pimcore-600.webp",
     "socialImage": "/assets/img/akeneo-czy-pimcore.jpg"
+  },
+  {
+    "slug": "darmowy-system-pim",
+    "title": "Darmowy system PIM: dostępne rozwiązania, limity i koszty utrzymania",
+    "description": "Darmowy system PIM: porównaj sześć rozwiązań, limity bezpłatnych planów i koszty utrzymania. Sprawdź, kiedy wybrać chmurę, a kiedy własny serwer.",
+    "topic": "Wybór systemu",
+    "status": "published",
+    "image": "/assets/img/darmowy-pim.webp",
+    "imageAlt": "Mężczyzna przy laptopie z katalogiem produktów analizuje dokumenty i koszty przy pomocy kalkulatora",
+    "datePublished": "2026-10-09",
+    "dateModified": "2026-10-09",
+    "seoTitle": "Darmowy system PIM: rozwiązania, limity i koszty | Harmon",
+    "imageWidth": 1376,
+    "imageHeight": 768,
+    "imageSmall": "/assets/img/darmowy-pim-600.webp",
+    "socialImage": "/assets/img/darmowy-pim.jpg"
   }
 ]
