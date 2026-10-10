@@ -56,7 +56,7 @@
     "image": "/assets/img/akeneo-czy-pimcore.webp",
     "imageAlt": "Porównanie Akeneo i Pimcore: dwa panele z kartami produktów, tabelą danych i kalkulatorami",
     "datePublished": "2026-10-07",
-    "dateModified": "2026-10-07",
+    "dateModified": "2026-10-10",
     "seoTitle": "Akeneo czy Pimcore? Koszty i wdrożenie PIM | Harmon",
     "imageWidth": 1200,
     "imageHeight": 1160,
@@ -78,5 +78,21 @@
     "imageHeight": 768,
     "imageSmall": "/assets/img/darmowy-pim-600.webp",
     "socialImage": "/assets/img/darmowy-pim.jpg"
+  },
+  {
+    "slug": "pimcore-12-licencja-alternatywa",
+    "title": "Pimcore 12 i płatna licencja. Kiedy warto wybrać Harmon PIM?",
+    "description": "Wybierasz PIM lub aktualizujesz Pimcore? Sprawdź zasady licencji Pimcore 12, koszty i możliwości Harmon PIM w chmurze oraz na własnym serwerze.",
+    "topic": "Wybór systemu",
+    "status": "published",
+    "image": "/assets/img/jak-wybrac-system-pim.webp",
+    "imageAlt": "Zespół w sali konferencyjnej porównuje funkcje i koszty systemów PIM na ekranie oraz w arkuszu na laptopie",
+    "datePublished": "2026-10-10",
+    "dateModified": "2026-10-10",
+    "seoTitle": "Pimcore 12: licencja, koszty i alternatywa | Harmon PIM",
+    "imageWidth": 1408,
+    "imageHeight": 768,
+    "imageSmall": "/assets/img/jak-wybrac-system-pim-600.webp",
+    "socialImage": "/assets/img/jak-wybrac-system-pim.jpg"
   }
 ]
