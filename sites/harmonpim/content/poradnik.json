@@ -81,18 +81,18 @@
   },
   {
     "slug": "pimcore-12-licencja-alternatywa",
-    "title": "Pimcore 12 i płatna licencja. Kiedy warto wybrać Harmon PIM?",
+    "title": "Płatna licencja Pimcore 12? Jaką alternatywę wybrać?",
     "description": "Wybierasz PIM lub aktualizujesz Pimcore? Sprawdź zasady licencji Pimcore 12, koszty i możliwości Harmon PIM w chmurze oraz na własnym serwerze.",
     "topic": "Wybór systemu",
     "status": "published",
-    "image": "/assets/img/jak-wybrac-system-pim.webp",
-    "imageAlt": "Zespół w sali konferencyjnej porównuje funkcje i koszty systemów PIM na ekranie oraz w arkuszu na laptopie",
+    "image": "/assets/img/pimcore-12-licencja.webp",
+    "imageAlt": "Dwie osoby przy laptopie z katalogiem produktów analizują dokumenty i koszty systemu PIM w biurze przy magazynie",
     "datePublished": "2026-10-10",
     "dateModified": "2026-10-10",
-    "seoTitle": "Pimcore 12: licencja, koszty i alternatywa | Harmon PIM",
-    "imageWidth": 1408,
+    "seoTitle": "Płatna licencja Pimcore 12? Jaką alternatywę wybrać? | Harmon PIM",
+    "imageWidth": 1376,
     "imageHeight": 768,
-    "imageSmall": "/assets/img/jak-wybrac-system-pim-600.webp",
-    "socialImage": "/assets/img/jak-wybrac-system-pim.jpg"
+    "imageSmall": "/assets/img/pimcore-12-licencja-600.webp",
+    "socialImage": "/assets/img/pimcore-12-licencja.jpg"
   }
 ]
