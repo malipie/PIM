@@ -94,5 +94,21 @@
     "imageHeight": 768,
     "imageSmall": "/assets/img/pimcore-12-licencja-600.webp",
     "socialImage": "/assets/img/pimcore-12-licencja.jpg"
+  },
+  {
+    "slug": "systemy-pim-porownanie",
+    "title": "Systemy PIM: porównanie 8 rozwiązań dla e-commerce i B2B",
+    "description": "Porównaj 8 systemów PIM dla e-commerce i B2B. Sprawdź funkcje, modele kosztów i scenariusz demonstracji, który pomoże ocenić rozwiązania na własnym katalogu.",
+    "topic": "Wybór systemu",
+    "status": "published",
+    "image": "/assets/img/systemy-pim-porownanie.webp",
+    "imageAlt": "Stanowisko z dwoma monitorami pokazującymi mapowanie danych produktowych i testy API, z klawiaturą i skanerem kodów",
+    "datePublished": "2026-10-12",
+    "dateModified": "2026-10-12",
+    "seoTitle": "Systemy PIM: porównanie 8 rozwiązań | Harmon PIM",
+    "imageWidth": 1376,
+    "imageHeight": 768,
+    "imageSmall": "/assets/img/systemy-pim-porownanie-600.webp",
+    "socialImage": "/assets/img/systemy-pim-porownanie.jpg"
   }
 ]
