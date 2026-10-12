@@ -357,7 +357,7 @@
 
   // ---------- Zgody + wspólny tag Google Analytics / Google Ads ----------
   // One Google tag, with the Ads destination connected in Google's panel.
-  // Load after a cookie choice; denied categories use Google's consent mode.
+  // Advanced Consent Mode: load immediately with the stored or denied defaults.
   // No ad personalization. The old analytics-only choice does not grant Ads.
   (function () {
     var HOSTY = ["harmonpim.pl", "www.harmonpim.pl"];
@@ -530,15 +530,10 @@
       grupa.appendChild(b);
     }
 
-    if (wybor) {
-      // Decyzja z poprzedniej wizyty - stan siedzi już w `default` powyżej,
-      // więc wystarczy wystartować GA.
-      wczytajGA();
-    } else {
-      // Pierwsza wizyta lub poprzednia zgoda tylko na analitykę:
-      // czekamy na decyzję. Brak decyzji nie oznacza zgody.
-      pokazBaner();
-    }
+    // Advanced Consent Mode: defaults are queued before config and events.
+    // Without a saved choice, measurement uses denied consent and no cookies.
+    wczytajGA();
+    if (!wybor) pokazBaner();
     dodajPrzelacznik();
     // Tests and the local preview use the same events without loading Google.
     if (!NA_PRODUKCJI) { analyticsReady = true; flushLead(); }

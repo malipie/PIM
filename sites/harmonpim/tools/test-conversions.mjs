@@ -101,21 +101,23 @@ try {
   }
   for(const label of ['Akceptuję wszystkie','Tylko niezbędne']) {
     const s=await scenario({consent:null});const sel=await prepare(s);await submit(s,sel);await s.page.waitForFunction(()=>location.pathname==='/dziekujemy/');
-    assert.equal(s.googleLoads,0);assert.deepEqual(await leads(s.page),[]);assert(await receipt(s.page));
-    await s.page.reload({waitUntil:'networkidle0'});assert.deepEqual(await leads(s.page),[]);await choose(s.page,label);
     assert.equal((await leads(s.page)).length,1);assert.equal(await receipt(s.page),null);
-    await choose(s.page,'Ustawienia cookies');await choose(s.page,label);assert.equal((await leads(s.page)).length,1);await close(s);
+    await choose(s.page,label);assert.equal((await leads(s.page)).length,1);
+    await choose(s.page,'Ustawienia cookies');await choose(s.page,label);assert.equal((await leads(s.page)).length,1);
+    await s.page.reload({waitUntil:'networkidle0'});assert.deepEqual(await leads(s.page),[]);await close(s);
   }
   for(const consent of ['tak',null]) {
     const s=await scenario({consent,blockedStorage:true});const sel=await prepare(s);await submit(s,sel);
     await s.page.waitForFunction(()=>!document.querySelector('[data-if="modalSent"]').hidden);
     assert.equal(new URL(s.page.url()).pathname,'/poradnik/');assert.equal(s.posts,1);
-    if(consent===null){assert.deepEqual(await leads(s.page),[]);await choose(s.page,'Akceptuję wszystkie');}
+    if(consent===null){assert.equal((await leads(s.page)).length,1);await choose(s.page,'Akceptuję wszystkie');}
     assert.equal((await leads(s.page)).length,1);await submit(s,sel);assert.equal(s.posts,1);await close(s);
   }
   for(const legacy of ['tak','nie']) {
     const s=await scenario({consent:null,legacy});await prepare(s);
-    assert.equal(s.googleLoads,0);assert.deepEqual(await configs(s.page),[]);
+    assert.equal(s.googleLoads,1);assert.deepEqual(await configs(s.page),[{}]);
+    const defaults=await s.page.evaluate(()=>dataLayer.find(e=>e[0]==='consent'&&e[1]==='default')[2]);
+    for(const key of ['analytics_storage','ad_storage','ad_user_data','ad_personalization'])assert.equal(defaults[key],'denied');
     assert.deepEqual(await s.page.$$eval('[aria-label="Zgoda na pliki cookies"] button',buttons=>buttons.map(b=>b.textContent)),['Tylko niezbędne','Akceptuję wszystkie']);
     assert.equal(await s.page.$('[aria-label="Zgoda na pliki cookies"] input'),null);
     await choose(s.page,'Akceptuję wszystkie');await s.page.waitForNetworkIdle();assert.equal(s.googleLoads,1);await close(s);
