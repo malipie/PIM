@@ -110,5 +110,21 @@
     "imageHeight": 768,
     "imageSmall": "/assets/img/systemy-pim-porownanie-600.webp",
     "socialImage": "/assets/img/systemy-pim-porownanie.jpg"
+  },
+  {
+    "slug": "import-produktow-xml",
+    "title": "Import produktów z XML do sklepu internetowego: instrukcja i najczęstsze błędy",
+    "description": "Jak zaimportować produkty z XML do sklepu? Sprawdź mapowanie pól, reguły aktualizacji i testy, które pomogą uniknąć duplikatów oraz błędnych cen i stanów.",
+    "topic": "Import danych",
+    "status": "published",
+    "image": "/assets/img/import-produktow-xml.webp",
+    "imageAlt": "Schemat importu produktów: plik XML, mapowanie pól i kontrola danych prowadzące do kart produktów w katalogu",
+    "datePublished": "2026-10-13",
+    "dateModified": "2026-10-13",
+    "seoTitle": "Import produktów z XML: instrukcja i błędy | Harmon PIM",
+    "imageWidth": 1376,
+    "imageHeight": 768,
+    "imageSmall": "/assets/img/import-produktow-xml-600.webp",
+    "socialImage": "/assets/img/import-produktow-xml.jpg"
   }
 ]

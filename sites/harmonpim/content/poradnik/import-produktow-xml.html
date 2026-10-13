@@ -1,0 +1,157 @@
+<p>Import produktów z XML polega na odczytaniu pliku dostawcy, przypisaniu jego danych do pól w sklepie i ustaleniu, jak rozpoznawać oraz aktualizować produkty. Zanim wgrasz cały asortyment, sprawdź małą próbkę i wykonaj ponowny import. Pierwsza próba pokaże, czy produkty powstają poprawnie. Druga pozwoli ocenić, czy aktualizacja nie tworzy duplikatów i nie kasuje pracy Twojego zespołu.</p>
+<p>Sam komunikat „import zakończony” nie wystarczy. Produkt może mieć poprawną nazwę, ale cenę zakupu zamiast sprzedaży, stan przypisany do niewłaściwego wariantu albo zdjęcie innego modelu. Dlatego przygotowanie importu zacznij od znaczenia danych, które otrzymujesz od hurtowni.</p>
+<h2>Czy każdy plik XML można zaimportować do sklepu?</h2>
+<p>XML opisuje strukturę danych. Nazwy znaczników i ich układ zależą od formatu przyjętego przez dostawcę. W jednym pliku produkt będzie zapisany w elemencie <code>product</code>, w innym jako <code>towar</code>. Cena może znajdować się bezpośrednio przy produkcie albo wewnątrz osobnej sekcji z kilkoma cennikami.</p>
+<p>Sklep potrzebuje więc importera, który rozumie konkretny format lub pozwala samodzielnie przypisać pola. Rozszerzenie <code>.xml</code> nie gwarantuje zgodności.</p>
+<p>Przykładowo standardowy importer produktów WooCommerce obsługuje CSV. Do wczytania XML trzeba wybrać dodatkowe narzędzie albo przygotować konwersję do zgodnego CSV. Samo przemianowanie rozszerzenia pliku niczego nie zmienia. <a href="https://woocommerce.com/document/product-csv-importer-exporter/">Dokumentacja importera WooCommerce</a>.</p>
+<p>Z kolei opisana przez Sky-Shop funkcja importu z pliku przyjmuje określone formaty, m.in. Ceneo XML, Nokaut XML i Sky-Shop XML. To konkretna funkcja platformy, której nie należy utożsamiać z obsługą dowolnego pliku hurtowni. <a href="https://sky-shop.pl/pomoc-faq/produkty/zarzadzanie-produktami/jak-zaimportowac-wlasny-plik-xml-lub-csv-do-sklepu/">Instrukcja Sky-Shop</a>.</p>
+<p>Przed konfiguracją sprawdź zatem dokumentację używanego modułu i porównaj ją z rzeczywistym plikiem od dostawcy.</p>
+<h2>Co przygotować przed importem produktów z hurtowni?</h2>
+<p>Poproś dostawcę o aktualny plik lub adres, z którego można go pobierać, oraz opis najważniejszych pól. Osoba odpowiedzialna za ofertę powinna potwierdzić znaczenie cen, dostępności i jednostek sprzedaży. Administrator sklepu sprawdza sposób pobierania pliku, możliwości importera oraz kopię bezpieczeństwa.</p>
+<p>Przed pierwszą próbą ustal:</p>
+<ul>
+<li><strong>Identyfikator produktu.</strong> Które pole jest unikalne i pozostaje takie samo w kolejnych plikach?</li>
+<li><strong>Rodzaj ceny.</strong> Czy plik zawiera cenę zakupu, sugerowaną cenę detaliczną czy cenę sprzedaży? Czy kwota jest netto czy brutto i w jakiej walucie?</li>
+<li><strong>Znaczenie ilości.</strong> Czy liczba dotyczy sztuk, opakowań czy dostępności u dostawcy? Stan hurtowni nie jest stanem Twojego magazynu.</li>
+<li><strong>Zakres pliku.</strong> Czy obejmuje cały udostępniany katalog, wybraną kategorię, czy tylko produkty, które się zmieniły?</li>
+<li><strong>Częstotliwość aktualizacji.</strong> Kiedy dostawca odświeża dane i skąd wiadomo, że pobrany plik jest aktualny?</li>
+<li><strong>Zakres kolejnych importów.</strong> Które pola mogą się zmieniać automatycznie, a które mają pozostać pod kontrolą zespołu?</li>
+</ul>
+<p>Przygotuj też kopię danych sklepu i sposób cofnięcia zmian. Najpierw testuj na środowisku testowym. Utworzenie nowych produktów jako szkiców pomaga sprawdzić ofertę przed publikacją, ale nie chroni istniejących kart przed błędną aktualizacją.</p>
+<h2>Jak zaimportować produkty z XML krok po kroku?</h2>
+<h3>1. Sprawdź plik i wybierz element zawierający jeden produkt</h3>
+<p>Otwórz XML w edytorze lub podglądzie importera. Sprawdź, czy pobrany dokument rzeczywiście zawiera katalog, a nie stronę logowania lub komunikat o błędzie.</p>
+<p>Poniżej uproszczony, hipotetyczny przykład. Pokazuje znaczenie pól, nie jest uniwersalnym szablonem dla wszystkich sklepów.</p>
+<pre aria-label="Przykładowy plik produktów XML" style="overflow-x:auto;padding:24px;background:#f5f7fa;border:1px solid #d9e1ec;border-radius:12px;font-size:14px;line-height:1.65;max-width:100%;box-sizing:border-box" tabindex="0"><code class="language-xml">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;produkty&gt;
+  &lt;produkt&gt;
+    &lt;kod_dostawcy&gt;LT-042&lt;/kod_dostawcy&gt;
+    &lt;nazwa&gt;Lampa stołowa Mira, czarna&lt;/nazwa&gt;
+    &lt;cena_zakupu_netto&gt;85.00&lt;/cena_zakupu_netto&gt;
+    &lt;waluta&gt;PLN&lt;/waluta&gt;
+    &lt;stan&gt;12&lt;/stan&gt;
+    &lt;kategoria&gt;Oswietlenie/Lampy stolowe&lt;/kategoria&gt;
+  &lt;/produkt&gt;
+&lt;/produkty&gt;
+</code></pre>
+<p>Powtarzającym się elementem jest tutaj <code>produkt</code>. W jego obrębie importer powinien odczytać nazwę, kod, cenę i pozostałe dane jednej pozycji. Wybór samej <code>nazwy</code> zgubi resztę informacji. Wybór całej sekcji <code>produkty</code> jako pojedynczego rekordu może zaburzyć rozpoznawanie kolejnych pozycji.</p>
+<p>W podglądzie przejdź przez kilka produktów. Każda pozycja powinna pokazywać własne dane, bez wartości przypadkowo pobranych z sąsiedniego rekordu.</p>
+<h3>2. Ustal, po czym sklep rozpozna produkt</h3>
+<p>Importer musi wiedzieć, kiedy tworzy nowy produkt, a kiedy aktualizuje już istniejący. Użyj stabilnego identyfikatora obsługiwanego przez dane narzędzie, np. SKU lub kodu dostawcy powiązanego z kartoteką sklepu.</p>
+<p>Nie opieraj dopasowania na nazwie. Dostawca może zmienić „Lampa Mira czarna” na „Lampa stołowa Mira, kolor czarny”, choć nadal chodzi o ten sam towar. System dopasowujący po nazwie może wtedy utworzyć drugą kartę.</p>
+<p>Przy kilku hurtowniach sam numer dostawcy może być niewystarczający. Kod <code>1001</code> może oznaczać u każdej z nich inny produkt. Zachowaj powiązanie: dostawca, jego kod i własne SKU. Jeśli dwie hurtownie oferują ten sam towar, ustal jedną kartę produktu oraz osobne powiązania z ofertami dostawców.</p>
+<p>Identyfikatory przechowuj jako tekst. Sprawdź, czy podczas obróbki pliku nie znikają zera z początku kodów.</p>
+<h3>3. Przypisz pola i sprawdź ich znaczenie</h3>
+<p>Mapowanie to przypisanie informacji z XML do odpowiednich pól sklepu. Dla przykładowej lampy decyzje mogłyby wyglądać tak:</p>
+<div aria-label="Mapowanie pól XML" class="article-table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Pole w XML</th>
+<th scope="col">Sposób wykorzystania</th>
+<th scope="col">Co sprawdzić</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kod_dostawcy</code></td>
+<td>Powiązanie z produktem w sklepie</td>
+<td>Czy kod jest unikalny u tego dostawcy i nie zmienia się między plikami?</td>
+</tr>
+<tr>
+<td><code>nazwa</code></td>
+<td>Nazwa produktu przy utworzeniu karty</td>
+<td>Czy kolejne importy mogą nadpisywać nazwę poprawioną przez zespół?</td>
+</tr>
+<tr>
+<td><code>cena_zakupu_netto</code></td>
+<td>Koszt zakupu lub wejście do reguły wyliczania ceny</td>
+<td>To nie jest gotowa cena sprzedaży dla klienta.</td>
+</tr>
+<tr>
+<td><code>stan</code></td>
+<td>Informacja o dostępności u dostawcy</td>
+<td>Czy wartość oznacza sztuki i jak wpływa na możliwość zakupu w sklepie?</td>
+</tr>
+<tr>
+<td><code>kategoria</code></td>
+<td>Powiązanie z kategorią sklepu</td>
+<td>Czy ścieżka dostawcy pasuje do własnego drzewa kategorii?</td>
+</tr>
+</tbody>
+</table></div>
+<p>W tym przykładzie przeniesienie wartości <code>85.00</code> bezpośrednio do ceny detalicznej byłoby błędem. Sposób wyliczania ceny sprzedaży trzeba ustalić oddzielnie, z uwzględnieniem polityki cenowej sklepu i ustawień podatkowych.</p>
+<p>Podobnej uwagi wymagają zdjęcia, parametry oraz warianty. Dla zdjęć sprawdź odczyt całej galerii i wybór zdjęcia głównego. Dla wariantów ustal identyfikator produktu nadrzędnego, identyfikatory wariantów i cechy, które je odróżniają. Każdy rozmiar może mieć własną cenę oraz stan.</p>
+<p>Zagnieżdżone dane wymagają wskazania właściwego elementu. W dokumentacji AtomStore pokazano np. osobne mapowanie wartości ceny wewnątrz sekcji oraz listy adresów zdjęć. Wskazanie samej sekcji nadrzędnej nie daje importerowi tych samych danych. <a href="https://www.atomstore.pl/howto-jak-uzywac-modulu-importu-z-pliku-xml/">Instrukcja importu XML w AtomStore</a>.</p>
+<h3>4. Ustal zasady nadpisywania danych</h3>
+<p>Pierwszy import może utworzyć kartę na podstawie opisu hurtowni. Później zespół dopisze parametry, poprawi nazwę i przygotuje własny tekst. Kolejna aktualizacja nie powinna automatycznie cofać tych zmian.</p>
+<p>Dla każdego pola zapisz, skąd pochodzi jego docelowa wartość. Przykładowa reguła może brzmieć: dostępność aktualizujemy z hurtowni, cenę sprzedaży pobieramy z ERP, a opisy i zdjęcia utrzymujemy w katalogu produktowym. To decyzja do wdrożenia w konfiguracji, nie domyślne zachowanie każdego importera.</p>
+<p>Rozróżnij trzy sytuacje: pole nie występuje w pliku, pole jest puste oraz pole ma wartość <code>0</code>. Pusty opis może oznaczać brak danych od dostawcy. Zerowy stan może oznaczać brak towaru. Zastosowanie tej samej reguły do obu przypadków prowadzi do błędów.</p>
+<h3>5. Skonfiguruj importer w panelu sklepu</h3>
+<p>Przykładem jest WooCommerce z wtyczką Dropshipping XML WooCommerce od WP Desk. Poniższa ścieżka wynika z dokumentacji tego rozszerzenia; inne moduły mają własne ustawienia i ograniczenia.</p>
+<ol>
+<li>W panelu wtyczki podaj adres pliku dostawcy i wybierz „Import pliku”.</li>
+<li>W podglądzie XML wskaż element obejmujący dane jednego produktu.</li>
+<li>Przypisz znaczniki do pól produktu oraz określ jego typ.</li>
+<li>Ustaw dopasowanie po SKU, jeżeli ustalone SKU jednoznacznie identyfikuje produkty.</li>
+<li>Wybierz pola objęte synchronizacją. Przy nowych kartach możesz skorzystać z opcji tworzenia szkiców.</li>
+<li>Sprawdź ustawienie dotyczące produktów nieobecnych w pliku. Harmonogram uruchom po przejściu testów.</li>
+</ol>
+<p>Wtyczka pozwala wskazać pola aktualizowane w kolejnych przebiegach oraz ustawić cykliczne uruchamianie. Zakres dostępny w używanej wersji sprawdź przed konfiguracją. <a href="https://www.wpdesk.pl/docs/import-synchronizacja-hurtownie-woocommerce/">Dokumentacja importu i synchronizacji WP Desk</a>.</p>
+<h3>6. Wykonaj próbny import i sprawdź kolejną aktualizację</h3>
+<p>Wybierz niewielką, zróżnicowaną próbkę, np. kilkanaście produktów. Uwzględnij produkt prosty, warianty, kilka zdjęć, zerowy stan i brak opcjonalnego opisu. Test powinien sprawdzać przypadki obecne w Twoim katalogu.</p>
+<p>Po pierwszym imporcie osoba odpowiedzialna za ofertę sprawdza karty w sklepie: ceny, warianty, kategorie, zdjęcia i możliwość zakupu. Administrator porównuje raport z liczbą oraz typami przetwarzanych rekordów. Liczba rekordów pliku nie zawsze odpowiada liczbie kart, zwłaszcza przy wariantach.</p>
+<p>Następnie przeprowadź trzy próby na tej samej konfiguracji:</p>
+<div aria-label="Próby aktualizacji importu" class="article-table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th scope="col">Próba</th>
+<th scope="col">Oczekiwany wynik</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ponowny import identycznego pliku</td>
+<td>Brak duplikatów produktów, wariantów i zdjęć.</td>
+</tr>
+<tr>
+<td>Zmiana pola objętego aktualizacją, np. stanu z 12 na 7</td>
+<td>Aktualizacja dotychczasowego produktu, bez utworzenia nowej karty.</td>
+</tr>
+<tr>
+<td>Poprawienie opisu w sklepie i ponowny import danych dostawcy</td>
+<td>Własny opis pozostaje zachowany, jeśli ma być chroniony.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Osobno przetestuj pustą wartość, stan <code>0</code> oraz brak całego produktu w kolejnej wersji pliku. Wynik porównaj z wcześniej ustalonymi regułami. Dopiero po zaakceptowaniu tych prób przejdź do pełnego katalogu.</p>
+<h2>Najczęstsze błędy podczas importu XML</h2>
+<h3>Produkty się duplikują</h3>
+<p>Zacznij od sprawdzenia identyfikatora i trybu importu. Czy system dopasowuje po SKU, czy po zmiennej nazwie? Czy kolejne uruchomienie korzysta z tego samego powiązania? Czy import ma aktualizować istniejące pozycje?</p>
+<p>Najpierw zatrzymaj kolejne uruchomienia. Usuwanie duplikatów bez poprawienia reguły dopasowania sprawi, że problem wróci.</p>
+<h3>Ceny wyglądają poprawnie, ale oznaczają coś innego</h3>
+<p>Kwota może być poprawną liczbą i nadal trafić do złego pola. Sprawdź rodzaj ceny, walutę, separator dziesiętny oraz jednostkę sprzedaży. Cena kartonu zawierającego dziesięć sztuk nie jest ceną jednej sztuki.</p>
+<p>Porównaj kilka produktów z cennikiem źródłowym i wynikiem w koszyku. Sama obecność ceny na karcie nie potwierdza poprawnej konfiguracji.</p>
+<h3>Import usuwa własne opisy lub zdjęcia</h3>
+<p>Przyczyną może być aktualizowanie wszystkich pól albo interpretowanie pustej wartości jako polecenia wyczyszczenia danych. Ogranicz aktualizację do pól, za które odpowiada dane źródło. Regułę ochrony sprawdź na produkcie, który zespół faktycznie zmodyfikował.</p>
+<h3>Zniknięcie produktu z pliku wyłącza ofertę</h3>
+<p>Najpierw ustal, jaki plik przetwarzasz. W pliku przyrostowym znajdują się tylko zmienione pozycje, więc brak produktu zwykle nie oznacza wycofania go ze sprzedaży. Nawet w pełnym pliku może wynikać z błędu generowania lub zmiany filtrowania.</p>
+<p>Nie włączaj automatycznego usuwania na podstawie samej nieobecności rekordu. Uzgodnij z dostawcą znaczenie takiej sytuacji i sposób wykrywania niekompletnego pliku. Jeśli importer tego nie kontroluje, potrzebna jest dodatkowa kontrola przed zastosowaniem zmian.</p>
+<h3>Brakuje zdjęć, kategorii albo wariantów</h3>
+<p>Sprawdź, czy adresy zdjęć są dostępne z serwera sklepu, a nie wyłącznie w zalogowanej przeglądarce. Zweryfikuj mapowanie listy zdjęć, separator kategorii oraz powiązanie wariantów z produktem nadrzędnym.</p>
+<p>Jeśli w pliku jest ścieżka <code>Oswietlenie/Lampy stolowe</code>, ustal, czy importer ma ją rozdzielić, czy przypisać do wskazanej kategorii sklepu. Inaczej możesz otrzymać jedną kategorię z ukośnikiem w nazwie.</p>
+<h3>Plik nie daje się odczytać lub psują się polskie znaki</h3>
+<p>Sprawdź kompletność XML, zamknięcia znaczników i kodowanie. Deklaracja <code>UTF-8</code> musi odpowiadać rzeczywistemu zapisowi pliku. W zwykłej treści elementu znak <code>&amp;</code> wymaga zapisu <code>&amp;amp;</code>. To reguły składni, niezależne od nazw pól wybranych przez hurtownię. <a href="https://www.w3.org/TR/xml/">Specyfikacja XML W3C</a>.</p>
+<h3>Import przerywa się w połowie</h3>
+<p>Sprawdź raport błędów, limity środowiska i pobieranie zdjęć. Nie zakładaj, że nieudane zadanie nie zapisało żadnych zmian. Najpierw ustal, które produkty zostały już przetworzone oraz jak importer obsługuje ponowienie lub wznowienie zadania.</p>
+<h2>Import pliku a synchronizacja z hurtownią</h2>
+<p>Jednorazowy import odczytuje dane z konkretnej wersji pliku. Synchronizacja wymaga regularnego pobierania kolejnych wersji, rozpoznawania tych samych produktów i stosowania uzgodnionych zasad aktualizacji.</p>
+<p>Sam harmonogram nie zapewnia bieżącej dostępności towaru. Jeżeli sklep pobiera plik co godzinę, a hurtownia odświeża go raz na dobę, częstsze pobieranie nie da świeższych informacji.</p>
+<p>Po uruchomieniu procesu kontroluj czas ostatniej udanej aktualizacji, liczbę przetworzonych produktów oraz błędy. Wyznacz osobę, która zareaguje na nieudane pobranie lub nietypowy spadek liczby pozycji. Ustal również, jak sklep ma traktować dostępność, gdy dane dostawcy są zbyt stare.</p>
+<p>Gdy w wymianie uczestniczą także ERP i katalog produktowy, potrzebny jest jasny podział odpowiedzialności za poszczególne pola. Więcej o tym procesie znajdziesz na stronie <a href="/integracje/">integracji PIM z ERP i kanałami sprzedaży</a>.</p>
+<h2>Kiedy wystarczy importer, a kiedy warto rozważyć PIM?</h2>
+<p>Importer sklepu może wystarczyć, jeśli otrzymujesz uporządkowane dane, reguły aktualizacji są proste, a treści przygotowujesz dla jednego kanału sprzedaży. Sam format XML nie jest powodem do wdrażania kolejnego systemu.</p>
+<p>Potrzeba PIM pojawia się wtedy, gdy przed publikacją trzeba regularnie uzgadniać informacje: łączyć oferty dostawców z własnymi SKU, ujednolicać parametry, uzupełniać opisy i przygotowywać różne zestawy danych dla odbiorców. W takim procesie PIM, czyli system zarządzania informacją produktową, może służyć jako wspólny katalog pomiędzy źródłami danych a kanałami sprzedaży.</p>
+<p>Przykładowo jedna hurtownia podaje długość w centymetrach, druga w milimetrach, a sklep potrzebuje jednej jednostki w filtrach. Osobne importy mogą przenieść obie wartości, ale nadal trzeba ustalić, jak je porównać i zapisać. Ten problem dotyczy jakości danych przed wysłaniem ich do sklepu.</p>
+<p>Takie zastosowanie opisujemy na stronie <a href="/pim-dla-dystrybutorow/">Harmon PIM dla dystrybutorów i hurtowni</a>. Sposób przyjęcia konkretnego pliku i przekazania danych do sklepu wymaga sprawdzenia jego struktury oraz możliwości obu systemów.</p>
+<p>Jeśli przed każdym importem Twój zespół ręcznie poprawia te same pliki, porozmawiajmy o tym procesie. Na pierwszą rozmowę przygotuj przykładowy XML, nazwę platformy sklepowej i listę pól, które chcesz aktualizować. To punkt wyjścia do oceny, gdzie potrzebne jest uporządkowanie danych.</p>
+<p><a href="/kontakt/">Umów darmową prezentację</a>.</p>
