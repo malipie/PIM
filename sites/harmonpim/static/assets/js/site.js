@@ -34,6 +34,10 @@
     pendingLead = null;
     try { sessionStorage.removeItem(LEAD_RECEIPT); } catch (e) {}
     window.gtag("event", "generate_lead", { form_name: lead.form_name, method: "website_form" });
+    // The same consumed receipt protects the pixel from refreshes and retries.
+    if (typeof window.oaiq === "function") {
+      try { window.oaiq("measure", "appointment_scheduled", { type: "customer_action" }); } catch (e) {}
+    }
   }
   function confirmSubmission(typ) {
     var receipt = { form_name: typ === "kontakt" ? "contact" : "conversation", created_at: Date.now() };

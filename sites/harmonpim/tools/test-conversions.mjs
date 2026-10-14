@@ -30,6 +30,7 @@ async function scenario({consent='tak', blockedStorage=false, reply='success', l
   page.on('request', async req=>{
     const url=new URL(req.url());
     if(url.hostname==='www.googletagmanager.com') {state.googleLoads++;return req.respond({status:200,contentType:'application/javascript',body:'/* isolated Google transport */'});}
+    if(url.hostname==='bzrcdn.openai.com') return req.respond({status:200,contentType:'application/javascript',body:'/* keep the pixel bootstrap queue for assertions */'});
     if(url.origin!==ORIGIN) {state.errors.push('Unexpected external request: '+url.origin);return req.abort();}
     if(url.pathname==='/mail.php') {
       assert.equal(req.method(),'POST');state.posts++;
@@ -44,7 +45,14 @@ async function scenario({consent='tak', blockedStorage=false, reply='success', l
   });
   return state;
 }
-const leads=p=>p.evaluate(()=>window.dataLayer.filter(e=>e[0]==='event'&&e[1]==='generate_lead').map(e=>e[2]));
+const leads=async p=>{
+  const result=await p.evaluate(()=>({
+    leads:window.dataLayer.filter(e=>e[0]==='event'&&e[1]==='generate_lead').map(e=>e[2]),
+    pixel:(window.oaiq?.q||[]).filter(e=>e[0]==='measure').map(e=>Array.from(e))
+  }));
+  assert.deepEqual(result.pixel,result.leads.map(()=>['measure','appointment_scheduled',{type:'customer_action'}]));
+  return result.leads;
+};
 const configs=p=>p.evaluate(()=>window.dataLayer.filter(e=>e[0]==='config').map(e=>e[2]||{}));
 const receipt=p=>p.evaluate(key=>sessionStorage.getItem(key),KEY);
 async function prepare(s,type='conversation') {
