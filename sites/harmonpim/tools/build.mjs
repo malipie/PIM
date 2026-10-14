@@ -669,6 +669,8 @@ for (const asset of ["assets/css/main.css", "assets/js/site.js"]) {
 for (const file of [...PAGES.map((page) => page.out), "404.html"]) {
   const output = path.join(DIST, file);
   let html = await fs.readFile(output, "utf8");
+  // One pixel configuration per page, including the static 404 page.
+  html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script>' + '!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f)}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("init",{pixelId:"B786cZrd3pzzcensaYuR8b",debug:true});' + '</script>');
   for (const [original, versioned] of versionedAssets) html = html.replaceAll(`"${original}"`, `"${versioned}"`);
   await fs.writeFile(output, html);
 }
