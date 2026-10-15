@@ -126,5 +126,21 @@
     "imageHeight": 768,
     "imageSmall": "/assets/img/import-produktow-xml-600.webp",
     "socialImage": "/assets/img/import-produktow-xml.jpg"
+  },
+  {
+    "slug": "jak-pisac-opisy-produktow",
+    "title": "Jak pisać opisy produktów do sklepu internetowego? Przykłady i szablon",
+    "description": "Jak pisać opisy produktów do sklepu internetowego? Zobacz przykłady przed i po, gotowy szablon oraz prompty AI. Twórz treści, które pomagają wybrać produkt.",
+    "topic": "Dane produktowe",
+    "status": "published",
+    "image": "/assets/img/jak-pisac-opisy-produktow.webp",
+    "imageAlt": "Osoba mierzy plecak taśmą i sprawdza jego kartę produktu na laptopie, obok leży notes z rysunkiem wymiarów",
+    "datePublished": "2026-10-15",
+    "dateModified": "2026-10-15",
+    "seoTitle": "Jak pisać opisy produktów? Przykłady i szablon | Harmon",
+    "imageWidth": 1376,
+    "imageHeight": 768,
+    "imageSmall": "/assets/img/jak-pisac-opisy-produktow-600.webp",
+    "socialImage": "/assets/img/jak-pisac-opisy-produktow.jpg"
   }
 ]
