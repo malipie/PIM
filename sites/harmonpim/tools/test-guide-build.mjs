@@ -35,8 +35,9 @@ try {
   assert.equal(data.find(x=>x['@type']==='BreadcrumbList').itemListElement.length,3);
   assert.match(await fs.readFile(path.join(fixture,'dist/sitemap.xml'),'utf8'),/poradnik\/pim-a-erp\//);
   const index=cheerio.load(await fs.readFile(path.join(fixture,'dist/poradnik/index.html'),'utf8'));
-  assert.equal(index('.blog-post time').attr('datetime'),'2026-09-29');
-  assert.ok(index('.blog-post a[href="/poradnik/pim-a-erp/"]').length);
+  const articleLink=index('.blog-post a[href="/poradnik/pim-a-erp/"]').first();
+  assert.ok(articleLink.length);
+  assert.equal(articleLink.closest('.blog-post').find('time').attr('datetime'),'2026-09-29');
   article.status='planned';await save();build();
   await assert.rejects(fs.access(output));
   assert.doesNotMatch(await fs.readFile(path.join(fixture,'dist/sitemap.xml'),'utf8'),/poradnik\/pim-a-erp\//);
