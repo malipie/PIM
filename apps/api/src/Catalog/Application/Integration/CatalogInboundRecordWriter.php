@@ -93,6 +93,16 @@ final readonly class CatalogInboundRecordWriter implements InboundRecordWriter
             $this->em->persist($object);
         }
 
+        // BatchValueWriter keeps a per-chunk cache of existing ObjectValue
+        // rows. An inbound sync can run in a fresh worker process or after a
+        // different record populated that cache, so relying on its previous
+        // state makes the first update attempt insert duplicate scope rows.
+        // Prime for the object being upserted on every call. For a new,
+        // unflushed object this is a harmless empty lookup; for an existing
+        // object it turns the operation into a real update and keeps repeated
+        // synchronisations idempotent.
+        $this->valueWriter->primeChunk([$object], $attrs);
+
         // On create, ensure the match value itself is written so the new object
         // carries its identity; mapped values override it if both are present.
         $envelopes = $attributeValues;

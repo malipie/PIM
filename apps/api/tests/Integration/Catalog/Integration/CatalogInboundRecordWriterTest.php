@@ -85,6 +85,30 @@ final class CatalogInboundRecordWriterTest extends KernelTestCase
     }
 
     #[Test]
+    public function updatesAnObjectThatExistedBeforeTheWriterCacheWasPrimed(): void
+    {
+        $writer = $this->writer();
+        $objectTypeId = $this->productType->getId();
+
+        $created = $writer->upsert($objectTypeId, 'sku', 'PREEXISTING-1', ['name' => 'Before']);
+        $this->em()->flush();
+        self::assertSame('created', $created->action);
+
+        // Simulate a long-running worker whose BatchValueWriter cache was
+        // most recently primed for another record. Before the regression fix,
+        // updating PREEXISTING-1 then attempted a duplicate ObjectValue insert.
+        $other = $writer->upsert($objectTypeId, 'sku', 'OTHER-1', ['name' => 'Other']);
+        $this->em()->flush();
+        self::assertSame('created', $other->action);
+
+        $updated = $writer->upsert($objectTypeId, 'sku', 'PREEXISTING-1', ['name' => 'After']);
+        $this->em()->flush();
+
+        self::assertSame('updated', $updated->action);
+        self::assertSame($created->objectId, $updated->objectId);
+    }
+
+    #[Test]
     public function failsOnUnknownMatchAttribute(): void
     {
         $result = $this->writer()->upsert($this->productType->getId(), 'nope', 'A-1', ['name' => 'X']);
