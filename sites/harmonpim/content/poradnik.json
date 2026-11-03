@@ -142,5 +142,21 @@
     "imageHeight": 768,
     "imageSmall": "/assets/img/jak-pisac-opisy-produktow-600.webp",
     "socialImage": "/assets/img/jak-pisac-opisy-produktow.jpg"
+  },
+  {
+    "slug": "feed-produktowy-google-merchant-center",
+    "title": "Feed produktowy Google Merchant Center: wymagane pola i typowe błędy",
+    "description": "Sprawdź wymagane pola feedu Google Merchant Center. Zobacz, jak poprawić błędy cen, dostępności, GTIN, zdjęć i wariantów oraz gdzie szukać ich przyczyn.",
+    "topic": "Dane produktowe",
+    "status": "published",
+    "image": "/assets/img/feed-produktowy-google-merchant-center.webp",
+    "imageAlt": "Kobieta porównuje lampkę i kod na opakowaniu z danymi produktu widocznymi na monitorze",
+    "datePublished": "2026-11-03",
+    "dateModified": "2026-11-03",
+    "seoTitle": "Feed produktowy Google Merchant Center: pola i błędy",
+    "imageWidth": 1376,
+    "imageHeight": 768,
+    "imageSmall": "/assets/img/feed-produktowy-google-merchant-center-600.webp",
+    "socialImage": "/assets/img/feed-produktowy-google-merchant-center.jpg"
   }
 ]

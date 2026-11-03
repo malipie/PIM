@@ -16,6 +16,8 @@ Fraza główna wskazuje temat i intencję strony. Frazy dodatkowe stosujemy tam,
 | `/poradnik/jak-wybrac-system-pim/` | jak wybrać system PIM | wybór systemu PIM; porównanie systemów PIM; funkcje PIM; SaaS czy self-host; koszt utrzymania PIM | Kryteria decyzji zakupowej: dopasowanie funkcji, kosztów i współpracy. Opublikowany online 05.10.2026. |
 | `/poradnik/akeneo-czy-pimcore/` | Akeneo czy Pimcore | Akeneo vs Pimcore; porównanie systemów PIM; Akeneo cena; Pimcore cena; koszt wdrożenia PIM | Porównanie dwóch platform, modeli licencji, pełnego kosztu i scenariusza demonstracji. Publikacja 07.10.2026. |
 
+| `/poradnik/feed-produktowy-google-merchant-center/` | feed produktowy Google Merchant Center | wymagane pola feedu; błędy Merchant Center; GTIN; cena i dostępność; warianty produktów | Jak sprawdzić wymagane dane i znaleźć przyczyny błędów cen, dostępności, identyfikatorów, zdjęć i wariantów? Publikacja 03.11.2026. |
+
 ## Wdrożone zmiany
 
 - Strona główna: tytuł zaczyna się od „System PIM”, lead nazywa oprogramowanie i zarządzanie danymi produktowymi. Sekcja końcowa wyjaśnia znaczenie PIM i prowadzi bezpośrednio do produktu, ceny i wdrożenia.
