@@ -24,6 +24,17 @@ services:
     image: harmon-www:local
     restart: unless-stopped
 
+    # msmtp i PHP potrzebują zapisywalnego katalogu tymczasowego. Oddzielny,
+    # ograniczony tmpfs chroni formularze przed zapełnieniem dysku hosta.
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
     # UWAGA - NIE dodawaj tu `ports:`. Port 80 i 443 na hoście należą do
     # `pim-caddy`; publikacja stąd kończy się błędem "port is already
     # allocated" i kontener nie wstaje, co zdejmuje harmonpim.pl z sieci.
