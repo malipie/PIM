@@ -22,7 +22,9 @@ set -euo pipefail
 STANZA="${PGBACKREST_STANZA:-pim}"
 SIDE_DIR="${PIM_RESTORE_TEST_DIR:-/tmp/pim-restore-test}"
 SIDE_PORT="${PIM_RESTORE_TEST_PORT:-55432}"
-LIVE_DATA="${PGDATA:-/var/lib/postgresql/data}"
+LIVE_SOCKET="${PIM_RESTORE_TEST_LIVE_SOCKET:-/var/run/postgresql}"
+PG_DATABASE="${POSTGRES_DB:-pim}"
+PG_USER="${POSTGRES_USER:-pim}"
 
 log() { echo "$(date -u +%FT%TZ) [restore-test] $*"; }
 
@@ -72,7 +74,7 @@ pg_ctl -D "$SIDE_DIR" -l "$SIDE_DIR/restore-test.log" \
 
 # Health-check the cluster came up before issuing smoke queries.
 for i in $(seq 1 20); do
-    if psql -h "$SIDE_DIR" -p "$SIDE_PORT" -U pim -d pim -c 'SELECT 1' >/dev/null 2>&1; then
+    if psql -h "$SIDE_DIR" -p "$SIDE_PORT" -U "$PG_USER" -d "$PG_DATABASE" -c 'SELECT 1' >/dev/null 2>&1; then
         log "side cluster accepting queries after ${i}s"
         break
     fi
@@ -83,13 +85,13 @@ for i in $(seq 1 20); do
     fi
 done
 
-# Compare three counts against the live cluster — same row totals
-# strongly suggest a clean restore. Tolerate ≤1% drift caused by writes
-# that landed on the live cluster between snapshot start and this query.
-LIVE_TENANTS=$(psql -h "$LIVE_DATA" -p 5432 -U pim -d pim -tA -c 'SELECT count(*) FROM tenants' 2>/dev/null || echo 0)
-SIDE_TENANTS=$(psql -h "$SIDE_DIR" -p "$SIDE_PORT" -U pim -d pim -tA -c 'SELECT count(*) FROM tenants')
-LIVE_USERS=$(psql -h "$LIVE_DATA" -p 5432 -U pim -d pim -tA -c 'SELECT count(*) FROM users' 2>/dev/null || echo 0)
-SIDE_USERS=$(psql -h "$SIDE_DIR" -p "$SIDE_PORT" -U pim -d pim -tA -c 'SELECT count(*) FROM users')
+# Smoke-check nonempty tenant/user tables against the live instance. Counts
+# can legitimately differ because writes continue after the backup snapshot.
+# A failed live query must fail the test, rather than masquerade as zero rows.
+LIVE_TENANTS=$(psql -v ON_ERROR_STOP=1 -h "$LIVE_SOCKET" -p 5432 -U "$PG_USER" -d "$PG_DATABASE" -tA -c 'SELECT count(*) FROM tenants')
+SIDE_TENANTS=$(psql -v ON_ERROR_STOP=1 -h "$SIDE_DIR" -p "$SIDE_PORT" -U "$PG_USER" -d "$PG_DATABASE" -tA -c 'SELECT count(*) FROM tenants')
+LIVE_USERS=$(psql -v ON_ERROR_STOP=1 -h "$LIVE_SOCKET" -p 5432 -U "$PG_USER" -d "$PG_DATABASE" -tA -c 'SELECT count(*) FROM users')
+SIDE_USERS=$(psql -v ON_ERROR_STOP=1 -h "$SIDE_DIR" -p "$SIDE_PORT" -U "$PG_USER" -d "$PG_DATABASE" -tA -c 'SELECT count(*) FROM users')
 
 log "tenants live=$LIVE_TENANTS side=$SIDE_TENANTS"
 log "users   live=$LIVE_USERS side=$SIDE_USERS"

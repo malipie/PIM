@@ -13,6 +13,11 @@ name: pim
 
 x-default-restart: &default_restart
   restart: unless-stopped
+  logging: &bounded_logging
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
 
 # HARD-02 / AUD-012 (W1-8) — dev-machine resource limits.
 #
@@ -547,6 +552,8 @@ services:
     depends_on:
       minio:
         condition: service_healthy
+    volumes:
+      - ./docker/minio/pgbackrest-lifecycle.json:/config/pgbackrest-lifecycle.json:ro
     entrypoint: >
       /bin/sh -c "
       mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin};
@@ -558,6 +565,7 @@ services:
       mc anonymous set none local/pim-assets || true;
       mc version enable local/pim-assets || true;
       mc version enable local/pim-pgbackrest || true;
+      mc ilm rule import local/pim-pgbackrest < /config/pgbackrest-lifecycle.json || exit 1;
       mc version enable local/pim-exports || true;
       mc ilm rule add --expire-days 7 local/pim-imports || true;
       "

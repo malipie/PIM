@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly cleanup of unused Docker build cache
+
+[Timer]
+OnCalendar=Sun *-*-* 04:00:00 Europe/Warsaw
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

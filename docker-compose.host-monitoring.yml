@@ -1,0 +1,35 @@
+# Separate, internal-only host disk probe. Does not recreate application stacks.
+# docker compose -f docker-compose.host-monitoring.yml up -d
+name: pim-host-monitoring
+
+services:
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.12.1
+    restart: unless-stopped
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --collector.disable-defaults
+      - --collector.filesystem
+      - --collector.filesystem.mount-points-include=^/$$
+    volumes:
+      - /:/host:ro,rslave
+    networks:
+      - pim
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 64m
+    cpus: 0.1
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+networks:
+  pim:
+    external: true
+    name: pim_default

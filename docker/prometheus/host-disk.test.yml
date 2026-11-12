@@ -1,0 +1,199 @@
+rule_files:
+- alerts.yml
+evaluation_interval: 1m
+tests:
+- name: healthy
+  interval: 1m
+  input_series:
+  - series: node_filesystem_size_bytes{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 1000+0x10
+  - series: node_filesystem_avail_bytes{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 300+0x10
+  - series: node_filesystem_files{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 1000+0x10
+  - series: node_filesystem_files_free{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 500+0x10
+  - series: up{job="pim-host",instance="host:9100"}
+    values: 1+0x10
+  alert_rule_test:
+  - eval_time: 6m
+    alertname: HostDiskSpaceLow
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: HostDiskSpaceCritical
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: HostDiskInodesLow
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: HostDiskProbeDown
+    exp_alerts: []
+- name: warning
+  interval: 1m
+  input_series:
+  - series: node_filesystem_size_bytes{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 1000+0x10
+  - series: node_filesystem_avail_bytes{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 120+0x10
+  - series: node_filesystem_files{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 1000+0x10
+  - series: node_filesystem_files_free{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 500+0x10
+  - series: up{job="pim-host",instance="host:9100"}
+    values: 1+0x10
+  alert_rule_test:
+  - eval_time: 6m
+    alertname: HostDiskSpaceLow
+    exp_alerts:
+    - exp_labels:
+        job: pim-host
+        instance: host:9100
+        severity: warning
+        mountpoint: /
+      exp_annotations: &id001
+        summary: Na dysku hosta PIM zostało mniej niż 15% miejsca
+        description: Sprawdź retencję MinIO, logi i obrazy Dockera. Nie usuwaj wolumenów
+          baz ani aktualnych kopii.
+  - eval_time: 6m
+    alertname: HostDiskSpaceCritical
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: HostDiskInodesLow
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: HostDiskProbeDown
+    exp_alerts: []
+- name: critical_pending
+  interval: 1m
+  input_series:
+  - series: node_filesystem_size_bytes{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 1000+0x10
+  - series: node_filesystem_avail_bytes{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 50+0x10
+  - series: node_filesystem_files{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 1000+0x10
+  - series: node_filesystem_files_free{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 500+0x10
+  - series: up{job="pim-host",instance="host:9100"}
+    values: 1+0x10
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: HostDiskSpaceLow
+    exp_alerts: []
+  - eval_time: 1m
+    alertname: HostDiskSpaceCritical
+    exp_alerts: []
+  - eval_time: 1m
+    alertname: HostDiskInodesLow
+    exp_alerts: []
+  - eval_time: 1m
+    alertname: HostDiskProbeDown
+    exp_alerts: []
+- name: critical
+  interval: 1m
+  input_series:
+  - series: node_filesystem_size_bytes{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 1000+0x10
+  - series: node_filesystem_avail_bytes{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 50+0x10
+  - series: node_filesystem_files{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 1000+0x10
+  - series: node_filesystem_files_free{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 500+0x10
+  - series: up{job="pim-host",instance="host:9100"}
+    values: 1+0x10
+  alert_rule_test:
+  - eval_time: 6m
+    alertname: HostDiskSpaceLow
+    exp_alerts:
+    - exp_labels:
+        job: pim-host
+        instance: host:9100
+        severity: warning
+        mountpoint: /
+      exp_annotations: *id001
+  - eval_time: 6m
+    alertname: HostDiskSpaceCritical
+    exp_alerts:
+    - exp_labels:
+        job: pim-host
+        instance: host:9100
+        severity: critical
+        mountpoint: /
+      exp_annotations:
+        summary: Na dysku hosta PIM zostało mniej niż 8% miejsca
+        description: Ryzyko zatrzymania Postgresa i wysyłki poczty; pilnie odciąż
+          dysk.
+  - eval_time: 6m
+    alertname: HostDiskInodesLow
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: HostDiskProbeDown
+    exp_alerts: []
+- name: inodes
+  interval: 1m
+  input_series:
+  - series: node_filesystem_size_bytes{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 1000+0x10
+  - series: node_filesystem_avail_bytes{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 300+0x10
+  - series: node_filesystem_files{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 1000+0x10
+  - series: node_filesystem_files_free{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 50+0x10
+  - series: up{job="pim-host",instance="host:9100"}
+    values: 1+0x10
+  alert_rule_test:
+  - eval_time: 6m
+    alertname: HostDiskSpaceLow
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: HostDiskSpaceCritical
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: HostDiskInodesLow
+    exp_alerts:
+    - exp_labels:
+        job: pim-host
+        instance: host:9100
+        severity: critical
+        mountpoint: /
+      exp_annotations:
+        summary: Na dysku hosta PIM zostało mniej niż 10% inode
+        description: Sprawdź liczbę małych obiektów i wygasłych wersji w MinIO.
+  - eval_time: 6m
+    alertname: HostDiskProbeDown
+    exp_alerts: []
+- name: probe_down
+  interval: 1m
+  input_series:
+  - series: node_filesystem_size_bytes{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 1000+0x10
+  - series: node_filesystem_avail_bytes{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 300+0x10
+  - series: node_filesystem_files{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 1000+0x10
+  - series: node_filesystem_files_free{job="pim-host",instance="host:9100",mountpoint="/"}
+    values: 500+0x10
+  - series: up{job="pim-host",instance="host:9100"}
+    values: 0+0x10
+  alert_rule_test:
+  - eval_time: 6m
+    alertname: HostDiskSpaceLow
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: HostDiskSpaceCritical
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: HostDiskInodesLow
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: HostDiskProbeDown
+    exp_alerts:
+    - exp_labels:
+        job: pim-host
+        instance: host:9100
+        severity: warning
+      exp_annotations:
+        summary: Brak pomiaru wolnego miejsca na hoście PIM
+        description: Sprawdź stack z docker-compose.host-monitoring.yml.

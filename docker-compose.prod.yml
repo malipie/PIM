@@ -46,6 +46,12 @@
 
 name: pim
 
+x-bounded-logging: &bounded_logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   api:
     # AUD-044 (W2-9) — build the prod-posture image stage (APP_ENV=prod,
@@ -164,6 +170,7 @@ services:
       # AUD-044 (W2-9) — same prod-posture stage as the api service.
       target: prod
     restart: unless-stopped
+    logging: *bounded_logging
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -400,6 +407,7 @@ services:
     image: minio/mc:RELEASE.2025-08-13T08-35-41Z@sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727
     profiles: ["dr"]
     restart: unless-stopped
+    logging: *bounded_logging
     depends_on:
       minio:
         condition: service_healthy
@@ -458,6 +466,7 @@ services:
     # YAML anchors live in the base compose file; overlay files can't dereference
     # them so we restate restart policy + resource caps inline.
     restart: unless-stopped
+    logging: *bounded_logging
     deploy:
       resources:
         limits:
@@ -513,6 +522,7 @@ services:
   prometheus:
     image: prom/prometheus:v2.55.1
     restart: unless-stopped
+    logging: *bounded_logging
     deploy:
       resources:
         limits:
@@ -554,6 +564,7 @@ services:
   alertmanager:
     image: prom/alertmanager:v0.27.0
     restart: unless-stopped
+    logging: *bounded_logging
     deploy:
       resources:
         limits:
@@ -593,6 +604,7 @@ services:
   blackbox:
     image: prom/blackbox-exporter:v0.25.0
     restart: unless-stopped
+    logging: *bounded_logging
     deploy:
       resources:
         limits:

@@ -1,0 +1,11 @@
+[Unit]
+Description=Bound unused PIM Docker build cache
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker builder prune --force --keep-storage 2GB --filter until=168h
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=15min

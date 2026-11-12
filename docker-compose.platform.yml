@@ -28,6 +28,11 @@
 
 x-default-restart: &default_restart
   restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
 
 # Limity dobrane pod współdzielenie hosta przez WIELE instancji. Suma na tenanta
 # ≈ 1,9 GB sufitu przy realnym zużyciu ≈ 650 MB – 1,1 GB. Limity są tu twardsze

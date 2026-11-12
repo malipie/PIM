@@ -3,6 +3,41 @@
 # PROD-04 — covers the architectural guard-rails CLAUDE.md §3.10 calls
 # out as MUST-have monitoring before bulk operations ship to prod.
 groups:
+  - name: pim-host-disk
+    rules:
+      - alert: HostDiskSpaceLow
+        expr: node_filesystem_avail_bytes{job="pim-host",mountpoint="/"} / node_filesystem_size_bytes{job="pim-host",mountpoint="/"} < 0.15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Na dysku hosta PIM zostało mniej niż 15% miejsca"
+          description: "Sprawdź retencję MinIO, logi i obrazy Dockera. Nie usuwaj wolumenów baz ani aktualnych kopii."
+      - alert: HostDiskSpaceCritical
+        expr: node_filesystem_avail_bytes{job="pim-host",mountpoint="/"} / node_filesystem_size_bytes{job="pim-host",mountpoint="/"} < 0.08
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Na dysku hosta PIM zostało mniej niż 8% miejsca"
+          description: "Ryzyko zatrzymania Postgresa i wysyłki poczty; pilnie odciąż dysk."
+      - alert: HostDiskInodesLow
+        expr: node_filesystem_files_free{job="pim-host",mountpoint="/"} / node_filesystem_files{job="pim-host",mountpoint="/"} < 0.10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Na dysku hosta PIM zostało mniej niż 10% inode"
+          description: "Sprawdź liczbę małych obiektów i wygasłych wersji w MinIO."
+      - alert: HostDiskProbeDown
+        expr: up{job="pim-host"} == 0 or absent(up{job="pim-host"})
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Brak pomiaru wolnego miejsca na hoście PIM"
+          description: "Sprawdź stack z docker-compose.host-monitoring.yml."
+
   - name: pim-frankenphp-memory
     interval: 30s
     rules:

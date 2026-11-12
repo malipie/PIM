@@ -1,0 +1,11 @@
+{
+  "Rules": [
+    {
+      "ID": "pgbackrest-noncurrent-7d",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "" },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 7 },
+      "Expiration": { "ExpiredObjectDeleteMarker": true }
+    }
+  ]
+}
