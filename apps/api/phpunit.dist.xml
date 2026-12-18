@@ -44,7 +44,10 @@
             <directory>tests/Api/Import</directory>
             <directory>tests/Api/Identity</directory>
         </testsuite>
-        <!-- Everything under tests/Api NOT in api-catalog / api-heavy. Defined
+        <testsuite name="api-export">
+            <directory>tests/Api/Export</directory>
+        </testsuite>
+        <!-- Everything under tests/Api NOT in api-catalog / api-heavy / api-export. Defined
              with <exclude> (a blacklist), NOT a whitelist of dirs: a new
              tests/Api/<NewDir> auto-lands here and stays covered, instead of
              being silently skipped by every shard (AUD-061 lesson). -->
@@ -53,6 +56,7 @@
             <exclude>tests/Api/Catalog</exclude>
             <exclude>tests/Api/Import</exclude>
             <exclude>tests/Api/Identity</exclude>
+            <exclude>tests/Api/Export</exclude>
         </testsuite>
         <!-- Static fitness tests: Deptrac analyse + custom PHPStan rules. -->
         <testsuite name="architecture">
