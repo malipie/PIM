@@ -64,7 +64,7 @@ export default defineConfig({
     strictPort: true,
     hmr: {
       // Caddy terminates TLS; let the browser connect on the public origin.
-      clientPort: 443,
+      clientPort: Number(process.env.VITE_HMR_CLIENT_PORT ?? 443),
       protocol: 'wss',
       host: 'pim.localhost',
     },

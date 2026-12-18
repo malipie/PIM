@@ -38,6 +38,7 @@ export async function loginAsAdmin(
   page: Page,
   email: string = ADMIN_EMAIL,
   password: string = ADMIN_PASSWORD,
+  destination: '/dashboard' | '/first-login-password' = '/dashboard',
 ): Promise<void> {
   await page.goto('/login');
   await page.getByLabel(/e-?mail/i).fill(email);
@@ -55,8 +56,12 @@ export async function loginAsAdmin(
     const status = response.status();
 
     if (status === 200) {
-      await expect(page).toHaveURL(/\/dashboard$/);
-      await expect(page.getByRole('button', { name: /menu użytkownika|user menu/i })).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(`${destination}$`));
+      if (destination === '/dashboard') {
+        await expect(
+          page.getByRole('button', { name: /menu użytkownika|user menu/i }),
+        ).toBeVisible();
+      }
       return;
     }
 

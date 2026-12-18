@@ -41,7 +41,7 @@ test('manual-user-create #867 — full flow + screenshots', async ({ page }) => 
   // without it AuthedRoute can bounce us to /login while identity is
   // still in-flight).
   await page.waitForTimeout(2000);
-  await page.goto('https://pim.localhost/settings/users');
+  await page.goto('/settings/users');
   await page.waitForLoadState('domcontentloaded');
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${SCREENSHOT_DIR}-01-users-list-toolbar.png`, fullPage: false });
@@ -77,8 +77,7 @@ test('manual-user-create #867 — full flow + screenshots', async ({ page }) => 
   });
 
   // ── 5. Log in as the new user → expect /first-login-password ──────
-  await loginAsAdmin(page, adaEmail, initialPassword);
-  await page.waitForURL(/\/first-login-password$/, { timeout: 10_000 });
+  await loginAsAdmin(page, adaEmail, initialPassword, '/first-login-password');
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${SCREENSHOT_DIR}-05-first-login-page.png`, fullPage: false });
 
