@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agent\Infrastructure\Testing;
 
+use App\Agent\Application\Cost\CloudAiFunding;
 use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Llm\AgentLlmResponse;
@@ -22,7 +23,7 @@ use Symfony\Component\Uid\Uuid;
  */
 final readonly class CannedAgentLlmClient implements AgentLlmClientInterface
 {
-    public function __construct(private UsageLedger $ledger)
+    public function __construct(private UsageLedger $ledger, private CloudAiFunding $cloud)
     {
     }
 
@@ -35,7 +36,7 @@ final readonly class CannedAgentLlmClient implements AgentLlmClientInterface
             outputTokens: 8,
             providerMessageId: 'test-'.Uuid::v7()->toRfc4122(),
         );
-        $this->ledger->record($tenant, $model, $response, $attribution);
+        $this->ledger->record($tenant, $model, $response, $attribution, $this->cloud->selected($tenant) ? 'cloud' : 'byok');
 
         return $response;
     }

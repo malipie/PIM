@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agent\Application;
 
+use App\Agent\Application\Cost\CloudAiFunding;
 use App\Agent\Domain\Exception\AgentUnavailableException;
 use App\Identity\Contracts\Byok\ByokKeyResolverInterface;
 use App\Shared\Domain\Tenant;
@@ -26,6 +27,7 @@ final readonly class AgentFeatureGuard
     public function __construct(
         private ByokKeyResolverInterface $keyResolver,
         private bool $agentEnabled,
+        private ?CloudAiFunding $cloud = null,
     ) {
     }
 
@@ -38,6 +40,10 @@ final readonly class AgentFeatureGuard
 
         if ('feature_disabled' === $reason) {
             throw AgentUnavailableException::featureDisabled();
+        }
+
+        if ('cloud_unavailable' === $reason) {
+            throw AgentUnavailableException::cloudUnavailable();
         }
 
         if ('missing_byok_key' === $reason) {
@@ -55,12 +61,16 @@ final readonly class AgentFeatureGuard
      * endpoint, which reports unavailability as data (200 + reason)
      * instead of a 403 problem document.
      *
-     * @return 'feature_disabled'|'missing_byok_key'|null
+     * @return 'feature_disabled'|'missing_byok_key'|'cloud_unavailable'|null
      */
     public function unavailabilityReason(Tenant $tenant): ?string
     {
         if (!$this->agentEnabled) {
             return 'feature_disabled';
+        }
+
+        if (true === $this->cloud?->selected($tenant)) {
+            return $this->cloud->available($tenant) ? null : 'cloud_unavailable';
         }
 
         if (!$this->keyResolver->hasActiveKey($tenant)) {

@@ -29,6 +29,16 @@ final class AgentUnavailableException extends RuntimeException implements HttpEx
         );
     }
 
+    public static function cloudUnavailable(): self
+    {
+        return new self('Harmon Cloud AI is unavailable for this tenant. Contact Harmon to check the AI entitlement.');
+    }
+
+    public static function invalidProviderCredential(): self
+    {
+        return new self('Anthropic rejected the configured AI credential. Contact the account administrator.');
+    }
+
     public static function featureDisabled(): self
     {
         return new self('Agent is disabled: the agent feature flag is off for this deployment.');

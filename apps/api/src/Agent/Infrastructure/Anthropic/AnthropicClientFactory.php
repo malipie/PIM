@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Agent\Infrastructure\Anthropic;
 
 use Anthropic\Client;
+use App\Agent\Application\Cost\CloudAiFunding;
 use App\Agent\Domain\Exception\AgentUnavailableException;
 use App\Identity\Contracts\Byok\ByokKeyResolverInterface;
 use App\Shared\Domain\Tenant;
 
 /**
- * AGENT-P0-06 (#1949) — builds an Anthropic SDK client on the tenant's
- * BYOK key (ADR-0017, ADR-0024 b).
+ * AGENT-P0-06 (#1949) — builds an Anthropic SDK client using the tenant's explicitly
+ * selected funding source (ADR-0017, ADR-0024 b).
  *
  * - No active key -> {@see AgentUnavailableException}; there is NO
  *   fallback to a platform/env key (`agent off per tenant` semantics,
@@ -32,12 +33,20 @@ final readonly class AnthropicClientFactory
         private AnthropicClientBuilderInterface $clientBuilder,
         private int $maxRetries,
         private float $timeoutSeconds,
+        private ?CloudAiFunding $cloud = null,
     ) {
+    }
+
+    public function funding(Tenant $tenant): string
+    {
+        return true === $this->cloud?->selected($tenant) ? 'cloud' : 'byok';
     }
 
     public function forTenant(Tenant $tenant): Client
     {
-        $apiKey = $this->keyResolver->resolveKey($tenant);
+        $apiKey = true === $this->cloud?->selected($tenant)
+            ? $this->cloud->key($tenant)
+            : $this->keyResolver->resolveKey($tenant);
         if (null === $apiKey || '' === $apiKey) {
             throw AgentUnavailableException::missingByokKey();
         }

@@ -25,6 +25,8 @@ parameters:
 
     # AGENT-P0-08 (#1951) — global agent feature flag; per-tenant
     # availability additionally requires an active BYOK key.
+    pim.agent.cloud.enabled: '%env(bool:AGENT_CLOUD_ENABLED)%'
+    pim.agent.cloud.tenant: '%env(AGENT_CLOUD_TENANT_CODE)%'
     pim.agent.enabled: '%env(bool:AGENT_ENABLED)%'
 
     # AGENT-P1-03 (#1955) — in-run hard limits (PRD 10.4 / architecture
@@ -74,9 +76,16 @@ services:
 
     # AGENT-P0-06 (#1949) — Anthropic client on the tenant's BYOK key;
     # scalar knobs are not autowired.
+    App\Agent\Application\Cost\CloudAiFunding:
+        arguments:
+            $tenantCode: '%pim.agent.cloud.tenant%'
+            $enabled: '%pim.agent.cloud.enabled%'
+            $apiKey: '%env(AGENT_CLOUD_API_KEY)%'
+
     App\Agent\Infrastructure\Anthropic\AnthropicClientFactory:
         arguments:
             $maxRetries: '%pim.agent.llm.max_retries%'
+            $cloud: '@App\Agent\Application\Cost\CloudAiFunding'
             $timeoutSeconds: '%pim.agent.llm.timeout_seconds%'
 
     App\Agent\Infrastructure\Anthropic\AnthropicClientBuilderInterface:
@@ -111,6 +120,7 @@ services:
     App\Agent\Application\AgentFeatureGuard:
         arguments:
             $agentEnabled: '%pim.agent.enabled%'
+            $cloud: '@App\Agent\Application\Cost\CloudAiFunding'
 
     # AGENT-P1-05 (#1957) — agent run SSE topics (tenant-scoped, private).
     App\Agent\Application\Run\AgentProgressPublisher:
@@ -176,5 +186,6 @@ when@test:
         App\Agent\Infrastructure\Testing\CannedAgentLlmClient:
             arguments:
                 $ledger: '@App\Agent\Infrastructure\Billing\UsageLedger'
+                $cloud: '@App\Agent\Application\Cost\CloudAiFunding'
         App\Agent\Application\Llm\AgentLlmClientInterface:
             alias: App\Agent\Infrastructure\Testing\CannedAgentLlmClient

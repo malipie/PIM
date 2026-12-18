@@ -40,7 +40,7 @@ final readonly class UsageLedger
               (id, tenant_id, provider_message_id, user_id, run_id, operation, funding, model, tariff_version, rates,
                input_tokens, output_tokens, cache_read_tokens, cache_creation_tokens, billing_microtokens, cost_pico_usd, recorded_at)
             VALUES (:id, :tenant, :provider, :user, :run, :operation, :funding, :model, :tariff, CAST(:rates AS jsonb),
-                    :input, :output, :cache_read, :cache_creation, :billing, :cost, NOW() AT TIME ZONE 'UTC')
+                    :input, :output, :cache_read, :cache_creation, :billing, :cost, date_trunc('second', clock_timestamp() AT TIME ZONE 'UTC'))
             ON CONFLICT (tenant_id, provider_message_id) DO NOTHING
             SQL, [
             'id' => Uuid::v7()->toRfc4122(),
