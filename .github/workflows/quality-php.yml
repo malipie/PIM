@@ -340,6 +340,7 @@ jobs:
           - "integration"
           - "api-catalog"
           - "api-heavy"
+          - "api-identity"
           - "api-export"
           - "api-rest"
     services:

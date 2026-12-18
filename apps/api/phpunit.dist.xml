@@ -34,20 +34,22 @@
         </testsuite>
         <!-- AUD-084 — sub-shards of `api` for the CI matrix. The full `api`
              suite above is the slowest leg (~1412s, ~45% of it is Catalog), so
-             splitting it three ways lets Catalog run in parallel with the rest
+             splitting it into independent suites lets Catalog run in parallel with the rest
              instead of gating the whole shard. `api` stays intact for local
-             single-process runs; CI runs these three legs concurrently. -->
+             single-process runs; CI runs the legs concurrently. -->
         <testsuite name="api-catalog">
             <directory>tests/Api/Catalog</directory>
         </testsuite>
         <testsuite name="api-heavy">
             <directory>tests/Api/Import</directory>
+        </testsuite>
+        <testsuite name="api-identity">
             <directory>tests/Api/Identity</directory>
         </testsuite>
         <testsuite name="api-export">
             <directory>tests/Api/Export</directory>
         </testsuite>
-        <!-- Everything under tests/Api NOT in api-catalog / api-heavy / api-export. Defined
+        <!-- Everything under tests/Api NOT in api-catalog / api-heavy / api-identity / api-export. Defined
              with <exclude> (a blacklist), NOT a whitelist of dirs: a new
              tests/Api/<NewDir> auto-lands here and stays covered, instead of
              being silently skipped by every shard (AUD-061 lesson). -->
