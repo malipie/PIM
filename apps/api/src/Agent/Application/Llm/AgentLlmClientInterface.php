@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agent\Application\Llm;
 
+use App\Agent\Application\Cost\UsageAttribution;
 use App\Shared\Domain\Tenant;
 
 /**
@@ -19,5 +20,5 @@ interface AgentLlmClientInterface
      * @param bool                       $promptCaching when true, mark the stable system+tools prefix
      *                                                  with an ephemeral cache breakpoint
      */
-    public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true): AgentLlmResponse;
+    public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true, ?UsageAttribution $attribution = null): AgentLlmResponse;
 }

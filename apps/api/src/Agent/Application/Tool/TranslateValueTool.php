@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agent\Application\Tool;
 
+use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Run\UsageCostCalculator;
 use App\Agent\Domain\Entity\BrandVoiceProfile;
@@ -145,6 +146,7 @@ final readonly class TranslateValueTool implements AgentToolInterface
             ]],
             tools: [],
             promptCaching: false,
+            attribution: new UsageAttribution($context->userId, ($context->bulk ? 'bulk.' : 'tool.').'translate', $context->runId),
         );
         $usage = [
             'input_tokens' => $response->inputTokens,

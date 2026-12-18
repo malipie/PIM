@@ -82,8 +82,18 @@ services:
     App\Agent\Infrastructure\Anthropic\AnthropicClientBuilderInterface:
         alias: App\Agent\Infrastructure\Anthropic\SdkAnthropicClientBuilder
 
+    pim.agent.ledger_connection:
+        class: Doctrine\DBAL\Connection
+        factory: ['App\Agent\Infrastructure\Billing\UsageLedgerConnectionFactory', 'create']
+        arguments: ['@doctrine.dbal.default_connection']
+
+    App\Agent\Infrastructure\Billing\UsageLedger:
+        arguments:
+            $connection: '@pim.agent.ledger_connection'
+
     App\Agent\Infrastructure\Anthropic\SdkAgentLlmClient:
         arguments:
+            $ledger: '@App\Agent\Infrastructure\Billing\UsageLedger'
             $interactiveMaxTokens: '%pim.agent.llm.interactive_max_tokens%'
             $interactiveMaxRetries: '%pim.agent.llm.interactive_max_retries%'
             $interactiveTimeoutSeconds: '%pim.agent.llm.interactive_timeout_seconds%'
@@ -133,6 +143,14 @@ services:
 
 when@test:
     services:
+        # Test fixtures are wrapped in a rollback transaction. Keep test usage
+        # in that same transaction; production settlement is independent.
+        App\Agent\Infrastructure\Billing\UsageLedger:
+            public: true
+            arguments:
+                $connection: '@doctrine.dbal.default_connection'
+                $costs: '@App\Agent\Application\Run\UsageCostCalculator'
+
         # AGENT-P3-02 (#1962) — approval gate under integration test.
         test.agent.approval:
             alias: App\Agent\Application\Approval\AgentApprovalService
@@ -146,6 +164,8 @@ when@test:
         # AGENT-P4-01 (#1968) — the API suite runs the loop inline
         # (sync transports); a canned LLM keeps it deterministic and
         # offline.
-        App\Agent\Infrastructure\Testing\CannedAgentLlmClient: ~
+        App\Agent\Infrastructure\Testing\CannedAgentLlmClient:
+            arguments:
+                $ledger: '@App\Agent\Infrastructure\Billing\UsageLedger'
         App\Agent\Application\Llm\AgentLlmClientInterface:
             alias: App\Agent\Infrastructure\Testing\CannedAgentLlmClient

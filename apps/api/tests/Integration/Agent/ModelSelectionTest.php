@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Agent;
 
+use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Limits\AgentLimitGuard;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Llm\AgentLlmResponse;
@@ -113,7 +114,7 @@ final class ModelSelectionTest extends KernelTestCase
         $selector = new AgentModelSelector('claude-sonnet-test', 'claude-opus-test');
 
         $llm = new class implements AgentLlmClientInterface {
-            public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true): AgentLlmResponse
+            public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true, ?UsageAttribution $attribution = null): AgentLlmResponse
             {
                 return new AgentLlmResponse('end_turn', [['type' => 'text', 'text' => 'ok']], 10, 5);
             }

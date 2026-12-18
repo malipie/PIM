@@ -8,6 +8,7 @@ use App\Agent\Application\Content\ContentGrounding;
 use App\Agent\Application\Content\ContentGroundingService;
 use App\Agent\Application\Content\GroundingGate;
 use App\Agent\Application\Content\SeoRulesValidator;
+use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Run\UsageCostCalculator;
 use App\Agent\Domain\Entity\BrandVoiceProfile;
@@ -222,6 +223,7 @@ final readonly class GenerateSeoTextTool implements AgentToolInterface
             ]],
             tools: [],
             promptCaching: false,
+            attribution: new UsageAttribution($context->userId, ($context->bulk ? 'bulk.' : 'tool.').'generate_seo', $context->runId),
         );
         $usage['input_tokens'] += $response->inputTokens;
         $usage['output_tokens'] += $response->outputTokens;

@@ -86,7 +86,7 @@ final class BulkGenerateContentHandler extends AbstractBatchHandler
         }
 
         $userId = $run->getUserId();
-        $context = new AgentToolContext($userId, $tenant, $run->getContext());
+        $context = new AgentToolContext($userId, $tenant, $run->getContext(), $run->getId(), bulk: true);
 
         $affected = 0;
         $processed = 0;
@@ -120,7 +120,7 @@ final class BulkGenerateContentHandler extends AbstractBatchHandler
                 if (!$tenant instanceof Tenant) {
                     return;
                 }
-                $context = new AgentToolContext($userId, $tenant, $context->viewContext);
+                $context = new AgentToolContext($userId, $tenant, $context->viewContext, $message->runId, bulk: true);
             }
         }
 

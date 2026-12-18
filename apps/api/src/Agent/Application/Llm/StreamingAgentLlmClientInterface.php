@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agent\Application\Llm;
 
+use App\Agent\Application\Cost\UsageAttribution;
 use App\Shared\Domain\Tenant;
 
 /**
@@ -26,5 +27,6 @@ interface StreamingAgentLlmClientInterface extends AgentLlmClientInterface
         array $tools,
         bool $promptCaching,
         callable $onTextDelta,
+        ?UsageAttribution $attribution = null,
     ): AgentLlmResponse;
 }

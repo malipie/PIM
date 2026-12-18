@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Agent;
 
+use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Limits\AgentLimitGuard;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Llm\AgentLlmResponse;
@@ -172,7 +173,7 @@ final class AgentLoopRunnerTest extends KernelTestCase
         [$run, $tenant, $em] = $this->fixture();
 
         $llm = new class implements AgentLlmClientInterface {
-            public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true): AgentLlmResponse
+            public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true, ?UsageAttribution $attribution = null): AgentLlmResponse
             {
                 throw new RuntimeException('backoff exhausted');
             }
@@ -191,12 +192,12 @@ final class AgentLoopRunnerTest extends KernelTestCase
         $hub = new InMemoryMercureHub();
         $progress = new AgentProgressPublisher($hub, 'https://pim.localhost');
         $llm = new class implements StreamingAgentLlmClientInterface {
-            public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true): AgentLlmResponse
+            public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true, ?UsageAttribution $attribution = null): AgentLlmResponse
             {
                 throw new LogicException('The interactive loop must use streaming.');
             }
 
-            public function createStreaming(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching, callable $onTextDelta): AgentLlmResponse
+            public function createStreaming(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching, callable $onTextDelta, ?UsageAttribution $attribution = null): AgentLlmResponse
             {
                 $onTextDelta('Go');
                 $onTextDelta('towe');
@@ -265,7 +266,7 @@ final class AgentLoopRunnerTest extends KernelTestCase
             {
             }
 
-            public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true): AgentLlmResponse
+            public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true, ?UsageAttribution $attribution = null): AgentLlmResponse
             {
                 $response = $this->script[$this->turn] ?? null;
                 if (null === $response) {

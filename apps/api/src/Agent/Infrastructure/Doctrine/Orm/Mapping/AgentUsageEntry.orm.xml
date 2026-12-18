@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping">
+    <entity name="App\Agent\Domain\Entity\AgentUsageEntry" table="agent_usage_entries">
+        <indexes>
+            <index name="idx_agent_usage_tenant_time" columns="tenant_id,recorded_at"/>
+        </indexes>
+        <unique-constraints>
+            <unique-constraint name="uniq_agent_usage_provider" columns="tenant_id,provider_message_id"/>
+        </unique-constraints>
+        <id name="id" type="uuid" column="id"><generator strategy="NONE"/></id>
+        <many-to-one field="tenant" target-entity="App\Shared\Domain\Tenant">
+            <join-column name="tenant_id" referenced-column-name="id" nullable="false" on-delete="RESTRICT"/>
+        </many-to-one>
+        <field name="providerMessageId" type="string" column="provider_message_id" length="128"/>
+        <field name="userId" type="uuid" column="user_id" nullable="true"/>
+        <field name="runId" type="uuid" column="run_id" nullable="true"/>
+        <field name="operation" type="string" length="64"/>
+        <field name="funding" type="string" length="16"/>
+        <field name="model" type="string" length="128"/>
+        <field name="tariffVersion" type="string" column="tariff_version" length="32"/>
+        <field name="rates" type="json"><options><option name="jsonb">true</option></options></field>
+        <field name="inputTokens" type="integer" column="input_tokens"/>
+        <field name="outputTokens" type="integer" column="output_tokens"/>
+        <field name="cacheReadTokens" type="integer" column="cache_read_tokens"/>
+        <field name="cacheCreationTokens" type="integer" column="cache_creation_tokens"/>
+        <field name="billingMicrotokens" type="bigint" column="billing_microtokens"/>
+        <field name="costPicoUsd" type="bigint" column="cost_pico_usd"/>
+        <field name="recordedAt" type="datetime_immutable" column="recorded_at"/>
+    </entity>
+</doctrine-mapping>
