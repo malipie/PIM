@@ -26,6 +26,11 @@ includes:
 parameters:
     level: max
 
+    # The full project needs more than 512 MiB per worker. Bound parallelism
+    # to keep the 1 GiB worker limit within the runner memory budget.
+    parallel:
+        maximumNumberOfProcesses: 3
+
     paths:
         - bin
         - public

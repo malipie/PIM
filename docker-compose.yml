@@ -493,7 +493,7 @@ services:
     build:
       context: ./docker/minio
       target: server
-    pull_policy: build
+    pull_policy: missing
     <<: [*default_restart, *resource_limits_storage]
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
@@ -556,7 +556,7 @@ services:
     build:
       context: ./docker/minio
       target: client
-    pull_policy: build
+    pull_policy: missing
     depends_on:
       minio:
         condition: service_healthy

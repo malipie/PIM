@@ -408,7 +408,7 @@ services:
     build:
       context: ./docker/minio
       target: client
-    pull_policy: build
+    pull_policy: missing
     profiles: ["dr"]
     restart: unless-stopped
     logging: *bounded_logging

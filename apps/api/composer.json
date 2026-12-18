@@ -75,6 +75,7 @@
                 "audit": "fail",
                 "ignore": {
                     "doctrine/common": {
+                        "constraint": "3.5.0",
                         "on-block": false,
                         "reason": "API Platform 4.3 requires this transitive package; removal with API Platform 5 tracked in #3114. Security advisory checks remain enabled."
                     }
@@ -118,7 +119,7 @@
             "@phpstan",
             "@cs-check"
         ],
-        "phpstan": "phpstan analyse --memory-limit=512M --no-progress",
+        "phpstan": "phpstan analyse --memory-limit=1G --no-progress",
         "deptrac": "deptrac analyse --no-progress --no-cache",
         "cs-check": "php-cs-fixer fix --dry-run --diff --using-cache=no",
         "cs-fix": "php-cs-fixer fix --using-cache=no",

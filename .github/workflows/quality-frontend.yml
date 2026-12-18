@@ -150,6 +150,9 @@ jobs:
           openssl genpkey -algorithm RSA -out apps/api/config/jwt/private.pem -aes256 -pass pass:${{ steps.jwt.outputs.passphrase }} -pkeyopt rsa_keygen_bits:4096
           openssl pkey -in apps/api/config/jwt/private.pem -passin pass:${{ steps.jwt.outputs.passphrase }} -pubout -out apps/api/config/jwt/public.pem
 
+      - name: Build MinIO from checksum-pinned upstream releases
+        run: docker compose build minio minio-init
+
       - name: Start database + redis (healthcheck deps for api)
         run: docker compose up -d --wait database redis
         env:
