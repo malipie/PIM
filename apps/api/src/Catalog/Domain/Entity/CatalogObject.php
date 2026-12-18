@@ -260,6 +260,17 @@ class CatalogObject extends AggregateRoot implements TenantScoped, Blameable, Ed
         return $this->code;
     }
 
+    public function renameAssetCode(string $code): void
+    {
+        if (ObjectKind::Asset !== $this->getKind()) {
+            throw new LogicException('Only a catalog asset may rename its code.');
+        }
+        if ($this->code !== $code) {
+            $this->code = $code;
+            $this->touch();
+        }
+    }
+
     public function getParent(): ?self
     {
         return $this->parent;

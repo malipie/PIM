@@ -22,6 +22,17 @@
 
 Polityka walidacji per feed: **`skip_invalid`** (produkt bez wymaganych pól wypada z pliku, trafia do logu) albo **`include_with_warning`** (wchodzi mimo braków, log ostrzega). Produkty wariantowe wychodzą „płasko": zamiast mastera emitowane są warianty, każdy z `item_group_id` = SKU mastera (wymóg Google/Ceneo).
 
+## Stałe adresy zdjęć i multimediów
+
+W Multimediach każdemu opublikowanemu plikowi odpowiada stały adres publiczny. Zdjęcia są domyślnie dostępne dla posiadacza losowego adresu; inne dozwolone pliki, w tym PDF, można udostępnić ręcznie. W szczegółach lub szufladzie pliku skopiuj **Stały publiczny adres URL**. Adres prowadzi do oryginału, nie wygasa, jest niezależny od nazwy i folderu pliku oraz od rotacji kluczy aplikacji. Każdy posiadacz adresu może pobrać plik bez logowania. Po wyłączeniu publicznego dostępu lub usunięciu pliku serwer zwraca 404. Ponowne udostępnienie tego samego pliku przywraca ten sam adres.
+
+- W feedach XML oraz doraźnym eksporcie XML atrybut typu Asset jest eksportowany jako publiczny URL (wielowartościowa galeria zachowuje kolejność). Pliki z wyłączonym publicznym dostępem są pomijane. Do pola zdjęcia w szablonie mapuj atrybut Asset. W CSV/Excel domyślnie zachowane są identyfikatory plików do reimportu. W kroku wyboru formatu można zaznaczyć eksport publicznych URL.
+- API: `GET /api/assets/{id}/public-url` z uwierzytelnieniem użytkownika zwraca `publicUrl` i `publicEnabled`; oba identyfikatory, storage oraz powiązanego obiektu katalogowego, są obsługiwane. Publiczny URL jest także dostępny w `attributesIndexed.publicUrl` odczytów katalogu multimediów oraz w odpowiedzi uploadu i listy multimediów obiektu. Uprawniony użytkownik może wysłać `PATCH /api/assets/{id}` z `{"publicEnabled": false}` lub `true`.
+- API eksportu: dla CSV/Excel użyj `asset_urls: true` w żądaniu `POST /api/products/export` lub konfiguracji profilu. XML zawsze wykorzystuje publiczne URL.
+- Publiczny endpoint pliku obsługuje GET i HEAD, `ETag`/`If-None-Match` oraz HTTP 429 + `Retry-After` (6000 zapytań na minutę na adres IP). Adresy są generowane na podstawie publicznej domeny instancji, skonfigurowanej w `APP_BASE_URL`.
+
+Po aktualizacji istniejącej instancji ponownie wygeneruj aktywne feedy, aby ich dotychczasowe pliki XML zawierały nowe adresy. Nie trzeba przesyłać zdjęć ponownie. Zmiana domeny instancji wymaga zachowania poprzedniej domeny lub przekierowania, jeśli wcześniej opublikowane adresy mają nadal działać.
+
 ## URL feedu i token
 
 - Publiczny URL: `https://<host>/api/feeds/pull/{tenant}/{token}.xml` — **token jest jedynym kredencjałem** (192-bit, base64url). Pokazywany **tylko raz** przy wygenerowaniu — skopiuj od razu.

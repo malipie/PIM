@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { ADMIN_EMAIL, ADMIN_PASSWORD, apiLogin } from './helpers/auth';
+import { apiSignIn } from './helpers/auth';
 
 /**
  * NUI-06 (#1425) — design-parity guard for the unified product detail
@@ -12,13 +12,7 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD, apiLogin } from './helpers/auth';
  * badges, the locale/channel switcher and the right rail.
  */
 test('NUI-06 — product detail renders the v2 design surface', async ({ page }) => {
-  const loginResponse = await page.request.post('/api/auth/login', {
-    data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
-    headers: { accept: 'application/json' },
-  });
-  expect(loginResponse.status()).toBe(200);
-  const { token } = (await loginResponse.json()) as { token: string };
-  await apiLogin(page);
+  const token = await apiSignIn(page);
 
   const productsResponse = await page.request.get('/api/products?itemsPerPage=1', {
     headers: { authorization: `Bearer ${token}`, accept: 'application/ld+json' },

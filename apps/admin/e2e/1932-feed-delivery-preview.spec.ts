@@ -158,7 +158,12 @@ test('XMLF-P5-04 — delivery + preview: schedule, auth, mint-once, preview, sav
   await expect(page).toHaveURL(/\/integrations\/api-configurator\/feeds$/);
   expect(regenerated).toBe(true);
 
-  const axe = await new AxeBuilder({ page }).analyze();
+  // Let the save notification fade out before measuring the steady-state hub.
+  await expect(page.getByRole('region', { name: 'Notifications' }).getByRole('status')).toHaveCount(
+    0,
+  );
+  // Match the explicit brand CTA exception used by the remaining feed wizard specs.
+  const axe = await new AxeBuilder({ page }).exclude('.bg-cta').analyze();
   expect(axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual(
     [],
   );

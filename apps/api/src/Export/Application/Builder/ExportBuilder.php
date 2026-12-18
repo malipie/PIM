@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Export\Application\Builder;
 
+use App\Asset\Contracts\Service\AssetPublicUrls;
 use App\Catalog\Contracts\AttributeType;
 use App\Catalog\Domain\Entity\Attribute;
 use App\Catalog\Domain\Entity\CatalogObject;
@@ -43,9 +44,8 @@ use Traversable;
  *     row reflects flat layout (decyzja Fali 5 α, PRD §8.3).
  *   - Filter resolution. Selection / filter snapshot / all targets are
  *     resolved by the caller against the catalog list service.
- *   - Asset URL minting. {@see ValueSerializer} emits `asset_id` for the
- *     MVP; IMP-18 (#604) closes the round-trip once the CDN base URL
- *     lands. Bumping that to a real URL is a single-call swap here.
+ *   - Public asset URLs are resolved once per page; ID-based exports and
+ *     the internal PDF catalog preserve the existing round-trip contract.
  */
 final class ExportBuilder
 {
@@ -58,6 +58,7 @@ final class ExportBuilder
         private readonly ObjectRelationRepositoryInterface $relations,
         private readonly AttributeRepositoryInterface $attributes,
         private readonly AttributePermissionReader $attributePermissions,
+        private readonly AssetPublicUrls $publicUrls,
     ) {
     }
 
@@ -66,7 +67,7 @@ final class ExportBuilder
      *
      * @return Generator<int, array<string, string>>
      */
-    public function build(iterable $objects, ExportSession $session): Generator
+    public function build(iterable $objects, ExportSession $session, ?bool $publicAssetUrls = null): Generator
     {
         $tenant = $session->getTenant();
         if (null === $tenant) {
@@ -115,6 +116,8 @@ final class ExportBuilder
         $valuesByObjectId = $this->values->findByObjectIds(
             array_map(static fn (CatalogObject $o): Uuid => $o->getId(), $page),
         );
+        $publicAssetUrls ??= $session->usesAssetUrls();
+        $assetUrls = $publicAssetUrls ? $this->prefetchPublicAssetUrls($valuesByObjectId, $tenant) : null;
         $relationCodesByColumn = $this->prefetchRelationCodes($pageIds, $attributeMap);
         // #2796 — resolve every column's view permission once per page.
         // `cell()` asks per column PER ROW, so on the interactive path (where
@@ -159,8 +162,34 @@ final class ExportBuilder
                 $valuesByObjectId[$objectId] ?? [],
                 $relationCodesByColumn,
                 $categories,
+                $assetUrls,
             );
         }
+    }
+
+    /**
+     * @param array<string, list<ObjectValue>> $valuesByObjectId
+     *
+     * @return array<string, string>
+     */
+    private function prefetchPublicAssetUrls(array $valuesByObjectId, Tenant $tenant): array
+    {
+        $ids = [];
+        foreach ($valuesByObjectId as $values) {
+            foreach ($values as $value) {
+                if (AttributeType::Asset !== $value->getAttribute()->getType()) {
+                    continue;
+                }
+                $references = $value->getValue()['asset_id'] ?? [];
+                foreach (\is_array($references) ? $references : [$references] as $id) {
+                    if (\is_string($id)) {
+                        $ids[] = $id;
+                    }
+                }
+            }
+        }
+
+        return $this->publicUrls->resolve($ids, $tenant);
     }
 
     /**
@@ -307,6 +336,7 @@ final class ExportBuilder
      * @param list<ObjectValue>                             $objectValues          this object's prefetched values (#1632)
      * @param array<string, array<string, list<string>>>    $relationCodesByColumn attributeCode => [sourceId => target codes] (#1632)
      * @param array{codes: list<string>, ids: list<string>} $categories            this object's prefetched categories (#1632, XMLF-P3-03)
+     * @param array<string, string>|null                    $assetUrls
      *
      * @return array<string, string>
      */
@@ -319,12 +349,13 @@ final class ExportBuilder
         array $objectValues,
         array $relationCodesByColumn,
         array $categories,
+        ?array $assetUrls,
     ): array {
         $valueIndex = $this->indexValuesByObject($objectValues);
         $row = [];
 
         foreach ($columns as $column) {
-            $row[$column->key] = $this->cellFor($object, $column, $valueIndex, $channelIdByCode, $primaryLocale, $attributeMap, $relationCodesByColumn, $categories);
+            $row[$column->key] = $this->cellFor($object, $column, $valueIndex, $channelIdByCode, $primaryLocale, $attributeMap, $relationCodesByColumn, $categories, $assetUrls);
         }
 
         return $row;
@@ -361,6 +392,7 @@ final class ExportBuilder
      * @param array<string, Attribute>                      $attributeMap          attribute column code => Attribute (#1471)
      * @param array<string, array<string, list<string>>>    $relationCodesByColumn attributeCode => [sourceId => target codes] (#1632)
      * @param array{codes: list<string>, ids: list<string>} $categories            this object's prefetched categories (#1632, XMLF-P3-03)
+     * @param array<string, string>|null                    $assetUrls
      */
     private function cellFor(
         CatalogObject $object,
@@ -371,6 +403,7 @@ final class ExportBuilder
         array $attributeMap,
         array $relationCodesByColumn,
         array $categories,
+        ?array $assetUrls,
     ): string {
         if ($column->isBuiltIn()) {
             return $this->builtIn($object, $column->code, $categories);
@@ -433,7 +466,7 @@ final class ExportBuilder
             return '';
         }
 
-        return $this->serializer->serialize($value);
+        return $this->serializer->serialize($value, $assetUrls);
     }
 
     /**

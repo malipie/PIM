@@ -89,7 +89,7 @@ final class ExportBuilderCatalogValues implements CatalogProductValues
 
         foreach (array_chunk($emitIds, self::CLEAR_INTERVAL) as $page) {
             $this->reattachTenant($session, $tenantId);
-            foreach ($this->builder->build($this->hydrateInOrder($page), $session) as $row) {
+            foreach ($this->builder->build($this->hydrateInOrder($page), $session, publicAssetUrls: false) as $row) {
                 yield $this->toAttributeMap($row, $scope);
             }
             $this->em->clear();

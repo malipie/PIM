@@ -41,6 +41,30 @@ class DoctrineAssetRepository extends ServiceEntityRepository implements AssetRe
         return parent::find($id->toRfc4122());
     }
 
+    public function findPublishedByToken(string $token, Tenant $tenant): ?Asset
+    {
+        return $this->findOneBy(['publicToken' => $token, 'publicEnabled' => true, 'tenant' => $tenant]);
+    }
+
+    public function findPublishedByIds(array $ids, Tenant $tenant): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        /** @var list<Asset> $assets */
+        $assets = $this->createQueryBuilder('a')
+            ->where('a.tenant = :tenant')
+            ->andWhere('a.publicEnabled = true')
+            ->andWhere('(a.id IN (:ids) OR a.objectId IN (:ids))')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->getResult();
+
+        return $assets;
+    }
+
     public function existingIds(array $rfc4122Ids, Tenant $tenant): array
     {
         if ([] === $rfc4122Ids) {

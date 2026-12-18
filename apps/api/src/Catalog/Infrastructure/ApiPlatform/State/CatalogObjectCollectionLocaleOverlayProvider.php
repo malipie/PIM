@@ -117,10 +117,7 @@ final readonly class CatalogObjectCollectionLocaleOverlayProvider implements Pro
         // batch so the tenant attribute catalogue + per-attribute view
         // decisions are resolved once for the page, not per item.
         $overlaid = $this->restrictionOverlay->applyBatch(
-            array_map(
-                fn (CatalogObject $o): CatalogObject => $this->previewUrlOverlay->apply($this->systemOverlay->apply($o)),
-                $overlaid,
-            ),
+            $this->previewUrlOverlay->applyBatch(array_map($this->systemOverlay->apply(...), $overlaid)),
         );
 
         return $this->rebuildResult($result, $overlaid);

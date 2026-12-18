@@ -38,6 +38,7 @@ export async function loginAsAdmin(
   page: Page,
   email: string = ADMIN_EMAIL,
   password: string = ADMIN_PASSWORD,
+  destination: '/dashboard' | '/first-login-password' = '/dashboard',
 ): Promise<void> {
   await page.goto('/login');
   await page.getByLabel(/e-?mail/i).fill(email);
@@ -55,7 +56,12 @@ export async function loginAsAdmin(
     const status = response.status();
 
     if (status === 200) {
-      await expect(page).toHaveURL(/\/dashboard$/);
+      await expect(page).toHaveURL(new RegExp(`${destination}$`));
+      if (destination === '/dashboard') {
+        await expect(
+          page.getByRole('button', { name: /menu użytkownika|user menu/i }),
+        ).toBeVisible();
+      }
       return;
     }
 
@@ -98,20 +104,31 @@ export async function apiLogin(
   email: string = ADMIN_EMAIL,
   password: string = ADMIN_PASSWORD,
 ): Promise<void> {
+  await apiSignIn(page, email, password);
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL(/\/dashboard$/);
+  // Wait for the authenticated shell: navigation before the refresh request
+  // finishes can consume the cookie and leave the next page without a session.
+  await expect(page.getByRole('button', { name: /menu użytkownika|user menu/i })).toBeVisible();
+}
+
+/** Mint a token and a browser refresh cookie once for API setup and direct navigation. */
+export async function apiSignIn(
+  page: Page,
+  email: string = ADMIN_EMAIL,
+  password: string = ADMIN_PASSWORD,
+): Promise<string> {
   for (let attempt = 0; attempt < MAX_LOGIN_ATTEMPTS; attempt += 1) {
     const response = await page.request.post('/api/auth/login', {
       data: { email, password },
       headers: { accept: 'application/json' },
+      maxRetries: 2,
     });
     const status = response.status();
 
     if (status === 200) {
-      // Cookie is now in the browser context. Land on /dashboard so
-      // AuthedRoute runs check() → refresh() → JWT installs in
-      // module-scope memory, identical to the real user flow.
-      await page.goto('/dashboard');
-      await expect(page).toHaveURL(/\/dashboard$/);
-      return;
+      const { token } = (await response.json()) as { token: string };
+      return token;
     }
 
     if (status === 429) {
@@ -120,10 +137,10 @@ export async function apiLogin(
       continue;
     }
 
-    throw new Error(`apiLogin failed with HTTP ${status} (attempt ${attempt + 1}).`);
+    throw new Error(`apiSignIn failed with HTTP ${status} (attempt ${attempt + 1}).`);
   }
 
-  throw new Error(`apiLogin still rate-limited after ${MAX_LOGIN_ATTEMPTS} attempts.`);
+  throw new Error(`apiSignIn still rate-limited after ${MAX_LOGIN_ATTEMPTS} attempts.`);
 }
 
 /**

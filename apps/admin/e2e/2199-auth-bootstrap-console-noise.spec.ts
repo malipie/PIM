@@ -18,7 +18,7 @@ test('settings/users load emits no 401s after login (auth bootstrap race)', asyn
     if (r.status() === 401) unauthorized.push(`${r.request().method()} ${r.url()}`);
   });
 
-  await page.goto('https://pim.localhost/settings/users');
+  await page.goto('/settings/users');
   await expect(page.getByRole('heading').first()).toBeVisible();
   // Hard reload = fresh document with an empty in-memory token — the exact
   // shape that used to race the refresh.

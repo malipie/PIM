@@ -13,7 +13,7 @@ test.describe('RBAC UI re-align #865 — smoke + screenshots', () => {
     await page.screenshot({ path: `${SCREENSHOT_DIR}-01-dashboard.png`, fullPage: true });
 
     // Users list — direct navigation works after dashboard warm-up.
-    await page.goto('https://pim.localhost/settings/users');
+    await page.goto('/settings/users');
     await page.waitForLoadState('domcontentloaded');
     await page.waitForTimeout(3000);
     await page.screenshot({ path: `${SCREENSHOT_DIR}-02-users-list.png`, fullPage: true });
@@ -36,7 +36,7 @@ test.describe('RBAC UI re-align #865 — smoke + screenshots', () => {
     }
 
     // Roles list — back to listing then forward to roles.
-    await page.goto('https://pim.localhost/settings/roles');
+    await page.goto('/settings/roles');
     await page.waitForLoadState('domcontentloaded');
     await page.waitForTimeout(3000);
     await page.screenshot({ path: `${SCREENSHOT_DIR}-04-roles-list.png`, fullPage: true });

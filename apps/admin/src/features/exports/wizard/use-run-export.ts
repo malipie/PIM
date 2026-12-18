@@ -53,6 +53,7 @@ export function buildExportPayload(state: WizardState): Record<string, unknown> 
   const payload: Record<string, unknown> = {
     entity_type: state.entityType,
     format: state.format,
+    asset_urls: state.assetUrls,
     ...buildExportScopePayload(state),
     selected_columns: state.columns,
     source: state.source,
@@ -160,6 +161,7 @@ export async function updateProfile(state: WizardState, name: string, id: string
         locales: state.locales,
         channels: state.channels,
         include_variants: state.includeVariants,
+        asset_urls: state.assetUrls,
         default_target_scope: state.targetScope,
         filter: state.filterDsl,
       },
@@ -178,6 +180,7 @@ export async function saveProfile(state: WizardState, name: string): Promise<voi
       locales: state.locales,
       channels: state.channels,
       include_variants: state.includeVariants,
+      asset_urls: state.assetUrls,
       default_target_scope: state.targetScope,
       filter: state.filterDsl,
     },

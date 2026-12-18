@@ -30,6 +30,7 @@ export interface WizardState {
   objectTypeId: string | null;
   profileId: string | null;
   format: ExportFormat;
+  assetUrls: boolean;
   filterDsl: FilterDsl | null;
   selectedIds: string[] | null;
   targetScope: ExportTargetScope;
@@ -54,6 +55,7 @@ export type WizardAction =
   | { type: 'SET_OBJECT_TYPE_ID'; objectTypeId: string | null }
   | { type: 'GO_TO_STEP'; step: number }
   | { type: 'SET_FORMAT'; format: ExportFormat }
+  | { type: 'SET_ASSET_URLS'; assetUrls: boolean }
   | { type: 'SET_PROFILE'; profileId: string | null }
   | { type: 'SET_FILTER'; filterDsl: FilterDsl | null; targetScope: ExportTargetScope }
   | { type: 'SET_SELECTED_IDS'; selectedIds: string[] | null }
@@ -79,6 +81,7 @@ export type WizardAction =
       entityType: ExportEntityType;
       objectTypeId: string | null;
       format: ExportFormat;
+      assetUrls?: boolean;
       columns: string[];
       locales: string[] | null;
       channels: string[] | null;
@@ -91,6 +94,7 @@ export type WizardAction =
       profileId: string;
       profileName: string;
       format: ExportFormat;
+      assetUrls?: boolean;
       columns: string[];
       locales: string[] | null;
       channels: string[] | null;
@@ -107,6 +111,7 @@ export const INITIAL_WIZARD_STATE: WizardState = {
   objectTypeId: null,
   profileId: null,
   format: 'xlsx',
+  assetUrls: false,
   filterDsl: null,
   selectedIds: null,
   targetScope: 'all',

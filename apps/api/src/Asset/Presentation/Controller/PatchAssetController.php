@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Asset\Presentation\Controller;
 
 use App\Asset\Application\AssetMetadataUpdater;
+use App\Asset\Application\AssetPublicUrlResolver;
 use App\Asset\Domain\Entity\Asset;
 use App\Asset\Domain\Repository\AssetRepositoryInterface;
 use App\Catalog\Contracts\Service\CatalogAssetSync;
@@ -38,6 +39,7 @@ final readonly class PatchAssetController
         private AssetMetadataUpdater $metadataUpdater,
         private AuthorizationCheckerInterface $authorisation,
         private CatalogAssetSync $catalogAssetSync,
+        private AssetPublicUrlResolver $publicUrls,
     ) {
     }
 
@@ -79,7 +81,14 @@ final readonly class PatchAssetController
         $code = \array_key_exists('code', $payload) ? $this->stringField($payload['code'], 'code') : null;
         $tags = \array_key_exists('tags', $payload) ? $this->tagsField($payload['tags']) : null;
 
-        $this->metadataUpdater->update($asset, code: $code, tags: $tags);
+        $publicEnabled = null;
+        if (\array_key_exists('publicEnabled', $payload)) {
+            if (!\is_bool($payload['publicEnabled'])) {
+                throw new BadRequestHttpException('Field "publicEnabled" must be a boolean.');
+            }
+            $publicEnabled = $payload['publicEnabled'];
+        }
+        $this->metadataUpdater->update($asset, code: $code, tags: $tags, publicEnabled: $publicEnabled);
 
         $refreshed = $this->assets->findById($asset->getId());
         \assert($refreshed instanceof Asset);
@@ -90,6 +99,7 @@ final readonly class PatchAssetController
         $this->catalogAssetSync->syncFromUploadedAsset(
             assetId: $refreshed->getId(),
             code: $refreshed->getCode(),
+            linkedObjectId: $refreshed->getObjectId(),
             indexedAttributes: [
                 'mime' => $refreshed->getMimeType(),
                 'filename' => $refreshed->getOriginalFilename(),
@@ -142,6 +152,8 @@ final readonly class PatchAssetController
             'id' => $asset->getId()->toRfc4122(),
             'code' => $asset->getCode(),
             'originalFilename' => $asset->getOriginalFilename(),
+            'publicUrl' => $this->publicUrls->forAsset($asset),
+            'publicEnabled' => $asset->isPublicEnabled(),
             'mimeType' => $asset->getMimeType(),
             'size' => $asset->getSize(),
             'width' => $asset->getWidth(),

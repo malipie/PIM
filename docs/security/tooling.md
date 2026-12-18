@@ -37,6 +37,16 @@ Podatność trzeba usunąć przez bezpieczny upgrade lub zawężony override zal
 jeżeli nie ma takiej ścieżki, wymaga to osobnego ticketu bezpieczeństwa i jawnej
 zmiany polityki w CI.
 
+### Status utrzymania pakietów PHP
+
+`composer audit --no-dev --abandoned=fail --locked` blokuje porzucone pakiety
+oraz aktualne podatności. Jedyny jawny wyjątek dotyczący porzucenia dotyczy
+`doctrine/common` w zablokowanej wersji 3.5.0, zależności wymaganej przez API Platform 4.3 (również 4.4).
+Wersja API Platform 5.0.7 usuwa tę zależność, ale migracja wymaga weryfikacji
+kontraktu OpenAPI i kompatybilności API. Prace są śledzone w #3114. Wyjątek
+`config.policy.abandoned.ignore` obejmuje tylko status utrzymania pakietu;
+kontrole advisory i malware pozostają włączone.
+
 ### Deferred (with explicit follow-up tickets)
 
 | Tool | Reason for deferral | Where it lands |

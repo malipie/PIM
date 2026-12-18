@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const ciMode = !!process.env.CI;
+const baseURL = process.env.E2E_BASE_URL ?? 'https://pim.localhost';
 
 /**
  * Playwright config for the admin E2E suite.
@@ -40,7 +41,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
 
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? 'https://pim.localhost',
+    baseURL,
     ignoreHTTPSErrors: true,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
@@ -63,7 +64,7 @@ export default defineConfig({
       cookies: [],
       origins: [
         {
-          origin: 'https://pim.localhost',
+          origin: new URL(baseURL).origin,
           localStorage: [{ name: 'i18nextLng', value: 'pl' }],
         },
       ],

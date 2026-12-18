@@ -29,8 +29,8 @@ test.describe('NUI-01 — settings subtree in main sidebar', () => {
     // Active item highlighted (aria-current from NavLink).
     const usersLink = subtree.getByRole('link', { name: /użytkownicy|users/i });
     await expect(usersLink).toHaveAttribute('aria-current', 'page');
-    // Audit card sits at the bottom of the subtree.
-    await expect(subtree).toContainText(/audyt zmian|audit log/i);
+    // The disabled audit mock was removed from the sidebar in 8ed70525.
+    await expect(subtree.getByText(/audyt zmian|audit log/i)).toHaveCount(0);
 
     // Navigating to another settings page keeps the subtree. DP-03 (#2033)
     // moved Channels/Locales to /modeling, so hop to Roles instead.

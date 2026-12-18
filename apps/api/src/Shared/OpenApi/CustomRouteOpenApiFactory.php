@@ -227,15 +227,24 @@ final readonly class CustomRouteOpenApiFactory implements OpenApiFactoryInterfac
         $routeName = $this->routeName($route);
         $unrestricted = [] === $route->getMethods();
 
+        $publicAsset = true === $route->getDefault('_pim_openapi_public_asset');
         $summary = $this->humanize($routeName);
         $description = $unrestricted
             ? 'Custom controller route (no HTTP method restriction declared).'
             : 'Custom controller route.';
+        if ($publicAsset) {
+            $description = 'Public original file. The opaque path token is a permanent capability; no Authorization header is required. Disabled or deleted assets return 404.';
+        }
 
         return new Operation(
             operationId: $this->operationId($routeName, $method),
             tags: [$tag],
-            responses: [
+            responses: $publicAsset ? [
+                '200' => new Response(description: 'Original file or HEAD metadata'),
+                '304' => new Response(description: 'Not modified'),
+                '404' => new Response(description: 'File unavailable'),
+                '429' => new Response(description: 'Rate limit exceeded'),
+            ] : [
                 '200' => new Response(description: 'Success'),
                 '401' => new Response(description: 'Unauthorized'),
             ],
@@ -246,7 +255,7 @@ final readonly class CustomRouteOpenApiFactory implements OpenApiFactoryInterfac
             // components.securitySchemes (JWT bearer); referencing an undefined
             // scheme would dangle. The ApiKey alternative is covered by the
             // document-level `security` requirement.
-            security: [['JWT' => []]],
+            security: $publicAsset ? [] : [['JWT' => []]],
             extensionProperties: ['x-pim-source' => 'custom-route'],
         );
     }

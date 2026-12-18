@@ -71,5 +71,5 @@ Kluczowe decyzje (każda odkryta boleśnie):
 ```bash
 docker run --rm --entrypoint sh -v "$TREE":/app -v pim_api_vendor:/app/vendor \
   --network pim_default -e APP_ENV=dev pim-api \
-  -c "php bin/console cache:warmup --env=dev -q && php vendor/bin/phpstan analyse --memory-limit=512M --no-progress"
+  -c "php bin/console cache:warmup --env=dev -q && composer phpstan"
 ```

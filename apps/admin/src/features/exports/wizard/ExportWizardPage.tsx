@@ -44,6 +44,7 @@ interface ProfilePayload {
     filter?: FilterDsl | null;
     default_target_scope?: string;
     include_variants?: boolean;
+    asset_urls?: boolean;
   };
 }
 
@@ -114,6 +115,7 @@ function WizardContent() {
           filterDsl,
           targetScope: filterDsl === null ? 'all' : 'filter',
           includeVariants: profile.config.include_variants ?? true,
+          assetUrls: profile.config.asset_urls ?? false,
         });
       })
       .catch(() => {

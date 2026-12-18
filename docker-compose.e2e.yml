@@ -1,0 +1,23 @@
+# CI-only override: avoid privileged host ports and keep each shard on its
+# own advertised origin. No changes to the development or production ports.
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:${E2E_HTTPS_PORT:?E2E_HTTPS_PORT is required}:443"
+  api:
+    environment:
+      APP_BASE_URL: ${E2E_BASE_URL:?E2E_BASE_URL is required}
+      MERCURE_PUBLIC_URL: ${E2E_BASE_URL:?E2E_BASE_URL is required}/.well-known/mercure
+      MERCURE_TOPIC_BASE: ${E2E_BASE_URL:?E2E_BASE_URL is required}
+  worker:
+    environment:
+      APP_BASE_URL: ${E2E_BASE_URL:?E2E_BASE_URL is required}
+      MERCURE_PUBLIC_URL: ${E2E_BASE_URL:?E2E_BASE_URL is required}/.well-known/mercure
+      MERCURE_TOPIC_BASE: ${E2E_BASE_URL:?E2E_BASE_URL is required}
+  admin:
+    environment:
+      VITE_HMR_CLIENT_PORT: ${E2E_HTTPS_PORT:?E2E_HTTPS_PORT is required}
+  mercure:
+    environment:
+      MERCURE_EXTRA_DIRECTIVES: |
+        cors_origins ${E2E_BASE_URL:?E2E_BASE_URL is required}

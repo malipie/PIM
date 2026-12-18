@@ -14,6 +14,15 @@ interface AssetRepositoryInterface
 
     public function findByObjectId(\Symfony\Component\Uid\Uuid $objectId): ?\App\Asset\Domain\Entity\Asset;
 
+    public function findPublishedByToken(string $token, \App\Shared\Domain\Tenant $tenant): ?\App\Asset\Domain\Entity\Asset;
+
+    /**
+     * @param list<string> $ids asset ids or linked catalog object ids
+     *
+     * @return list<\App\Asset\Domain\Entity\Asset>
+     */
+    public function findPublishedByIds(array $ids, \App\Shared\Domain\Tenant $tenant): array;
+
     /**
      * Per-chunk existence prefetch for the importer (IMP2-1.8 galleries):
      * returns the subset of the given RFC 4122 ids that exist for the tenant.

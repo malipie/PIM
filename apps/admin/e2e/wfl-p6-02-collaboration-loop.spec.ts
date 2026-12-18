@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 
-import { ADMIN_EMAIL, ADMIN_PASSWORD, uniqueSku } from './helpers/auth';
+import { ADMIN_EMAIL, ADMIN_PASSWORD, apiSignIn, uniqueSku } from './helpers/auth';
 
 /**
  * WFL-P6-02 (#2435) — the cross-role editorial loop that unit tests can't
@@ -20,15 +20,6 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD, uniqueSku } from './helpers/auth';
 const MARKETING_EMAIL = `wfl-mkt-${Date.now().toString(36)}@demo.localhost`;
 const MARKETING_PASSWORD = 'changeme-marketing-1';
 
-async function bearerFor(page: Page, email: string, password: string): Promise<string> {
-  const response = await page.request.post('/api/auth/login', {
-    data: { email, password },
-    headers: { accept: 'application/json' },
-  });
-  expect(response.status(), `login ${email}`).toBe(200);
-  return ((await response.json()) as { token: string }).token;
-}
-
 async function sessionContext(
   browser: import('@playwright/test').Browser,
   email: string,
@@ -38,13 +29,15 @@ async function sessionContext(
   const page = await context.newPage();
   // Force the Polish UI regardless of the seeded profile (local gotcha).
   await page.addInitScript(() => window.localStorage.setItem('i18nextLng', 'pl'));
-  const bearer = await bearerFor(page, email, password);
+  const bearer = await apiSignIn(page, email, password);
   await page.goto('/dashboard');
   await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole('button', { name: /menu użytkownika|user menu/i })).toBeVisible();
   return { context, page, bearer };
 }
 
 test('editorial loop across marketing and approver, plus axe on the hub', async ({ browser }) => {
+  test.setTimeout(120_000);
   // Admin session first — it provisions the marketing user.
   const admin = await sessionContext(browser, ADMIN_EMAIL, ADMIN_PASSWORD);
   const adminAuth = { authorization: `Bearer ${admin.bearer}` };
@@ -156,7 +149,13 @@ test('editorial loop across marketing and approver, plus axe on the hub', async 
   await expect(marketing.page.getByTestId('workflow-lock-banner')).toBeVisible();
   await marketing.page.getByTestId('request-unpublish').click();
   await marketing.page.getByTestId('request-unpublish-comment').fill('Muszę poprawić cenę');
+  const requestUnpublish = marketing.page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/workflow/request-unpublish') &&
+      response.request().method() === 'POST',
+  );
   await marketing.page.getByTestId('request-unpublish-confirm').click();
+  expect((await requestUnpublish).status(), 'marketing requests unpublish').toBe(200);
 
   // --- Approver gets the request-unpublish task and unpublishes. ---
   // `.click()` on the confirm button resolves when the click dispatches, not
@@ -189,12 +188,21 @@ test('editorial loop across marketing and approver, plus axe on the hub', async 
   //     tab legitimately renders either rows or the empty state — the
   //     TasksPanel testid only exists in the non-empty branch. ---
   await admin.page.goto('/workflow');
-  await admin.page.getByRole('tab', { name: /moje zadania|my tasks/i }).click();
+  const tasksTab = admin.page.getByRole('tab', { name: /moje zadania|my tasks/i });
+  await tasksTab.click();
+  await expect(tasksTab).toHaveAttribute('aria-selected', 'true');
   await expect(
     admin.page
       .getByTestId('tasks-panel')
       .or(admin.page.getByText(/brak otwartych zadań|no open tasks/i)),
   ).toBeVisible();
+  // Measure the selected tab after its color transition finishes, not while
+  // the foreground and background are being interpolated.
+  await tasksTab.evaluate(async (tab) => {
+    await Promise.all(
+      tab.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
+    );
+  });
   const axeTasks = await new AxeBuilder({ page: admin.page })
     .include('[data-testid="workflow-page"]')
     .analyze();

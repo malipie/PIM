@@ -38,6 +38,22 @@
         # the local CA so the header lands in dev too (browsers ignore
         # HSTS on `localhost` per RFC 6797 §11).
         Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+        # Cross-origin isolation hardening — partner integrations don't
+        # need cross-origin window handles.
+        Cross-Origin-Opener-Policy "same-origin"
+        # Remove fingerprinting hints. -Server drops Caddy's banner;
+        # -X-Powered-By strips the `PHP/8.4.x` version leak FrankenPHP adds
+        # to every /api response (AUD-067). This global header block is
+        # imported into both site blocks, so it applies to the reverse-proxied
+        # /api responses too — defence-in-depth alongside `expose_php = Off`
+        # in frankenphp/php.ini (the edge strip is the primary control because
+        # php.ini is not always re-read by a running worker).
+        -Server
+        -X-Powered-By
+    }
+    # Partner media has its own sandbox and cross-origin embedding policy.
+    @private_asset_routes not path /api/assets/public/*
+    header @private_asset_routes {
         # Conservative CSP — single-origin admin runs from `'self'`,
         # everything cross-origin is denied. `'unsafe-inline'` +
         # `'unsafe-eval'` on script-src covers Vite's HMR runtime in dev
@@ -52,20 +68,8 @@
         # `connect-src ws:/wss:` covers Mercure SSE on the same host.
         # The prod Caddyfile is a separate deploy ticket (admin note in
         # docker-compose.prod.yml); nonce hashing is a later follow-up.
-        Content-Security-Policy "default-src 'self'; {$CSP_SCRIPT_SRC:script-src 'self' 'unsafe-inline' 'unsafe-eval'}; {$CSP_STYLE_SRC:style-src 'self' 'unsafe-inline'}; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
-        # Cross-origin isolation hardening — partner integrations don't
-        # need cross-origin window handles.
-        Cross-Origin-Opener-Policy "same-origin"
-        Cross-Origin-Resource-Policy "same-origin"
-        # Remove fingerprinting hints. -Server drops Caddy's banner;
-        # -X-Powered-By strips the `PHP/8.4.x` version leak FrankenPHP adds
-        # to every /api response (AUD-067). This global header block is
-        # imported into both site blocks, so it applies to the reverse-proxied
-        # /api responses too — defence-in-depth alongside `expose_php = Off`
-        # in frankenphp/php.ini (the edge strip is the primary control because
-        # php.ini is not always re-read by a running worker).
-        -Server
-        -X-Powered-By
+        >Content-Security-Policy "default-src 'self'; {$CSP_SCRIPT_SRC:script-src 'self' 'unsafe-inline' 'unsafe-eval'}; {$CSP_STYLE_SRC:style-src 'self' 'unsafe-inline'}; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+        >Cross-Origin-Resource-Policy "same-origin"
     }
 }
 
@@ -89,6 +93,18 @@ pim.localhost, localhost {
     }
 
     # API — Symfony / API Platform under FrankenPHP worker mode.
+    # Public original media is intentionally embeddable on partner sites.
+    handle /api/assets/public/* {
+        header {
+            >Cross-Origin-Resource-Policy "cross-origin"
+            >Content-Security-Policy "sandbox; default-src 'none'; img-src data:"
+        }
+        request_body {
+            max_size 150MB
+        }
+        reverse_proxy api:80
+    }
+
     handle /api* {
         # IMP2-2.8 (#1484) — edge backstop on request body size. The limit chain is
         # deliberate: Caddy 150 MB > php.ini post_max_size 110 MB > application D10

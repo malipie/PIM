@@ -328,6 +328,10 @@ final class ExportProfileController
             }
             $config[$k] = $v;
         }
+        if (\array_key_exists('asset_urls', $config) && !\is_bool($config['asset_urls'])) {
+            throw new BadRequestHttpException('config.asset_urls must be boolean.');
+        }
+
         // Minimal shape check — selected_columns is mandatory per PRD §5.3.
         $cols = $config['selected_columns'] ?? null;
         if (!\is_array($cols) || [] === $cols) {

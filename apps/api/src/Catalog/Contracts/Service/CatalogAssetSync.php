@@ -45,6 +45,7 @@ interface CatalogAssetSync
         Uuid $assetId,
         string $code,
         array $indexedAttributes,
+        ?Uuid $linkedObjectId = null,
     ): Uuid;
 
     /**

@@ -153,6 +153,12 @@ framework:
             limit: 10
             interval: '15 minutes'
 
+        # Public media delivery: protect both failed token probes and storage traffic.
+        public_asset:
+            policy: 'sliding_window'
+            limit: 6000
+            interval: '1 minute'
+
         # XMLF-P3-06 [SEC] — public feed URL pulls, keyed per feed (one active
         # token per feed, so per-feed == per-token). The endpoint only ever
         # streams the cached artifact (the real anti-DoS), so this limiter
