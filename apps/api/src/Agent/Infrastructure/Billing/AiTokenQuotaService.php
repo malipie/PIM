@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Agent\Infrastructure\Billing;
+
+use App\Agent\Application\Limits\AiTokenBudget;
+use App\Agent\Application\Limits\AiTokenLimits;
+use App\Agent\Application\Limits\AiTokenWindow;
+use App\Shared\Domain\Tenant;
+use App\Shared\Infrastructure\Doctrine\RlsTenantGuard;
+use DateTimeImmutable;
+use DateTimeZone;
+use Doctrine\DBAL\Connection;
+use InvalidArgumentException;
+use Symfony\Component\Uid\Uuid;
+
+/** The same fixed-point usage windows for reporting and request admission. */
+final readonly class AiTokenQuotaService
+{
+    public function __construct(private Connection $connection)
+    {
+    }
+
+    public function limits(Tenant $tenant): AiTokenLimits
+    {
+        new RlsTenantGuard($this->connection)->reassert($tenant);
+        // tenant-safe: explicit tenant_id and connection-bound RLS.
+        $row = $this->connection->fetchAssociative(
+            'SELECT monthly, daily, weekly FROM agent_token_quota_changes WHERE tenant_id = :tenant ORDER BY created_at DESC, id DESC LIMIT 1',
+            ['tenant' => $tenant->getId()->toRfc4122()],
+        );
+        if (false === $row || null === $row['monthly']) {
+            return AiTokenLimits::forPlan($tenant->getPlan());
+        }
+
+        return new AiTokenLimits(self::integer($row['monthly']), self::integer($row['daily']), self::integer($row['weekly']));
+    }
+
+    public function changeLimits(Tenant $tenant, ?AiTokenLimits $limits, string $reason): void
+    {
+        if ('' === trim($reason)) {
+            throw new InvalidArgumentException('A reason is required for changing the AI quota.');
+        }
+        new RlsTenantGuard($this->connection)->reassert($tenant);
+        // tenant-safe: explicit tenant_id and RLS. Retain all corrections for audit.
+        $this->connection->insert('agent_token_quota_changes', [
+            'id' => Uuid::v7()->toRfc4122(),
+            'tenant_id' => $tenant->getId()->toRfc4122(),
+            'monthly' => $limits?->monthly,
+            'daily' => $limits?->daily,
+            'weekly' => $limits?->weekly,
+            'reason' => $reason,
+            'created_at' => new DateTimeImmutable('now', new DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
+        ]);
+    }
+
+    public function snapshot(Tenant $tenant, ?DateTimeImmutable $now = null): AiTokenBudget
+    {
+        $limits = $this->limits($tenant);
+        $now = ($now ?? new DateTimeImmutable())->setTimezone(new DateTimeZone('UTC'));
+        $month = $now->modify('first day of this month')->setTime(0, 0);
+        $day = $now->modify('-24 hours');
+        $week = $now->modify('-7 days');
+        // tenant-safe: explicit tenant id, cloud funding only, RLS.
+        $row = $this->connection->fetchAssociative(<<<'SQL'
+            SELECT COALESCE(SUM(billing_microtokens) FILTER (WHERE recorded_at >= :month), 0) AS month_used,
+                   COALESCE(SUM(billing_microtokens) FILTER (WHERE recorded_at > :day), 0) AS day_used,
+                   COALESCE(SUM(billing_microtokens) FILTER (WHERE recorded_at > :week), 0) AS week_used,
+                   MIN(recorded_at) FILTER (WHERE recorded_at > :day AND billing_microtokens > 0) AS day_first,
+                   MIN(recorded_at) FILTER (WHERE recorded_at > :week AND billing_microtokens > 0) AS week_first
+              FROM agent_usage_entries
+             WHERE tenant_id = :tenant AND funding = 'cloud' AND recorded_at >= :start AND recorded_at <= :now
+            SQL, [
+            'tenant' => $tenant->getId()->toRfc4122(),
+            'month' => $month->format('Y-m-d H:i:s'),
+            'day' => $day->format('Y-m-d H:i:s'),
+            'week' => $week->format('Y-m-d H:i:s'),
+            'start' => min($week, $month)->format('Y-m-d H:i:s'),
+            'now' => $now->format('Y-m-d H:i:s'),
+        ]);
+
+        return new AiTokenBudget(
+            new AiTokenWindow($limits->monthly, self::integer($row['month_used'] ?? null), $month->modify('+1 month')),
+            new AiTokenWindow($limits->daily, self::integer($row['day_used'] ?? null), self::renewal($row['day_first'] ?? null, '+24 hours')),
+            new AiTokenWindow($limits->weekly, self::integer($row['week_used'] ?? null), self::renewal($row['week_first'] ?? null, '+7 days')),
+        );
+    }
+
+    private static function renewal(mixed $first, string $duration): ?DateTimeImmutable
+    {
+        return \is_string($first) ? new DateTimeImmutable($first, new DateTimeZone('UTC'))->modify($duration) : null;
+    }
+
+    private static function integer(mixed $value): int
+    {
+        return is_numeric($value) ? (int) $value : 0;
+    }
+}
