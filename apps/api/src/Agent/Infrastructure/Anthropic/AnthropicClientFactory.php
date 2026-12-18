@@ -54,7 +54,7 @@ final readonly class AnthropicClientFactory
         return $this->clientBuilder->build(
             apiKey: $apiKey,
             requestOptions: [
-                'maxRetries' => $this->maxRetries,
+                'maxRetries' => 'cloud' === $this->funding($tenant) ? 0 : $this->maxRetries,
                 'timeout' => $this->timeoutSeconds,
             ],
         );

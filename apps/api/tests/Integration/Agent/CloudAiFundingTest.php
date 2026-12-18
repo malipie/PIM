@@ -14,6 +14,7 @@ use App\Agent\Infrastructure\Anthropic\AnthropicClientBuilderInterface;
 use App\Agent\Infrastructure\Anthropic\AnthropicClientFactory;
 use App\Agent\Infrastructure\Anthropic\SdkAgentLlmClient;
 use App\Agent\Infrastructure\Billing\AiTokenQuotaService;
+use App\Agent\Infrastructure\Billing\AiTokenReservationService;
 use App\Agent\Infrastructure\Billing\UsageLedger;
 use App\Identity\Contracts\Byok\AgentModel;
 use App\Identity\Contracts\Byok\ByokKeyResolverInterface;
@@ -56,7 +57,7 @@ final class CloudAiFundingTest extends KernelTestCase
         $builder = $this->createMock(AnthropicClientBuilderInterface::class);
         $builder->expects(self::exactly(2))->method('build')->with('sk-ant-cloud-test', self::anything())->willReturn($sdk);
         $factory = new AnthropicClientFactory($byok, $builder, 0, 1.0, $cloud);
-        $llm = new SdkAgentLlmClient($factory, 1024, 0, 1.0, self::getContainer()->get(UsageLedger::class));
+        $llm = new SdkAgentLlmClient($factory, 1024, 0, 1.0, self::getContainer()->get(UsageLedger::class), self::getContainer()->get(AiTokenReservationService::class));
         $llm->create($tenant, AgentModel::SONNET, 'Test', [['role' => 'user', 'content' => 'Test']], []);
         $entry = $em->getRepository(AgentUsageEntry::class)->findOneBy(['providerMessageId' => 'cloud-msg']);
         self::assertInstanceOf(AgentUsageEntry::class, $entry);

@@ -81,6 +81,7 @@ services:
             $tenantCode: '%pim.agent.cloud.tenant%'
             $enabled: '%pim.agent.cloud.enabled%'
             $apiKey: '%env(AGENT_CLOUD_API_KEY)%'
+            $global: '@App\Agent\Infrastructure\Billing\CloudGlobalBudget'
 
     App\Agent\Infrastructure\Anthropic\AnthropicClientFactory:
         arguments:
@@ -100,6 +101,15 @@ services:
         arguments:
             $connection: '@pim.agent.ledger_connection'
 
+    App\Agent\Infrastructure\Billing\CloudGlobalBudget:
+        arguments:
+            $dsn: '%env(AGENT_CLOUD_BUDGET_DSN)%'
+
+    App\Agent\Infrastructure\Billing\AiTokenReservationService:
+        arguments:
+            $connection: '@pim.agent.ledger_connection'
+            $global: '@App\Agent\Infrastructure\Billing\CloudGlobalBudget'
+
     App\Agent\Infrastructure\Billing\UsageLedger:
         arguments:
             $connection: '@pim.agent.ledger_connection'
@@ -107,6 +117,7 @@ services:
     App\Agent\Infrastructure\Anthropic\SdkAgentLlmClient:
         arguments:
             $ledger: '@App\Agent\Infrastructure\Billing\UsageLedger'
+            $reservations: '@App\Agent\Infrastructure\Billing\AiTokenReservationService'
             $interactiveMaxTokens: '%pim.agent.llm.interactive_max_tokens%'
             $interactiveMaxRetries: '%pim.agent.llm.interactive_max_retries%'
             $interactiveTimeoutSeconds: '%pim.agent.llm.interactive_timeout_seconds%'
@@ -147,6 +158,8 @@ services:
             $tokensPerDayPerUser: '%pim.agent.limits.tokens_per_day_per_user%'
             $costPerDayPerTenantUsd: '%pim.agent.limits.cost_per_day_per_tenant_usd%'
             $costPerMonthPerTenantUsd: '%pim.agent.limits.cost_per_month_per_tenant_usd%'
+            $cloud: '@App\Agent\Application\Cost\CloudAiFunding'
+            $quotas: '@App\Agent\Infrastructure\Billing\AiTokenQuotaService'
 
     App\Agent\Application\Run\UsageCostCalculator:
         arguments:
@@ -159,10 +172,27 @@ when@test:
     services:
         # Test fixtures are wrapped in a rollback transaction. Keep test usage
         # in that same transaction; production settlement is independent.
+        App\Agent\Application\Cost\CloudAiFunding:
+            arguments:
+                $quotas: '@App\Agent\Infrastructure\Billing\AiTokenQuotaService'
+                $tenantCode: '%pim.agent.cloud.tenant%'
+                $enabled: '%pim.agent.cloud.enabled%'
+                $apiKey: '%env(AGENT_CLOUD_API_KEY)%'
+                $global: null
+
         App\Agent\Infrastructure\Billing\AiTokenQuotaService:
             public: true
             arguments:
                 $connection: '@doctrine.dbal.default_connection'
+
+        App\Agent\Infrastructure\Billing\AiTokenReservationService:
+            public: true
+            arguments:
+                $connection: '@doctrine.dbal.default_connection'
+                $quotas: '@App\Agent\Infrastructure\Billing\AiTokenQuotaService'
+                $ledger: '@App\Agent\Infrastructure\Billing\UsageLedger'
+                $costs: '@App\Agent\Application\Run\UsageCostCalculator'
+                $global: null
 
         App\Agent\Infrastructure\Billing\UsageLedger:
             public: true
@@ -185,7 +215,7 @@ when@test:
         # offline.
         App\Agent\Infrastructure\Testing\CannedAgentLlmClient:
             arguments:
-                $ledger: '@App\Agent\Infrastructure\Billing\UsageLedger'
+                $reservations: '@App\Agent\Infrastructure\Billing\AiTokenReservationService'
                 $cloud: '@App\Agent\Application\Cost\CloudAiFunding'
         App\Agent\Application\Llm\AgentLlmClientInterface:
             alias: App\Agent\Infrastructure\Testing\CannedAgentLlmClient

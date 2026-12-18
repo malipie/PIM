@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agent\Domain\Exception;
 
+use DateTimeImmutable;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -14,6 +15,26 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  */
 final class AgentLimitExceededException extends RuntimeException implements HttpExceptionInterface
 {
+    public function __construct(string $message, public readonly ?DateTimeImmutable $retryAt = null)
+    {
+        parent::__construct($message);
+    }
+
+    public static function budget(?DateTimeImmutable $retryAt): self
+    {
+        return new self('AI token allowance is temporarily insufficient for this request.', $retryAt);
+    }
+
+    public static function concurrency(): self
+    {
+        return new self('Too many AI requests are in progress. Try again shortly.', new DateTimeImmutable('+1 minute'));
+    }
+
+    public static function contextLimit(int $input, int $output): self
+    {
+        return new self(\sprintf('AI request context exceeds the limit of %d input or %d output tokens.', $input, $output));
+    }
+
     public static function toolCallsPerHour(int $limit): self
     {
         return new self(\sprintf('Agent limit reached: %d tool calls per hour per user. Try again later.', $limit));
@@ -44,6 +65,6 @@ final class AgentLimitExceededException extends RuntimeException implements Http
      */
     public function getHeaders(): array
     {
-        return [];
+        return null === $this->retryAt ? [] : ['Retry-After' => (string) max(1, $this->retryAt->getTimestamp() - time())];
     }
 }

@@ -8,7 +8,7 @@ use App\Agent\Application\Cost\CloudAiFunding;
 use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Llm\AgentLlmResponse;
-use App\Agent\Infrastructure\Billing\UsageLedger;
+use App\Agent\Infrastructure\Billing\AiTokenReservationService;
 use App\Shared\Domain\Tenant;
 use Symfony\Component\Uid\Uuid;
 
@@ -23,7 +23,7 @@ use Symfony\Component\Uid\Uuid;
  */
 final readonly class CannedAgentLlmClient implements AgentLlmClientInterface
 {
-    public function __construct(private UsageLedger $ledger, private CloudAiFunding $cloud)
+    public function __construct(private AiTokenReservationService $reservations, private CloudAiFunding $cloud)
     {
     }
 
@@ -36,7 +36,9 @@ final readonly class CannedAgentLlmClient implements AgentLlmClientInterface
             outputTokens: 8,
             providerMessageId: 'test-'.Uuid::v7()->toRfc4122(),
         );
-        $this->ledger->record($tenant, $model, $response, $attribution, $this->cloud->selected($tenant) ? 'cloud' : 'byok');
+        $funding = $this->cloud->selected($tenant) ? 'cloud' : 'byok';
+        $reservation = $this->reservations->reserve($tenant, $model, 12, 8, $funding, $attribution);
+        $this->reservations->settle($tenant, $reservation, $model, $response, $attribution, $funding);
 
         return $response;
     }

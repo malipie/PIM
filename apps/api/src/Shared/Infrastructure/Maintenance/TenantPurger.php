@@ -129,6 +129,7 @@ final readonly class TenantPurger
         // ── Agent (#2956) — wiadomości i wywołania narzędzi wiszą na runach
         ['agent_usage_entries', 'tenant_id'],
         ['agent_token_quota_changes', 'tenant_id'],
+        ['agent_token_reservations', 'tenant_id'],
         ['agent_tool_calls', 'tenant_id'],
         ['agent_messages', 'tenant_id'],
         ['agent_runs', 'tenant_id'],
