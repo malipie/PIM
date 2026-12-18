@@ -14,9 +14,11 @@ use Anthropic\Messages\ThinkingBlock;
 use Anthropic\Messages\ThinkingConfigBetweenTools;
 use Anthropic\Messages\ThinkingConfigDisabled;
 use Anthropic\Messages\ToolUseBlock;
+use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Llm\AgentLlmResponse;
 use App\Agent\Application\Llm\StreamingAgentLlmClientInterface;
+use App\Agent\Infrastructure\Billing\UsageLedger;
 use App\Identity\Contracts\Byok\AgentModel;
 use App\Shared\Domain\Tenant;
 use LogicException;
@@ -37,10 +39,11 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
         private int $interactiveMaxTokens,
         private int $interactiveMaxRetries,
         private float $interactiveTimeoutSeconds,
+        private ?UsageLedger $ledger = null,
     ) {
     }
 
-    public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true): AgentLlmResponse
+    public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true, ?UsageAttribution $attribution = null): AgentLlmResponse
     {
         $client = $this->clientFactory->forTenant($tenant);
         $startedAt = microtime(true);
@@ -62,7 +65,10 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
 
         $durationMs = $this->elapsedMs($startedAt);
 
-        return $this->normalize($message, $durationMs, $durationMs);
+        $response = $this->normalize($message, $durationMs, $durationMs);
+        $this->ledger?->record($tenant, $model, $response, $attribution);
+
+        return $response;
     }
 
     public function createStreaming(
@@ -73,6 +79,7 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
         array $tools,
         bool $promptCaching,
         callable $onTextDelta,
+        ?UsageAttribution $attribution = null,
     ): AgentLlmResponse {
         $client = $this->clientFactory->forTenant($tenant);
         [$systemArg, $messageArgs] = $this->cacheArguments($system, $messages, $promptCaching);
@@ -115,7 +122,10 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
             throw new LogicException('Anthropic stream did not accumulate to a Messages API response.');
         }
 
-        return $this->normalize($message, $durationMs, $firstTokenMs ?? $durationMs);
+        $response = $this->normalize($message, $durationMs, $firstTokenMs ?? $durationMs);
+        $this->ledger?->record($tenant, $model, $response, $attribution);
+
+        return $response;
     }
 
     private function thinking(string $model): ThinkingConfigBetweenTools|ThinkingConfigDisabled|null
@@ -160,6 +170,7 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
             cacheCreationTokens: $message->usage->cacheCreationInputTokens ?? 0,
             durationMs: $durationMs,
             ttftMs: $ttftMs,
+            providerMessageId: $message->id,
         );
     }
 

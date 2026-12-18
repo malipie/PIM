@@ -7,6 +7,7 @@ namespace App\Agent\Application\Tool;
 use App\Agent\Application\Content\ContentGrounding;
 use App\Agent\Application\Content\ContentGroundingService;
 use App\Agent\Application\Content\GroundingGate;
+use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Run\UsageCostCalculator;
 use App\Agent\Domain\Entity\BrandVoiceProfile;
@@ -176,6 +177,7 @@ final readonly class GenerateProductDescriptionTool implements AgentToolInterfac
             ]],
             tools: [],
             promptCaching: false,
+            attribution: new UsageAttribution($context->userId, ($context->bulk ? 'bulk.' : 'tool.').'generate_description', $context->runId),
         );
         $usage = [
             'input_tokens' => $response->inputTokens,

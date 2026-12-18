@@ -34,6 +34,7 @@ final readonly class AgentLlmResponse
         public int $cacheCreationTokens = 0,
         public int $durationMs = 0,
         public int $ttftMs = 0,
+        public ?string $providerMessageId = null,
     ) {
     }
 

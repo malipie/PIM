@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agent\Application\Run;
 
+use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Limits\AgentLimitGuard;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Llm\AgentLlmResponse;
@@ -62,7 +63,7 @@ final readonly class AgentLoopRunner
     public function run(AgentRun $run, Tenant $tenant): void
     {
         $userId = $run->getUserId();
-        $context = new AgentToolContext($userId, $tenant, $run->getContext());
+        $context = new AgentToolContext($userId, $tenant, $run->getContext(), $run->getId());
 
         $tools = $this->registry->toAnthropicToolDefs($userId);
         $promptCaching = $this->tenantConfig->isPromptCachingEnabled($tenant);
@@ -107,6 +108,7 @@ final readonly class AgentLoopRunner
                 }
 
                 $this->progress?->progress($run, 'model');
+                $attribution = new UsageAttribution($userId, 'agent.'.$run->getSurface()->value, $run->getId());
                 $response = $this->llm instanceof StreamingAgentLlmClientInterface
                     ? $this->llm->createStreaming(
                         $tenant,
@@ -118,8 +120,9 @@ final readonly class AgentLoopRunner
                         function (string $delta) use ($run, &$deltaSequence): void {
                             $this->progress?->delta($run, $delta, ++$deltaSequence);
                         },
+                        $attribution,
                     )
-                    : $this->llm->create($tenant, $model, $system, $messages, $tools, $promptCaching);
+                    : $this->llm->create($tenant, $model, $system, $messages, $tools, $promptCaching, $attribution);
                 $run->addUsage(
                     $response->inputTokens,
                     $response->outputTokens,
@@ -244,7 +247,7 @@ final readonly class AgentLoopRunner
                     }
                     $managedTenant = $this->entityManager->find(Tenant::class, $tenant->getId()->toRfc4122());
                     if ($managedTenant instanceof Tenant) {
-                        $context = new AgentToolContext($run->getUserId(), $managedTenant, $run->getContext());
+                        $context = new AgentToolContext($run->getUserId(), $managedTenant, $run->getContext(), $run->getId());
                     }
                 }
 

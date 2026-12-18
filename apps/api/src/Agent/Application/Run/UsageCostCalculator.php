@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agent\Application\Run;
 
+use App\Agent\Application\Cost\UsageTariff;
 use App\Agent\Application\Llm\AgentLlmResponse;
 use App\Agent\Infrastructure\Anthropic\AgentModelSelector;
 use App\Identity\Contracts\Byok\AgentModel;
@@ -14,9 +15,6 @@ use App\Identity\Contracts\Byok\AgentModel;
  */
 final readonly class UsageCostCalculator
 {
-    // Explicit ephemeral breakpoints use the default five-minute TTL.
-    private const float CACHE_WRITE_MULTIPLIER = 1.25;
-
     public function __construct(
         private AgentModelSelector $models,
         private float $defaultInputPerMtok,
@@ -33,9 +31,16 @@ final readonly class UsageCostCalculator
      */
     public function costUsd(string $model, int $inputTokens, int $outputTokens, int $cacheReadTokens = 0, int $cacheCreationTokens = 0, int $requests = 1): string
     {
+        $response = new AgentLlmResponse('end_turn', [], $inputTokens, $outputTokens, $cacheReadTokens, $cacheCreationTokens);
+        $tariff = $this->tariff($model, $inputTokens + $cacheReadTokens + $cacheCreationTokens);
+
+        return number_format($tariff->picoUsd($response) * $requests / 1_000_000_000_000, 6, '.', '');
+    }
+
+    public function tariff(string $model, int $promptTokens): UsageTariff
+    {
         // https://platform.claude.com/docs/en/about-claude/pricing
         // Haiku's long-context rate applies to every token in that request.
-        $promptTokens = $inputTokens + $cacheReadTokens + $cacheCreationTokens;
         [$in, $out, $cacheReadMultiplier] = match ($model) {
             AgentModel::HAIKU => $promptTokens > 100_000 ? [0.50, 2.50, 0.10] : [0.10, 0.50, 0.10],
             AgentModel::SONNET => [2.00, 10.00, 0.05],
@@ -47,14 +52,7 @@ final readonly class UsageCostCalculator
             default => [$this->defaultInputPerMtok, $this->defaultOutputPerMtok, 0.10],
         };
 
-        $cost = (
-            $inputTokens * $in
-            + $outputTokens * $out
-            + $cacheReadTokens * $in * $cacheReadMultiplier
-            + $cacheCreationTokens * $in * self::CACHE_WRITE_MULTIPLIER
-        ) * $requests / 1_000_000;
-
-        return number_format($cost, 6, '.', '');
+        return UsageTariff::fromRates($in, $out, $cacheReadMultiplier);
     }
 
     /** @return numeric-string */

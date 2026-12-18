@@ -27,6 +27,8 @@ final readonly class AgentToolContext
         public Uuid $userId,
         public Tenant $tenant,
         public array $viewContext = [],
+        public ?Uuid $runId = null,
+        public bool $bulk = false,
     ) {
     }
 }

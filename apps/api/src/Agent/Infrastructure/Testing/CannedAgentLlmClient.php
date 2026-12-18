@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Agent\Infrastructure\Testing;
 
+use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Llm\AgentLlmResponse;
+use App\Agent\Infrastructure\Billing\UsageLedger;
 use App\Shared\Domain\Tenant;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * AGENT-P4-01 (#1968) — deterministic LLM stand-in for the test
@@ -19,13 +22,21 @@ use App\Shared\Domain\Tenant;
  */
 final readonly class CannedAgentLlmClient implements AgentLlmClientInterface
 {
-    public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true): AgentLlmResponse
+    public function __construct(private UsageLedger $ledger)
     {
-        return new AgentLlmResponse(
+    }
+
+    public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true, ?UsageAttribution $attribution = null): AgentLlmResponse
+    {
+        $response = new AgentLlmResponse(
             stopReason: AgentLlmResponse::STOP_END_TURN,
             contentBlocks: [['type' => 'text', 'text' => 'Canned test reply: which objects should I target?']],
             inputTokens: 12,
             outputTokens: 8,
+            providerMessageId: 'test-'.Uuid::v7()->toRfc4122(),
         );
+        $this->ledger->record($tenant, $model, $response, $attribution);
+
+        return $response;
     }
 }

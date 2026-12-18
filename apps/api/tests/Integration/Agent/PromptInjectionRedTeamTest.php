@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Agent;
 
 use App\Agent\Application\Content\ContentGroundingService;
 use App\Agent\Application\Content\GroundingGate;
+use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Limits\AgentLimitGuard;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Llm\AgentLlmResponse;
@@ -515,7 +516,7 @@ final class PromptInjectionRedTeamTest extends KernelTestCase
             {
             }
 
-            public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true): AgentLlmResponse
+            public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true, ?UsageAttribution $attribution = null): AgentLlmResponse
             {
                 $response = $this->script[$this->turn] ?? null;
                 if (null === $response) {
@@ -621,7 +622,7 @@ final class ContentNestedLlmRecorder implements AgentLlmClientInterface
     {
     }
 
-    public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true): AgentLlmResponse
+    public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true, ?UsageAttribution $attribution = null): AgentLlmResponse
     {
         ++$this->calls;
         $this->system = $system;
