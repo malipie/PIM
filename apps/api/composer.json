@@ -70,6 +70,17 @@
             "symfony/runtime": true
         },
         "bump-after-update": true,
+        "policy": {
+            "abandoned": {
+                "audit": "fail",
+                "ignore": {
+                    "doctrine/common": {
+                        "on-block": false,
+                        "reason": "API Platform 4.3 requires this transitive package; removal with API Platform 5 tracked in #3114. Security advisory checks remain enabled."
+                    }
+                }
+            }
+        },
         "sort-packages": true
     },
     "autoload": {

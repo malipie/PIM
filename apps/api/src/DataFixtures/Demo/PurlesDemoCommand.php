@@ -71,6 +71,7 @@ final class PurlesDemoCommand extends Command
         $dryRun = true === $input->getOption('dry-run');
         $locked = false;
         try {
+            // tenant-safe: infrastructure (instance-wide tenant registry assertion before binding; no tenant catalog data).
             // The tenant registry itself is instance-scoped. Refuse even a valid
             // Purlés code on a database with more tenants or owner privileges.
             if ([$tenantCode] !== $this->connection->fetchFirstColumn('SELECT code FROM tenants')) {
@@ -80,6 +81,7 @@ final class PurlesDemoCommand extends Command
                 ?? throw new RuntimeException('Wskazany tenant nie istnieje.');
 
             $this->binder->bind($tenant);
+            // tenant-safe: infrastructure (inspect connection scope and RLS state; no business rows).
             $databaseScope = $this->connection->fetchAssociative(<<<'SQL'
                 SELECT current_setting('app.current_tenant', true) AS tenant,
                        current_setting('app.is_super_admin', true) AS elevated,
@@ -96,6 +98,7 @@ final class PurlesDemoCommand extends Command
             }
 
             if (!$dryRun && 'verify' !== $stage) {
+                // tenant-safe: infrastructure (session advisory lock; no tenant rows read or written).
                 $lockResult = $this->connection->fetchOne(
                     "SELECT CASE WHEN pg_try_advisory_lock(hashtext('pim:demo:purles')) THEN 1 ELSE 0 END",
                 );
@@ -117,6 +120,7 @@ final class PurlesDemoCommand extends Command
         } finally {
             try {
                 if ($locked) {
+                    // tenant-safe: infrastructure (release the session advisory lock).
                     $this->connection->executeQuery("SELECT pg_advisory_unlock(hashtext('pim:demo:purles'))")->free();
                 }
             } finally {
