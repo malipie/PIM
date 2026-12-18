@@ -41,7 +41,7 @@ export interface AgentRunSummary {
   llm_duration_ms: number;
   llm_ttft_ms: number;
   queue_delay_ms: number | null;
-  cost_usd: string;
+  billing_tokens: number;
   approved_by: string | null;
   approved_at: string | null;
   started_at: string;
@@ -115,7 +115,7 @@ export type BulkContentMode = 'descriptions' | 'seo';
 
 /**
  * AICG-P6-03 (#2346) — the deterministic pre-flight estimate for a bulk
- * content run (tokens + USD), so the modal shows the price before spending.
+ * content run, so the modal shows estimated billing tokens before spending.
  */
 export function previewContentCost(
   productCount: number,
@@ -256,18 +256,44 @@ export function getAgentPlan(
 }
 
 /** Statuses in which the loop is still working server-side (poll). */
+export interface AiTokenWindow {
+  limit_tokens: number | null;
+  consumed_tokens: number;
+  reserved_tokens: number;
+  remaining_tokens: number | null;
+  renews_at: string | null;
+  alert_threshold: number;
+  percent: number | null;
+}
+
 export interface AgentCostReport {
-  cost_today_usd: string;
-  cost_month_usd: string;
-  tokens_today: number;
-  tokens_month: number;
-  runs_today: number;
-  runs_month: number;
-  day_cap_usd: number;
-  month_cap_usd: number;
-  day_cap_pct: number;
-  month_cap_pct: number;
-  per_user_today: Array<{ user_id: string; runs: number; tokens: number; cost_usd: string }>;
+  funding: 'cloud' | 'byok';
+  funding_available?: boolean | null;
+  plan: 'starter' | 'pro' | 'enterprise';
+  windows: Record<'month' | 'day' | 'week', AiTokenWindow>;
+  per_user: Array<{
+    user_id: string | null;
+    user_email: string | null;
+    funding: string;
+    calls: number;
+    billing_tokens: number;
+  }>;
+  per_operation: Array<{
+    operation: string;
+    funding: string;
+    calls: number;
+    billing_tokens: number;
+  }>;
+  history: Array<{
+    id: string;
+    user_id: string | null;
+    user_email: string | null;
+    operation: string;
+    funding: string;
+    model: string;
+    recorded_at: string;
+    billing_tokens: number;
+  }>;
 }
 
 export function getAgentCost(): Promise<AgentCostReport> {

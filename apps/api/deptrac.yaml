@@ -648,6 +648,8 @@ parameters:
             - Channel_Contracts
             - Asset_Contracts
             - Identity_Contracts
+            # AIB-06 — send token threshold alerts through the public notifier seam.
+            - Notification_Contracts
             - Export_Contracts
             - Search_Contracts
             - Import_Contracts

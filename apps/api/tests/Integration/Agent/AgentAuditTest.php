@@ -103,7 +103,9 @@ final class AgentAuditTest extends KernelTestCase
         self::assertIsString($commitRow['details']);
         self::assertStringContainsString($approver->toRfc4122(), $commitRow['details']);
         self::assertStringContainsString('claude-sonnet-4-6', $commitRow['details']);
-        self::assertStringContainsString('0.010500', $commitRow['details']);
+        self::assertStringContainsString('5250', $commitRow['details']);
+        self::assertStringContainsString('billing_tokens', $commitRow['details']);
+        self::assertStringNotContainsString('cost_usd', $commitRow['details']);
         self::assertStringContainsString('tokens_input', $commitRow['details']);
 
         $this->approval()->rollback($run->getId());

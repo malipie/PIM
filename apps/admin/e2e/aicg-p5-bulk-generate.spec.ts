@@ -107,7 +107,7 @@ test('bulk generate offers every recipe and sends the chosen recipe id', async (
         bulk_operation_id: null,
         tokens_input: 0,
         tokens_output: 0,
-        cost_usd: '0.000000',
+        billing_tokens: 0,
         approved_by: null,
         approved_at: null,
         started_at: new Date().toISOString(),

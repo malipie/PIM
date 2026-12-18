@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agent\Infrastructure\Billing;
 
+use App\Agent\Application\Cost\AiQuotaAlertService;
 use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Llm\AgentLlmResponse;
 use App\Agent\Application\Run\UsageCostCalculator;
@@ -33,6 +34,7 @@ final readonly class AiTokenReservationService
         private UsageCostCalculator $costs,
         private ?CloudGlobalBudget $global = null,
         private ?LoggerInterface $logger = null,
+        private ?AiQuotaAlertService $alerts = null,
     ) {
     }
 
@@ -111,8 +113,15 @@ final readonly class AiTokenReservationService
             $inserted = $this->ledger->record($tenant, $model, $response, $attribution, $funding, $recordedAt);
             $this->connection->executeStatement('UPDATE agent_token_reservations SET state = :state, resolution = :provider, global_sync_pending = :pending, reconciliation_reason = :reason WHERE tenant_id = :tenant AND id = :id', $parameters + ['state' => $inserted ? 'settled' : 'released', 'provider' => $inserted ? $response->providerMessageId : 'Duplicate provider response', 'reason' => $reason, 'pending' => 'cloud' === $funding && null !== $this->global ? 'true' : 'false']);
         });
-        if ('cloud' === $funding && null !== $this->global) {
-            $this->syncReservation($tenant, $id);
+        if ('cloud' === $funding) {
+            if (null !== $this->global) {
+                $this->syncReservation($tenant, $id);
+            }
+            try {
+                $this->alerts?->evaluate($tenant);
+            } catch (Throwable) {
+                $this->logger?->warning('AI allowance alert evaluation deferred.');
+            }
         }
     }
 

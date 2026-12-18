@@ -211,9 +211,8 @@ export function AgentInboxPage() {
                     count: run.affected_count ?? 0,
                   })}
                   {' · '}
-                  {run.tokens_input + run.tokens_output}
-                  {' tok · $'}
-                  {run.cost_usd}
+                  {run.billing_tokens.toLocaleString()}{' '}
+                  {t('agent.settings.tokens', { defaultValue: 'tokenów AI' })}
                   {run.model !== null ? ` · ${run.model}` : ''}
                 </span>
               </div>

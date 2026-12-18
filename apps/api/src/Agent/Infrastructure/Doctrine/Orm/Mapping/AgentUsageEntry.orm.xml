@@ -3,6 +3,7 @@
     <entity name="App\Agent\Domain\Entity\AgentUsageEntry" table="agent_usage_entries">
         <indexes>
             <index name="idx_agent_usage_tenant_time" columns="tenant_id,recorded_at"/>
+            <index name="idx_agent_usage_tenant_run" columns="tenant_id,run_id"/>
         </indexes>
         <unique-constraints>
             <unique-constraint name="uniq_agent_usage_provider" columns="tenant_id,provider_message_id"/>

@@ -48,6 +48,11 @@ final readonly class UsageTariff
         return intdiv($this->picoUsd($response) + 1, 2);
     }
 
+    public static function wholeTokens(int $microtokens): int
+    {
+        return intdiv($microtokens + self::TOKEN_SCALE - 1, self::TOKEN_SCALE);
+    }
+
     /** @return array{input: int, output: int, cache_read: int, cache_creation: int} */
     public function rates(): array
     {

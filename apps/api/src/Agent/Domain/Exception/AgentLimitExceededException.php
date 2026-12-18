@@ -48,12 +48,12 @@ final class AgentLimitExceededException extends RuntimeException implements Http
 
     public static function costPerDay(float $limitUsd): self
     {
-        return new self(\sprintf('Agent limit reached: $%.2f per day per tenant. The agent is disabled until midnight UTC.', $limitUsd));
+        return new self(\sprintf('Agent limit reached: %d billing tokens per day per tenant. The agent is disabled until midnight UTC.', (int) ($limitUsd * 500_000)));
     }
 
     public static function costPerMonth(float $limitUsd): self
     {
-        return new self(\sprintf('Agent limit reached: $%.2f per month per tenant. The agent is disabled until the end of the month (UTC).', $limitUsd));
+        return new self(\sprintf('Agent limit reached: %d billing tokens per month per tenant. The agent is disabled until the end of the month (UTC).', (int) ($limitUsd * 500_000)));
     }
 
     public function getStatusCode(): int

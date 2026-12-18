@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agent\Application\Approval;
 
+use App\Agent\Application\Cost\AiPublicUsage;
 use App\Agent\Application\Run\AgentProgressPublisher;
 use App\Agent\Domain\AgentRunStatus;
 use App\Agent\Domain\Entity\AgentRun;
@@ -194,7 +195,7 @@ final readonly class AgentApprovalService
             'model' => $run->getModel(),
             'tokens_input' => $run->getTokensInput(),
             'tokens_output' => $run->getTokensOutput(),
-            'cost_usd' => $run->getCostUsd(),
+            'billing_tokens' => AiPublicUsage::legacyTokens($run->getCostUsd()),
         ]);
         $this->announceCompletion($run);
 

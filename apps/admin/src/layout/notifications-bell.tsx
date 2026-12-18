@@ -100,24 +100,39 @@ export function NotificationsBell() {
         {workflow.entries.length > 0 && (
           <>
             <DropdownMenuLabel className="text-xs text-muted-foreground">
-              {t('notifications.workflow_section', { defaultValue: 'Workflow' })}
+              {t('notifications.workflow_section', { defaultValue: 'Powiadomienia' })}
             </DropdownMenuLabel>
             {workflow.entries.slice(0, 6).map((entry) => {
               const objectId =
                 typeof entry.payload?.object_id === 'string' ? entry.payload.object_id : null;
               const comment =
                 typeof entry.payload?.comment === 'string' ? entry.payload.comment : null;
+              const aiAlert = entry.type === 'ai.quota_threshold';
               return (
                 <DropdownMenuItem
                   key={entry.id}
                   asChild
                   className="flex flex-col items-start gap-0.5 whitespace-normal"
                 >
-                  <Link to={objectId !== null ? `/products/${objectId}` : '/workflow'}>
+                  <Link
+                    to={
+                      aiAlert
+                        ? '/settings/ai'
+                        : objectId !== null
+                          ? `/products/${objectId}`
+                          : '/workflow'
+                    }
+                  >
                     <span className="text-sm font-medium">
-                      {t(`notifications.workflow_type.${entry.type}`, {
-                        defaultValue: entry.type,
-                      })}
+                      {aiAlert
+                        ? t('notifications.ai_quota_threshold', {
+                            defaultValue: 'Zużyto {{threshold}}% puli AI ({{window}})',
+                            threshold: entry.payload?.threshold,
+                            window: t(`agent.settings.window_${entry.payload?.window}`),
+                          })
+                        : t(`notifications.workflow_type.${entry.type}`, {
+                            defaultValue: entry.type,
+                          })}
                     </span>
                     {comment !== null && (
                       <span className="text-xs text-muted-foreground">{comment}</span>
