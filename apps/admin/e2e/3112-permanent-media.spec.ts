@@ -1,28 +1,19 @@
 import { createServer } from 'node:http';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-import { ADMIN_EMAIL, ADMIN_PASSWORD } from './helpers/auth';
+import { apiSignIn } from './helpers/auth';
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQSekAAAGQAQGmvmvUAAAAAElFTkSuQmCC',
   'base64',
 );
 
-async function signIn(page: Page): Promise<string> {
-  const response = await page.request.post('/api/auth/login', {
-    data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
-    headers: { accept: 'application/json' },
-  });
-  expect(response.ok(), await response.text()).toBe(true);
-  return ((await response.json()) as { token: string }).token;
-}
-
 test('DAM copies a permanent URL and lets an authorized user disable and restore it', async ({
   page,
   context,
   baseURL,
 }) => {
-  const token = await signIn(page);
+  const token = await apiSignIn(page);
   const headers = { Authorization: `Bearer ${token}`, accept: 'application/json' };
   const name = `med-3112-${Date.now()}.png`;
   const image = Buffer.concat([PNG, Buffer.from(name)]);
@@ -90,7 +81,7 @@ test('DAM copies a permanent URL and lets an authorized user disable and restore
 });
 
 test('CSV/XLSX offer the public URL option and XML always uses public URLs', async ({ page }) => {
-  await signIn(page);
+  await apiSignIn(page);
   await page.goto('/integrations/exports/new');
   await page
     .getByRole('radio', { name: /Produkty|Products/ })

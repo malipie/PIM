@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { loginAsAdmin, uniqueSku } from './helpers/auth';
+import { apiSignIn, loginAsAdmin, uniqueSku } from './helpers/auth';
 
 /**
  * GRID-P1-03/04 (#2387 / #2388) — both list views build their data
@@ -19,12 +19,9 @@ test('custom ObjectType renders its own attribute column with values in both vie
   page,
 }) => {
   test.setTimeout(120_000);
+  await page.addInitScript(() => localStorage.setItem('i18nextLng', 'pl'));
 
-  await loginAsAdmin(page);
-
-  const refreshResponse = await page.request.post('/api/auth/refresh');
-  expect(refreshResponse.status()).toBe(200);
-  const accessToken = ((await refreshResponse.json()) as { token: string }).token;
+  const accessToken = await apiSignIn(page);
   const bearer = { Authorization: `Bearer ${accessToken}` };
   const json = { ...bearer, accept: 'application/ld+json', 'content-type': 'application/json' };
 

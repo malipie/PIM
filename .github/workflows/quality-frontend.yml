@@ -96,9 +96,13 @@ jobs:
       - name: Build
         run: pnpm --filter @pim/admin build
 
-  e2e:
-    name: Playwright E2E
+  e2e-shard:
+    name: Playwright E2E (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     # The single most expensive job in the repo (~28 min, 24% of all CI
     # minutes). Skipped on push:main (same tree as the PR, new SHA only) and
     # on composer bumps, where the real gate is the kernel-booting api-* test
@@ -109,19 +113,10 @@ jobs:
       || github.event_name == 'workflow_dispatch'
       || (github.event_name == 'pull_request'
           && !startsWith(github.head_ref, 'dependabot/composer/')) }}
-    # 20 got outgrown by the suite (~16.5m tests + ~4m stack setup): the job
-    # died as "canceled" AFTER "15x passed", masquerading as merge-ref flake.
-    # Keep headroom; revisit when the suite gets sharded.
-    # TNT-P4-06 (#2907) — podniesione z 30. Suita chodzi ~28 min, wiec kazdy
-    # nowy spec przekracza limit i job jest ANULOWANY, co w PR wyglada jak
-    # oblany test, a nie jak wyczerpany czas. Dwa kolejne przebiegi #2937
-    # padly dokladnie tak (30m24s, 30m31s).
-    #
-    # To jest lek na objaw. Prawdziwy problem: E2E to najdrozszy job w repo
-    # (~24% minut CI) i stoi na granicy budzetu czasowego — kolejne widoki
-    # beda go przepychac dalej. Zrownoleglenie/sharding zasluguje na wlasny
-    # ticket, tak jak dostal go PHPUnit (#2843).
-    timeout-minutes: 45
+    # Each shard has its own disposable Docker stack and database. Distribute
+    # the complete suite across four runners without increasing workers on a
+    # shared database. The stable aggregate check below gates the merge.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -247,7 +242,7 @@ jobs:
         run: docker compose exec -T api rm -rf /app/var/share/dev/pools
 
       - name: Run Playwright tests
-        run: pnpm --filter @pim/admin e2e
+        run: pnpm --filter @pim/admin e2e --shard=${{ matrix.shard }}/4
         env:
           CI: "true"
 
@@ -255,7 +250,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: apps/admin/playwright-report
           retention-days: 7
 
@@ -263,7 +258,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-test-results
+          name: playwright-test-results-${{ matrix.shard }}
           path: apps/admin/test-results
           retention-days: 7
 
@@ -275,10 +270,30 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: docker-compose-logs
+          name: docker-compose-logs-${{ matrix.shard }}
           path: docker-compose.log
           retention-days: 7
 
       - name: Tear down stack
         if: always()
         run: docker compose down -v
+
+  e2e:
+    name: Playwright E2E
+    needs: e2e-shard
+    runs-on: ubuntu-latest
+    if: >-
+      ${{ always() && (github.event_name == 'schedule'
+      || github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'pull_request'
+          && !startsWith(github.head_ref, 'dependabot/composer/'))) }}
+    timeout-minutes: 5
+    steps:
+      - name: Require all four shards to pass
+        env:
+          SHARD_RESULT: ${{ needs.e2e-shard.result }}
+        run: |
+          if [ "$SHARD_RESULT" != success ]; then
+            echo "::error::Playwright shards finished with result: $SHARD_RESULT"
+            exit 1
+          fi
