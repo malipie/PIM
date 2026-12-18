@@ -1,4 +1,4 @@
-import { Download, ExternalLink, Link2, Trash2, X } from 'lucide-react';
+import { Download, ExternalLink, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -16,7 +16,7 @@ import {
 import { toast } from '@/components/ui/toast';
 import { jsonFetch } from '@/lib/http';
 import { cn } from '@/lib/utils';
-
+import { AssetPublicLink } from './AssetPublicLink';
 import { type AssetMeta, AssetThumb } from './asset-meta';
 
 interface AssetDrawerProps {
@@ -38,16 +38,6 @@ export function AssetDrawer({ asset, onClose, onDeleted }: AssetDrawerProps) {
   const [deleting, setDeleting] = useState(false);
 
   if (asset === null) return null;
-
-  const absoluteUrl =
-    asset.previewUrl !== null ? new URL(asset.previewUrl, window.location.origin).href : null;
-
-  const copyUrl = (): void => {
-    if (absoluteUrl === null || !navigator?.clipboard) return;
-    void navigator.clipboard.writeText(absoluteUrl).then(() => {
-      toast.success(t('assets.drawer.url_copied', { defaultValue: 'URL skopiowany' }));
-    });
-  };
 
   const runDelete = async (): Promise<void> => {
     setDeleting(true);
@@ -125,7 +115,7 @@ export function AssetDrawer({ asset, onClose, onDeleted }: AssetDrawerProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            {absoluteUrl !== null ? (
+            {asset.previewUrl !== null ? (
               <a
                 href={asset.previewUrl ?? '#'}
                 download={asset.filename}
@@ -173,22 +163,12 @@ export function AssetDrawer({ asset, onClose, onDeleted }: AssetDrawerProps) {
             </div>
           </div>
 
-          {absoluteUrl !== null ? (
-            <div>
-              <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-                URL
-              </div>
-              <button
-                type="button"
-                onClick={copyUrl}
-                title={t('assets.drawer.copy_url', { defaultValue: 'Kopiuj URL' })}
-                className="flex w-full items-center gap-2 break-all rounded-xl bg-zinc-900 px-3 py-2.5 text-left font-mono text-[11.5px] text-zinc-100 hover:bg-zinc-800"
-              >
-                <Link2 className="size-3.5 shrink-0 text-emerald-400" />
-                <span className="min-w-0">{absoluteUrl}</span>
-              </button>
-            </div>
-          ) : null}
+          <AssetPublicLink
+            key={asset.id}
+            assetId={asset.id}
+            publicUrl={asset.publicUrl}
+            onChanged={onDeleted}
+          />
         </div>
       </div>
 

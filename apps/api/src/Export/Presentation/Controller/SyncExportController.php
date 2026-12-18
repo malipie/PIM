@@ -100,6 +100,10 @@ final class SyncExportController
         $filterSnapshot = $this->parseFilterSnapshot($payload);
         $locales = $this->parseStringList($payload, 'locales');
         $channels = $this->parseStringList($payload, 'channels');
+        $assetUrls = $payload['asset_urls'] ?? false;
+        if (!\is_bool($assetUrls)) {
+            throw new BadRequestHttpException('asset_urls must be boolean.');
+        }
         $includeVariants = $payload['include_variants'] ?? true;
         if (!\is_bool($includeVariants)) {
             throw new BadRequestHttpException('include_variants must be boolean.');
@@ -128,6 +132,7 @@ final class SyncExportController
             locales: $locales,
             channels: $channels,
             includeVariants: $includeVariants,
+            assetUrls: $assetUrls,
             entityType: $selection->entityType,
             objectTypeId: $selection->objectTypeId,
         );

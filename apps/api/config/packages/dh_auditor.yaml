@@ -20,6 +20,8 @@ dh_auditor:
             ignored_columns:
                 - created_at
                 - updated_at
+                - public_token
+                - publicToken
             entities:
                 # Catalog SCHEMA — the most security-sensitive surface
                 # (an attribute redefinition reshapes what every channel

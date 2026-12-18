@@ -444,6 +444,7 @@ final class ExportBuilderTest extends TestCase
             relations: $relations,
             attributes: $attributes,
             attributePermissions: $permissions,
+            publicUrls: $this->createStub(\App\Asset\Contracts\Service\AssetPublicUrls::class),
         );
         $session = $this->newSessionWithTenant(['sku', 'related', 'category']);
 
@@ -559,6 +560,7 @@ final class ExportBuilderTest extends TestCase
             relations: $relations,
             attributes: $attributes,
             attributePermissions: $permissions,
+            publicUrls: $this->createStub(\App\Asset\Contracts\Service\AssetPublicUrls::class),
         );
     }
 

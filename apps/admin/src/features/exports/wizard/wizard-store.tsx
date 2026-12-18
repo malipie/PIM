@@ -36,6 +36,8 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
     }
     case 'SET_FORMAT':
       return { ...state, format: action.format, dirty: true };
+    case 'SET_ASSET_URLS':
+      return { ...state, assetUrls: action.assetUrls, dirty: true };
     case 'SET_PROFILE':
       return { ...state, profileId: action.profileId, dirty: true };
     case 'SET_FILTER':
@@ -79,6 +81,7 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
         entityType: action.entityType,
         objectTypeId: action.objectTypeId,
         format: action.format,
+        assetUrls: action.assetUrls ?? false,
         columns: action.columns,
         locales: action.locales,
         channels: action.channels,
@@ -92,6 +95,7 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
         profileId: action.profileId,
         profileName: action.profileName,
         format: action.format,
+        assetUrls: action.assetUrls ?? false,
         columns: action.columns,
         locales: action.locales,
         channels: action.channels,

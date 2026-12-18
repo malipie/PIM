@@ -21,6 +21,7 @@ export interface AssetMeta {
   kind: AssetKind;
   typeLabel: string;
   previewUrl: string | null;
+  publicUrl: string | null;
   sizeLabel: string | null;
   dims: string | null;
   folder: string | null;
@@ -71,6 +72,7 @@ export function toAssetMeta(asset: AssetEntry): AssetMeta {
     kind,
     typeLabel: KIND_META[kind].label,
     previewUrl: typeof attrs.previewUrl === 'string' ? attrs.previewUrl : null,
+    publicUrl: typeof attrs.publicUrl === 'string' ? attrs.publicUrl : null,
     sizeLabel: size !== null ? formatBytes(size) : null,
     dims: width !== null && height !== null ? `${width}×${height}` : null,
     folder,

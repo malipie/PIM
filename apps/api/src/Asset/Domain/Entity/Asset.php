@@ -58,6 +58,11 @@ class Asset extends AggregateRoot implements TenantScoped
 
     private string $mimeType;
 
+    /** Random capability independent of application signing keys and filenames. */
+    private string $publicToken;
+
+    private bool $publicEnabled;
+
     private int $size;
 
     /**
@@ -124,6 +129,8 @@ class Asset extends AggregateRoot implements TenantScoped
         $this->code = $code;
         $this->originalFilename = $originalFilename;
         $this->mimeType = $mimeType;
+        $this->publicToken = bin2hex(random_bytes(32));
+        $this->publicEnabled = str_starts_with($mimeType, 'image/');
         $this->size = $size;
         $this->storagePath = $storagePath;
         $this->contentHash = $contentHash;
@@ -194,6 +201,21 @@ class Asset extends AggregateRoot implements TenantScoped
     public function getMimeType(): string
     {
         return $this->mimeType;
+    }
+
+    public function getPublicToken(): string
+    {
+        return $this->publicToken;
+    }
+
+    public function isPublicEnabled(): bool
+    {
+        return $this->publicEnabled;
+    }
+
+    public function setPublicEnabled(bool $enabled): void
+    {
+        $this->publicEnabled = $enabled;
     }
 
     public function getSize(): int

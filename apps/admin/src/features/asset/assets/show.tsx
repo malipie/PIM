@@ -26,6 +26,7 @@ import { unwrapAttributesIndexed } from '@/lib/attributes-indexed';
 import { jsonFetch } from '@/lib/http';
 
 import { AssetEditDialog } from './AssetEditDialog';
+import { AssetPublicLink } from './AssetPublicLink';
 
 interface AssetDetail {
   id: string;
@@ -57,6 +58,7 @@ export function AssetShowPage() {
   const asset = result;
   const attrs = unwrapAttributesIndexed(asset.attributesIndexed);
   const previewUrl = typeof attrs.previewUrl === 'string' ? attrs.previewUrl : null;
+  const publicUrl = typeof attrs.publicUrl === 'string' ? attrs.publicUrl : null;
   const mime = typeof attrs.mime === 'string' ? attrs.mime : null;
   const filename = typeof attrs.filename === 'string' ? attrs.filename : asset.code;
   const altText = resolveLocalised(attrs.alt, i18n.language) ?? filename;
@@ -148,13 +150,29 @@ export function AssetShowPage() {
               )}
             </Row>
             {Object.entries(attrs)
-              .filter(([code]) => !['previewUrl', 'mime', 'filename', 'alt', 'tags'].includes(code))
+              .filter(
+                ([code]) =>
+                  !['previewUrl', 'publicUrl', 'mime', 'filename', 'alt', 'tags'].includes(code),
+              )
               .map(([code, value]) => (
                 <Row key={code} label={code}>
                   {formatValue(value)}
                 </Row>
               ))}
           </dl>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-5">
+          <AssetPublicLink
+            key={asset.id}
+            assetId={asset.id}
+            publicUrl={publicUrl}
+            onChanged={() => {
+              void query.refetch();
+            }}
+          />
         </CardContent>
       </Card>
 

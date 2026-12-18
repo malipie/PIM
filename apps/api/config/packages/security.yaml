@@ -108,6 +108,7 @@ security:
         # above. PUBLIC_ACCESS here means "no session required", not
         # "no credential required".
         - { path: '^/api/assets/[0-9a-f-]+/preview$', roles: PUBLIC_ACCESS }
+        - { path: '^/api/assets/public/[0-9a-fA-F-]{36}/[0-9a-f]{64}$', roles: PUBLIC_ACCESS }
         # XMLF-P3-05 — public feed URL handed to Google/Ceneo/Meta. No session:
         # the 192-bit token in the path IS the credential and the tenantId scopes
         # RLS before the lookup (same "token IS the auth factor" model as the

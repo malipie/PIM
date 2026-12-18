@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Asset\Presentation\Controller;
 
+use App\Asset\Application\AssetPublicUrlResolver;
 use App\Asset\Application\AssetUploader;
 use App\Asset\Application\Exception\DuplicateAssetException;
 use App\Asset\Application\MimeTypeWhitelist;
@@ -53,6 +54,7 @@ final class UploadAssetController
         private readonly ProductAssetLinker $productAssetLinker,
         private readonly int $maxImageBytes,
         private readonly int $maxPdfBytes,
+        private readonly AssetPublicUrlResolver $publicUrls,
     ) {
     }
 
@@ -197,6 +199,8 @@ final class UploadAssetController
             'id' => $asset->getId()->toRfc4122(),
             'code' => $asset->getCode(),
             'originalFilename' => $asset->getOriginalFilename(),
+            'publicUrl' => $this->publicUrls->forAsset($asset),
+            'publicEnabled' => $asset->isPublicEnabled(),
             'mimeType' => $asset->getMimeType(),
             'size' => $asset->getSize(),
             'width' => $asset->getWidth(),

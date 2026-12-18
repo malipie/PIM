@@ -41,6 +41,7 @@ final readonly class AssetMetadataUpdater
         ?string $code = null,
         ?array $tags = null,
         ?array $alt = null,
+        ?bool $publicEnabled = null,
     ): Asset {
         $tenant = $this->tenantContext->get();
         if (null === $tenant) {
@@ -66,6 +67,10 @@ final readonly class AssetMetadataUpdater
 
         if (null !== $changedCode || null !== $changedTags || null !== $alt) {
             $asset->trackMetadataUpdated($changedCode, $alt, $changedTags);
+        }
+
+        if (null !== $publicEnabled) {
+            $asset->setPublicEnabled($publicEnabled);
         }
 
         $this->em->flush();

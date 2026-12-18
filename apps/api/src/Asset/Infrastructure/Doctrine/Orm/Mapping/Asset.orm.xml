@@ -11,6 +11,7 @@
         <unique-constraints>
             <unique-constraint name="assets_tenant_code_uniq" columns="tenant_id,code"/>
             <unique-constraint name="assets_object_id_uniq" columns="object_id"/>
+            <unique-constraint name="assets_public_token_uniq" columns="public_token"/>
             <!-- Partial UNIQUE on (tenant_id, content_hash) is created in
                  the migration with `WHERE content_hash IS NOT NULL` — Doctrine
                  ORM XML cannot express partial indexes so we mirror the
@@ -38,6 +39,10 @@
 
         <field name="originalFilename" type="string" length="255" column="original_filename"/>
         <field name="mimeType" type="string" length="128" column="mime_type"/>
+        <field name="publicToken" type="string" length="64" column="public_token"/>
+        <field name="publicEnabled" type="boolean" column="public_enabled">
+            <options><option name="default">false</option></options>
+        </field>
         <field name="size" type="bigint"/>
 
         <field name="contentHash" type="string" length="64" column="content_hash" nullable="true"/>

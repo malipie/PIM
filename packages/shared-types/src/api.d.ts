@@ -1788,6 +1788,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assets/public/{tenantId}/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api assets public tenantId token
+         * @description Public original file. The opaque path token is a permanent capability; no Authorization header is required. Disabled or deleted assets return 404.
+         */
+        get: operations["api_assets_public_tenantid_token_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /**
+         * Api assets public tenantId token
+         * @description Public original file. The opaque path token is a permanent capability; no Authorization header is required. Disabled or deleted assets return 404.
+         */
+        head: operations["api_assets_public_tenantid_token_head"];
+        patch?: never;
+        trace?: never;
+    };
     "/api/assets/upload": {
         parameters: {
             query?: never;
@@ -1820,6 +1844,26 @@ export interface paths {
          * @description Custom controller route.
          */
         get: operations["api_assets_id_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assets/{id}/public-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api assets id public url
+         * @description Custom controller route.
+         */
+        get: operations["api_assets_id_public_url_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -16277,6 +16321,90 @@ export interface operations {
             };
         };
     };
+    api_assets_public_tenantid_token_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Original file or HEAD metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description File unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_assets_public_tenantid_token_head: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Original file or HEAD metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description File unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     api_assets_upload_post: {
         parameters: {
             query?: never;
@@ -16303,6 +16431,33 @@ export interface operations {
         };
     };
     api_assets_id_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_assets_id_public_url_get: {
         parameters: {
             query?: never;
             header?: never;

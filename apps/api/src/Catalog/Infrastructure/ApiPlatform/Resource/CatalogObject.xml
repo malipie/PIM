@@ -354,6 +354,7 @@
             <operation class="ApiPlatform\Metadata\Get"
                        uriTemplate="/assets/{id}{._format}"
                        name="assets_get"
+                       provider="App\Catalog\Infrastructure\ApiPlatform\State\CatalogObjectLocaleOverlayProvider"
                        security="is_granted('READ', object)">
                 <extraProperties>
                     <values>

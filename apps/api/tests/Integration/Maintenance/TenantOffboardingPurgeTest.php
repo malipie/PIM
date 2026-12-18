@@ -332,16 +332,17 @@ final class TenantOffboardingPurgeTest extends KernelTestCase
             <<<'SQL'
                 INSERT INTO assets
                     (id, tenant_id, code, original_filename, mime_type, size, metadata, storage_path,
-                     created_at, tags, thumbnails_status)
+                     created_at, tags, thumbnails_status, public_token)
                 VALUES
                     (:id, :t, :code, 'photo.jpg', 'image/jpeg', 1234, '{}'::jsonb, :path,
-                     NOW(), '[]'::jsonb, 'pending')
+                     NOW(), '[]'::jsonb, 'pending', :publicToken)
                 SQL,
             [
                 'id' => $assetId,
                 't' => $t,
                 'code' => 'asset-'.$suffix,
                 'path' => $t.'/'.$assetId.'/original.jpg',
+                'publicToken' => bin2hex(random_bytes(32)),
             ],
         );
 

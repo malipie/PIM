@@ -1459,6 +1459,15 @@
       "format": "Format",
       "size": "Rozmiar"
     },
+    "public_link": {
+      "title": "Stały publiczny adres URL",
+      "copy": "Kopiuj stały URL",
+      "help": "Każdy, kto zna adres, może pobrać oryginalny plik. Link nie wygasa.",
+      "disabled": "Publiczny dostęp jest wyłączony.",
+      "enable": "Udostępnij publicznie",
+      "disable": "Wyłącz publiczny dostęp",
+      "copy_error": "Nie udało się skopiować adresu."
+    },
     "drawer": {
       "format": "Format",
       "size": "Rozmiar",
@@ -3914,6 +3923,8 @@
         "gsheets": "Arkusz w chmurze",
         "pdf": "Katalog / cennik"
       },
+      "asset_urls": "Eksportuj stałe publiczne URL multimediów zamiast identyfikatorów",
+      "xml_asset_urls": "XML zawiera stałe publiczne URL udostępnionych multimediów.",
       "step2_scope_title": "Zakres danych (filtrowanie)",
       "preflight_badge": "Do wyeksportowania: {{count}}",
       "cap_exceeded": "Przekroczono limit {{cap}} — zawęź filtry",

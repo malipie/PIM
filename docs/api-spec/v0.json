@@ -11894,6 +11894,110 @@
                 "x-cortex-permission": "asset.delete | multimedia.delete"
             }
         },
+        "/api/assets/public/{tenantId}/{token}": {
+            "get": {
+                "operationId": "api_assets_public_tenantid_token_get",
+                "tags": [
+                    "assets"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Original file or HEAD metadata"
+                    },
+                    "304": {
+                        "description": "Not modified"
+                    },
+                    "404": {
+                        "description": "File unavailable"
+                    },
+                    "429": {
+                        "description": "Rate limit exceeded"
+                    }
+                },
+                "summary": "Api assets public tenantId token",
+                "description": "Public original file. The opaque path token is a permanent capability; no Authorization header is required. Disabled or deleted assets return 404.",
+                "parameters": [
+                    {
+                        "name": "tenantId",
+                        "in": "path",
+                        "description": "",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    },
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "description": "",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ],
+                "security": [],
+                "x-pim-source": "custom-route",
+                "x-cortex-permission": false
+            },
+            "head": {
+                "operationId": "api_assets_public_tenantid_token_head",
+                "tags": [
+                    "assets"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Original file or HEAD metadata"
+                    },
+                    "304": {
+                        "description": "Not modified"
+                    },
+                    "404": {
+                        "description": "File unavailable"
+                    },
+                    "429": {
+                        "description": "Rate limit exceeded"
+                    }
+                },
+                "summary": "Api assets public tenantId token",
+                "description": "Public original file. The opaque path token is a permanent capability; no Authorization header is required. Disabled or deleted assets return 404.",
+                "parameters": [
+                    {
+                        "name": "tenantId",
+                        "in": "path",
+                        "description": "",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    },
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "description": "",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ],
+                "security": [],
+                "x-pim-source": "custom-route",
+                "x-cortex-permission": false
+            }
+        },
         "/api/assets/upload": {
             "post": {
                 "operationId": "api_assets_upload_post",
@@ -11957,6 +12061,45 @@
                 ],
                 "x-pim-source": "custom-route",
                 "x-cortex-permission": false
+            }
+        },
+        "/api/assets/{id}/public-url": {
+            "get": {
+                "operationId": "api_assets_id_public_url_get",
+                "tags": [
+                    "assets"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "summary": "Api assets id public url",
+                "description": "Custom controller route.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ],
+                "security": [
+                    {
+                        "JWT": []
+                    }
+                ],
+                "x-pim-source": "custom-route",
+                "x-cortex-permission": "asset.read | multimedia.view"
             }
         },
         "/api/attribute_groups/{groupId}/attributes/bulk-attach": {

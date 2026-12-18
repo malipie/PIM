@@ -74,6 +74,8 @@ class ExportSession extends AggregateRoot implements TenantScoped
 
     private bool $includeVariants = true;
 
+    private bool $assetUrls = false;
+
     #[Assert\PositiveOrZero]
     private int $targetCount = 0;
 
@@ -116,6 +118,7 @@ class ExportSession extends AggregateRoot implements TenantScoped
         ExportEntityType $entityType = ExportEntityType::Product,
         ?Uuid $objectTypeId = null,
         ?Uuid $id = null,
+        bool $assetUrls = false,
     ) {
         $this->id = $id ?? Uuid::v7();
         $this->userId = $userId;
@@ -132,6 +135,7 @@ class ExportSession extends AggregateRoot implements TenantScoped
         $this->locales = $locales;
         $this->channels = $channels;
         $this->includeVariants = $includeVariants;
+        $this->assetUrls = $assetUrls;
         $this->startedAt = new DateTimeImmutable();
     }
 
@@ -241,6 +245,11 @@ class ExportSession extends AggregateRoot implements TenantScoped
     public function includesVariants(): bool
     {
         return $this->includeVariants;
+    }
+
+    public function usesAssetUrls(): bool
+    {
+        return ExportFormat::Xml === $this->getFormat() || $this->assetUrls;
     }
 
     public function getTargetCount(): int

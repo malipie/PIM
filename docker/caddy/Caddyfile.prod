@@ -32,9 +32,12 @@
         Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
         Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
         Cross-Origin-Opener-Policy "same-origin"
-        Cross-Origin-Resource-Policy "same-origin"
         -Server
         -X-Powered-By
+    }
+    # Published media supplies its own cross-origin embedding policy.
+    header {
+        ?Cross-Origin-Resource-Policy "same-origin"
     }
 }
 
@@ -65,6 +68,18 @@
     # #2729 — metrics stay internal-only.
     handle /api/metrics* {
         respond 404
+    }
+
+    # Public original media is intentionally embeddable on partner sites.
+    handle /api/assets/public/* {
+        header {
+            >Cross-Origin-Resource-Policy "cross-origin"
+            >Content-Security-Policy "sandbox; default-src 'none'; img-src data:"
+        }
+        request_body {
+            max_size 150MB
+        }
+        reverse_proxy {args[0]}:80
     }
 
     handle /api* {

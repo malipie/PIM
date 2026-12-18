@@ -119,6 +119,16 @@ final class ValueSerializerTest extends TestCase
     }
 
     #[Test]
+    public function publicAssetUrlsPreserveGalleryOrderAndOmitUnpublishedFiles(): void
+    {
+        $serializer = new ValueSerializer();
+        $value = $this->valueWithPayload(AttributeType::Asset, ['asset_id' => ['a', 'missing', 'b']]);
+        self::assertSame('a|missing|b', $serializer->serialize($value));
+        self::assertSame('https://pim.example/a|https://pim.example/b', $serializer->serialize($value, ['a' => 'https://pim.example/a', 'b' => 'https://pim.example/b']));
+        self::assertSame('', $serializer->serialize($value, []));
+    }
+
+    #[Test]
     public function selectReturnsOptionCode(): void
     {
         $serializer = new ValueSerializer();

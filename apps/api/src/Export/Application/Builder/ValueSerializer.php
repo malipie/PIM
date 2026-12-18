@@ -16,8 +16,7 @@ use DateTimeInterface;
  *   - NULL or missing key → empty string ("blank cell" — §8.1).
  *   - Multiselect / list → pipe-separated tokens (§8.2 default;
  *     reimport side lands with IMP-17 #603).
- *   - Asset → asset_id (CDN URL minting deferred to EXP-08; pairs with
- *     IMP-18 #604 path-based lookup).
+ *   - Asset → asset_id for round-trip exports, public URLs in XML or explicit URL mode.
  *   - Boolean → "true" / "false" (export-friendly literals; Excel
  *     interprets them as text, NOT booleans — round-trip safe).
  *
@@ -36,8 +35,10 @@ final class ValueSerializer
      * Returns an empty string when the payload is empty / null — matches
      * PRD §8.1 "blank cell" default. Excel reads it as no value; the
      * round-trip reimport interprets it as "do not change".
+     *
+     * @param array<string, string>|null $publicAssetUrls null retains UUIDs; a map enables URL mode
      */
-    public function serialize(?ObjectValue $value): string
+    public function serialize(?ObjectValue $value, ?array $publicAssetUrls = null): string
     {
         if (null === $value) {
             return '';
@@ -63,9 +64,26 @@ final class ValueSerializer
             AttributeType::Multiselect => $this->multiSelect($payload),
             AttributeType::Price => $this->price($payload),
             AttributeType::Metric => $this->metric($payload),
-            AttributeType::Asset => $this->pickKey($payload, 'asset_id'),
+            AttributeType::Asset => $this->assetValue($payload['asset_id'] ?? null, $publicAssetUrls),
             AttributeType::Relation, AttributeType::Reference => $this->pickKey($payload, 'object_id'),
         };
+    }
+
+    /** @param array<string, string>|null $publicAssetUrls */
+    private function assetValue(mixed $value, ?array $publicAssetUrls): string
+    {
+        if (null === $publicAssetUrls) {
+            return $this->stringify($value);
+        }
+        $ids = \is_array($value) ? $value : [$value];
+        $urls = [];
+        foreach ($ids as $id) {
+            if (\is_string($id) && isset($publicAssetUrls[$id])) {
+                $urls[] = $publicAssetUrls[$id];
+            }
+        }
+
+        return implode(self::MULTI_VALUE_GLUE, $urls);
     }
 
     /**

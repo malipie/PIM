@@ -218,6 +218,7 @@ final class ExportSessionController
             locales: $source->getLocales(),
             channels: $source->getChannels(),
             includeVariants: $source->includesVariants(),
+            assetUrls: $source->usesAssetUrls(),
             entityType: $source->getEntityType(),
             objectTypeId: $source->getObjectTypeId(),
         );
@@ -395,6 +396,7 @@ final class ExportSessionController
             locales: $this->stringArrayOrNull($config['locales'] ?? null),
             channels: $this->stringArrayOrNull($config['channels'] ?? null),
             includeVariants: \is_bool($config['include_variants'] ?? null) ? $config['include_variants'] : true,
+            assetUrls: \is_bool($config['asset_urls'] ?? null) && $config['asset_urls'],
             entityType: $profile->getEntityType(),
             objectTypeId: $profile->getObjectTypeId(),
         );
@@ -483,6 +485,7 @@ final class ExportSessionController
             'locales' => $session->getLocales(),
             'channels' => $session->getChannels(),
             'include_variants' => $session->includesVariants(),
+            'asset_urls' => $session->usesAssetUrls(),
             'file_size_bytes' => $session->getFileSizeBytes(),
         ];
     }

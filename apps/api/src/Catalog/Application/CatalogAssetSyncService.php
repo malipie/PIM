@@ -45,6 +45,7 @@ final readonly class CatalogAssetSyncService implements CatalogAssetSync
         Uuid $assetId,
         string $code,
         array $indexedAttributes,
+        ?Uuid $linkedObjectId = null,
     ): Uuid {
         $tenant = $this->tenantContext->get();
         if (null === $tenant) {
@@ -56,8 +57,15 @@ final readonly class CatalogAssetSyncService implements CatalogAssetSync
             throw new RuntimeException('Built-in Asset ObjectType is missing for current tenant.');
         }
 
-        $existing = $this->catalogObjects->findByCode($code, ObjectKind::Asset, $tenant);
+        // Asset codes are editable. Keep the existing CatalogObject identity
+        // so references and public URLs survive rename as well as thumbnails.
+        $existing = null !== $linkedObjectId ? $this->catalogObjects->findById($linkedObjectId) : null;
+        $existing ??= $this->catalogObjects->findByCode($code, ObjectKind::Asset, $tenant);
         if (null !== $existing) {
+            if (ObjectKind::Asset !== $existing->getKind() || true !== $existing->getTenant()?->getId()->equals($tenant->getId())) {
+                throw new RuntimeException('Invalid linked catalog asset.');
+            }
+            $existing->renameAssetCode($code);
             $existing->updateAttributeIndex($indexedAttributes);
             $this->em->flush();
 

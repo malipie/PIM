@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Asset\Presentation\Controller;
 
+use App\Asset\Application\AssetPublicUrlResolver;
 use App\Asset\Contracts\Service\AssetPreviewSigner;
 use App\Asset\Domain\Entity\Asset;
 use App\Asset\Domain\Repository\AssetRepositoryInterface;
@@ -40,6 +41,7 @@ final readonly class ProductAssetsController
         private AssetRepositoryInterface $assets,
         private ProductAssetLinker $linker,
         private AssetPreviewSigner $previewUrlSigner,
+        private AssetPublicUrlResolver $publicUrls,
     ) {
     }
 
@@ -165,6 +167,8 @@ final readonly class ProductAssetsController
             'id' => $asset->getId()->toRfc4122(),
             'code' => $asset->getCode(),
             'originalFilename' => $asset->getOriginalFilename(),
+            'publicUrl' => $this->publicUrls->forAsset($asset),
+            'publicEnabled' => $asset->isPublicEnabled(),
             'mimeType' => $asset->getMimeType(),
             'size' => $asset->getSize(),
             'width' => $asset->getWidth(),

@@ -153,6 +153,7 @@ final readonly class AssetThumbnailHandler
         $this->catalogAssetSync->syncFromUploadedAsset(
             assetId: $asset->getId(),
             code: $asset->getCode(),
+            linkedObjectId: $asset->getObjectId(),
             indexedAttributes: [
                 'mime' => $asset->getMimeType(),
                 'filename' => $asset->getOriginalFilename(),

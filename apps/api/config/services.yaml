@@ -254,6 +254,12 @@ services:
     App\Asset\Contracts\Service\AssetPreviewSigner:
         alias: App\Asset\Application\AssetPreviewUrlSigner
 
+    App\Asset\Contracts\Service\AssetPublicUrls: '@App\Asset\Application\AssetPublicUrlResolver'
+
+    App\Asset\Presentation\Controller\PublicAssetController:
+        arguments:
+            $assetsStorage: '@assets.storage'
+
     # AGENT-P2-01 (#1958) — grounding seam for cross-BC consumers (the
     # agent's search_catalog tool): explicit alias so the Contracts
     # interface resolves without importing Search internals.

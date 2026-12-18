@@ -70,6 +70,9 @@
             </options>
         </field>
 
+        <field name="assetUrls" type="boolean" column="asset_urls">
+            <options><option name="default">false</option></options>
+        </field>
         <field name="includeVariants" type="boolean" column="include_variants">
             <options>
                 <option name="default">true</option>

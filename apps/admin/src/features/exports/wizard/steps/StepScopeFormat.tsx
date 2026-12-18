@@ -33,6 +33,7 @@ interface ProfileRow {
     channels?: string[] | null;
     default_target_scope?: string;
     include_variants?: boolean;
+    asset_urls?: boolean;
     filter?: FilterDsl | null;
   };
 }
@@ -124,6 +125,7 @@ export function StepScopeFormat() {
       filterDsl,
       targetScope: filterDsl === null ? 'all' : 'filter',
       includeVariants: profile.config.include_variants ?? true,
+      assetUrls: profile.config.asset_urls ?? false,
     });
     filterState.setConditions([]);
     toast.success(t('exports.wizard.profile_loaded', { name: profile.name }));
@@ -190,6 +192,23 @@ export function StepScopeFormat() {
             )),
           ]}
         </SelectableCardGroup>
+        {filterable &&
+          (state.format === 'xml' ? (
+            <p className="mt-3 text-xs text-muted-foreground">
+              {t('exports.wizard.xml_asset_urls')}
+            </p>
+          ) : (
+            <label className="mt-3 flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={state.assetUrls}
+                onChange={(event) =>
+                  dispatch({ type: 'SET_ASSET_URLS', assetUrls: event.target.checked })
+                }
+              />
+              {t('exports.wizard.asset_urls')}
+            </label>
+          ))}
       </section>
 
       <section className="rounded-2xl border border-zinc-200 bg-surface p-7 shadow-card">

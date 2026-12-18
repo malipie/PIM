@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Catalog\Application;
 
 use App\Asset\Contracts\Service\AssetPreviewSigner;
+use App\Asset\Contracts\Service\AssetPublicUrls;
 use App\Catalog\Domain\Entity\CatalogObject;
+use App\Shared\Domain\Tenant;
 
 use const PHP_URL_QUERY;
 
@@ -39,10 +41,12 @@ final readonly class AssetPreviewUrlReadOverlay
 
     public function __construct(
         private AssetPreviewSigner $signer,
+        private AssetPublicUrls $publicUrls,
     ) {
     }
 
-    public function apply(CatalogObject $object): CatalogObject
+    /** @param array<string, string>|null $publicUrls Preloaded collection map. */
+    public function apply(CatalogObject $object, ?array $publicUrls = null): CatalogObject
     {
         $indexed = $object->getAttributesIndexed();
         if (!\array_key_exists(self::PREVIEW_KEY, $indexed)) {
@@ -53,29 +57,61 @@ final readonly class AssetPreviewUrlReadOverlay
 
         // `previewUrl` is stored as a bare string, but tolerate the
         // envelope `{value: …}` shape some writers use.
-        $tenantId = $object->getTenant()?->getId()->toRfc4122();
+        $tenant = $object->getTenant();
+        $tenantId = $tenant?->getId()->toRfc4122();
+        $objectId = $object->getId()->toRfc4122();
 
         if (\is_string($value)) {
-            $signed = $this->signPath($value, $object->getId()->toRfc4122(), $tenantId);
-            if (null === $signed) {
-                return $object;
+            $signed = $this->signPath($value, $objectId, $tenantId);
+            if (null !== $signed) {
+                $indexed[self::PREVIEW_KEY] = $signed;
             }
-            $indexed[self::PREVIEW_KEY] = $signed;
         } elseif (\is_array($value) && isset($value['value']) && \is_string($value['value'])) {
-            $signed = $this->signPath($value['value'], $object->getId()->toRfc4122(), $tenantId);
-            if (null === $signed) {
-                return $object;
+            $signed = $this->signPath($value['value'], $objectId, $tenantId);
+            if (null !== $signed) {
+                $value['value'] = $signed;
+                $indexed[self::PREVIEW_KEY] = $value;
             }
-            $value['value'] = $signed;
-            $indexed[self::PREVIEW_KEY] = $value;
         } else {
             return $object;
+        }
+
+        if ($tenant instanceof Tenant) {
+            $publicUrls ??= $this->publicUrls->resolve([$objectId], $tenant);
+            $indexed['publicUrl'] = $publicUrls[$objectId] ?? null;
         }
 
         $copy = clone $object;
         $copy->overlayAttributesIndexedForRead($indexed);
 
         return $copy;
+    }
+
+    /**
+     * @param list<CatalogObject> $objects
+     *
+     * @return list<CatalogObject>
+     */
+    public function applyBatch(array $objects): array
+    {
+        $idsByTenant = [];
+        $tenants = [];
+        foreach ($objects as $object) {
+            $tenant = $object->getTenant();
+            if (!$tenant instanceof Tenant || !\array_key_exists(self::PREVIEW_KEY, $object->getAttributesIndexed())) {
+                continue;
+            }
+            $id = $tenant->getId()->toRfc4122();
+            $tenants[$id] = $tenant;
+            $idsByTenant[$id][] = $object->getId()->toRfc4122();
+        }
+
+        $urls = [];
+        foreach ($idsByTenant as $id => $ids) {
+            $urls += $this->publicUrls->resolve($ids, $tenants[$id]);
+        }
+
+        return array_map(fn (CatalogObject $object): CatalogObject => $this->apply($object, $urls), $objects);
     }
 
     /**

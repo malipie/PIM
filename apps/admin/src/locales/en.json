@@ -1445,6 +1445,15 @@
       "format": "Format",
       "size": "Size"
     },
+    "public_link": {
+      "title": "Permanent public URL",
+      "copy": "Copy permanent URL",
+      "help": "Anyone with the URL can download the original file. The link does not expire.",
+      "disabled": "Public access is disabled.",
+      "enable": "Enable public access",
+      "disable": "Disable public access",
+      "copy_error": "Could not copy the URL."
+    },
     "drawer": {
       "format": "Format",
       "size": "Size",
@@ -3894,6 +3903,8 @@
         "gsheets": "Cloud spreadsheet",
         "pdf": "Catalog / price list"
       },
+      "asset_urls": "Export permanent public media URLs instead of IDs",
+      "xml_asset_urls": "XML includes permanent public URLs for published media.",
       "step2_scope_title": "Data scope (filtering)",
       "preflight_badge": "To export: {{count}}",
       "cap_exceeded": "Limit of {{cap}} exceeded — narrow the filters",
