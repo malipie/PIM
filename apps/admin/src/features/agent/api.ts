@@ -7,6 +7,8 @@ import { jsonFetch } from '@/lib/http';
 
 export type AgentRunStatus =
   | 'planning'
+  | 'bulk_running'
+  | 'paused_budget'
   | 'awaiting_input'
   | 'awaiting_approval'
   | 'committing'
@@ -24,6 +26,12 @@ export interface AgentRunSummary {
   model: string | null;
   pending_change_batch_id: string | null;
   affected_count: number | null;
+  bulk_progress?: {
+    total: number;
+    processed: number;
+    affected: number;
+    resume_at: string | null;
+  } | null;
   bulk_operation_id: string | null;
   tokens_input: number;
   tokens_output: number;
@@ -91,7 +99,8 @@ export interface ContentCostEstimate {
   output_tokens_per_product: number;
   est_input_tokens: number;
   est_output_tokens: number;
-  est_cost_usd: string;
+  est_billing_tokens: number;
+  available_billing_tokens: number | null;
   model: string;
 }
 
@@ -112,11 +121,17 @@ export function previewContentCost(
   productCount: number,
   mode: BulkContentMode,
   recipeId?: string,
+  locale?: string,
 ): Promise<ContentCostEstimate> {
   return jsonFetch<ContentCostEstimate>('/api/agent/content/cost-preview', {
     ...JSON_OPTS,
     method: 'POST',
-    body: { product_count: productCount, mode, ...(recipeId ? { recipe_id: recipeId } : {}) },
+    body: {
+      product_count: productCount,
+      mode,
+      ...(recipeId ? { recipe_id: recipeId } : {}),
+      ...(locale ? { locale } : {}),
+    },
   });
 }
 
@@ -129,6 +144,7 @@ export function bulkGenerateContent(input: {
   mode: BulkContentMode;
   selectedIds: string[];
   recipeId?: string;
+  locale?: string;
 }): Promise<BulkGenerateContentResult> {
   return jsonFetch<BulkGenerateContentResult>('/api/agent/content/bulk-generate', {
     ...JSON_OPTS,
@@ -138,6 +154,7 @@ export function bulkGenerateContent(input: {
       mode: input.mode,
       selected_ids: input.selectedIds,
       ...(input.recipeId ? { recipe_id: input.recipeId } : {}),
+      ...(input.locale ? { locale: input.locale } : {}),
     },
   });
 }
@@ -197,6 +214,14 @@ export function rollbackAgentRun(id: string): Promise<AgentRunSummary> {
 
 export function cancelAgentRun(id: string): Promise<AgentRunSummary> {
   return jsonFetch<AgentRunSummary>(`/api/agent/runs/${id}/cancel`, {
+    ...JSON_OPTS,
+    method: 'POST',
+    body: {},
+  });
+}
+
+export function finishAgentBulkRun(id: string): Promise<AgentRunSummary> {
+  return jsonFetch<AgentRunSummary>(`/api/agent/runs/${id}/finish-bulk`, {
     ...JSON_OPTS,
     method: 'POST',
     body: {},
@@ -272,7 +297,7 @@ export function getAgentCapabilities(): Promise<AgentCapabilities> {
 }
 
 export function isRunBusy(status: AgentRunStatus): boolean {
-  return status === 'planning' || status === 'committing';
+  return status === 'planning' || status === 'bulk_running' || status === 'committing';
 }
 
 export function isRunTerminal(status: AgentRunStatus): boolean {

@@ -12,6 +12,8 @@ use DateTimeImmutable;
 use LogicException;
 use Symfony\Component\Uid\Uuid;
 
+use const DATE_ATOM;
+
 /**
  * AGENT-P1-01 (#1953) — one agent run: intent + view context in,
  * plan/proposal out, human decision, optional rollback (PRD 5.8).
@@ -39,6 +41,9 @@ class AgentRun implements TenantScoped
     private ?Uuid $pendingChangeBatchId = null;
     private ?Uuid $bulkOperationId = null;
     private ?int $affectedCount = null;
+    private ?int $bulkTotal = null;
+    private int $bulkProcessed = 0;
+    private ?DateTimeImmutable $bulkResumeAt = null;
     private int $tokensInput = 0;
     private int $tokensOutput = 0;
     private int $cacheReadTokens = 0;
@@ -246,6 +251,55 @@ class AgentRun implements TenantScoped
         $this->cacheCreationTokens += max(0, $cacheCreationTokens);
     }
 
+    public function initializeBulk(Uuid $batchId, int $total): void
+    {
+        if (null !== $this->bulkTotal) {
+            return;
+        }
+        $this->pendingChangeBatchId = $batchId;
+        $this->bulkTotal = $total;
+        $this->status = AgentRunStatus::BulkRunning;
+        $this->affectedCount = 0;
+    }
+
+    public function getBulkProcessed(): int
+    {
+        return $this->bulkProcessed;
+    }
+
+    /** @return array{total: int, processed: int, affected: int, resume_at: ?string}|null */
+    public function bulkProgress(): ?array
+    {
+        return null === $this->bulkTotal ? null : [
+            'total' => $this->bulkTotal,
+            'processed' => $this->bulkProcessed,
+            'affected' => $this->affectedCount ?? 0,
+            'resume_at' => $this->bulkResumeAt?->format(DATE_ATOM),
+        ];
+    }
+
+    public function resumeBulk(): void
+    {
+        $this->assertNotTerminal();
+        $this->status = AgentRunStatus::BulkRunning;
+        $this->bulkResumeAt = null;
+        $this->errorMessage = null;
+    }
+
+    public function recordBulkProduct(bool $materialized): void
+    {
+        ++$this->bulkProcessed;
+        $this->affectedCount = ($this->affectedCount ?? 0) + (int) $materialized;
+    }
+
+    public function pauseForBudget(DateTimeImmutable $resumeAt, string $message): void
+    {
+        $this->assertNotTerminal();
+        $this->status = AgentRunStatus::PausedBudget;
+        $this->bulkResumeAt = $resumeAt;
+        $this->errorMessage = $message;
+    }
+
     public function markAwaitingInput(): void
     {
         $this->assertNotTerminal();
@@ -256,12 +310,16 @@ class AgentRun implements TenantScoped
     {
         $this->assertNotTerminal();
         $this->status = AgentRunStatus::Planning;
+        $this->bulkResumeAt = null;
+        $this->errorMessage = null;
     }
 
     public function markAwaitingApproval(Uuid $pendingChangeBatchId, int $affectedCount): void
     {
         $this->assertNotTerminal();
         $this->status = AgentRunStatus::AwaitingApproval;
+        $this->bulkResumeAt = null;
+        $this->errorMessage = null;
         $this->pendingChangeBatchId = $pendingChangeBatchId;
         $this->affectedCount = $affectedCount;
     }
@@ -292,6 +350,7 @@ class AgentRun implements TenantScoped
     public function markCancelled(): void
     {
         $this->status = AgentRunStatus::Cancelled;
+        $this->bulkResumeAt = null;
         $this->completedAt = new DateTimeImmutable();
     }
 

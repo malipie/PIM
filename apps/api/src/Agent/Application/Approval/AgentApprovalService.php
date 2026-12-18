@@ -18,6 +18,7 @@ use App\Shared\Application\TenantContext;
 use App\Shared\Contracts\Event\AgentRunCompleted;
 use App\Shared\Domain\Tenant;
 use App\Shared\Infrastructure\Doctrine\RlsTenantGuard;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use LogicException;
@@ -249,28 +250,62 @@ final readonly class AgentApprovalService
     {
         $run = $this->load($runId);
 
-        if (AgentRunStatus::Cancelled === $run->getStatus()) {
+        $changed = $this->entityManager->getConnection()->transactional(function () use (&$run): bool {
+            if (null !== $run->bulkProgress()) {
+                $this->entityManager->refresh($run, LockMode::PESSIMISTIC_WRITE);
+            }
+            if (AgentRunStatus::Cancelled === $run->getStatus()) {
+                return false;
+            }
+
+            if (AgentRunStatus::Committing === $run->getStatus() || $run->getStatus()->isTerminal()) {
+                throw ApprovalConflictException::cannotCancel($run->getStatus()->value);
+            }
+
+            $batchId = $run->getPendingChangeBatchId();
+            if ($batchId instanceof Uuid) {
+                $this->pendingChanges->expire($batchId);
+                $run = $this->load($run->getId());
+            }
+
+            $this->reassertRls();
+            $run->markCancelled();
+            $this->entityManager->flush();
+
+            return true;
+        });
+        if (!$changed) {
             return $run;
         }
-
-        if (AgentRunStatus::Committing === $run->getStatus() || $run->getStatus()->isTerminal()) {
-            throw ApprovalConflictException::cannotCancel($run->getStatus()->value);
-        }
-
         $batchId = $run->getPendingChangeBatchId();
-        if ($batchId instanceof Uuid) {
-            $this->pendingChanges->expire($batchId);
-        }
-
-        $this->reassertRls();
-        $run->markCancelled();
-        $this->entityManager->flush();
         $this->publisher->status($run);
 
         $this->auditor->recordAgentAction('agent_run_cancelled', $run->getId()->toRfc4122(), $run->getUserId()->toRfc4122(), [
             'pending_change_batch_id' => $batchId?->toRfc4122(),
         ]);
         $this->announceCompletion($run);
+
+        return $run;
+    }
+
+    /** Stop generating more products and hand the existing proposals to approval. */
+    public function finishBulk(Uuid $runId): AgentRun
+    {
+        $run = $this->load($runId);
+        $this->entityManager->getConnection()->transactional(function () use ($run): void {
+            $this->entityManager->refresh($run, LockMode::PESSIMISTIC_WRITE);
+            if (AgentRunStatus::AwaitingApproval === $run->getStatus() && null !== $run->bulkProgress()) {
+                return;
+            }
+            $batch = $run->getPendingChangeBatchId();
+            $affected = $run->getAffectedCount() ?? 0;
+            if (!\in_array($run->getStatus(), [AgentRunStatus::BulkRunning, AgentRunStatus::PausedBudget], true) || !$batch instanceof Uuid || $affected <= 0) {
+                throw ApprovalConflictException::cannotFinishBulk();
+            }
+            $run->markAwaitingApproval($batch, $affected);
+            $this->entityManager->flush();
+        });
+        $this->publisher->status($run);
 
         return $run;
     }

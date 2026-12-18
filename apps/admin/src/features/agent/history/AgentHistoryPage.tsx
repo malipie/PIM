@@ -17,17 +17,21 @@ import {
   type AgentRunStatus,
   type AgentRunSummary,
   cancelAgentRun,
+  finishAgentBulkRun,
   getAgentRun,
   isRunTerminal,
   listAgentRuns,
   rollbackAgentRun,
 } from '@/features/agent/api';
+import { BulkRunProgress } from '@/features/agent/BulkRunProgress';
 import { OPEN_AGENT_CHAT_EVENT } from '@/features/agent/chat/AgentChatSheet';
 import { httpErrorDetail } from '@/lib/http';
 import { cn } from '@/lib/utils';
 
 const STATUS_TONES: Record<AgentRunStatus, string> = {
   planning: 'bg-blue-100 text-blue-900',
+  bulk_running: 'bg-blue-100 text-blue-900',
+  paused_budget: 'bg-amber-100 text-amber-900',
   awaiting_input: 'bg-amber-100 text-amber-900',
   awaiting_approval: 'bg-purple-100 text-purple-900',
   committing: 'bg-blue-100 text-blue-900',
@@ -72,6 +76,23 @@ export function AgentHistoryPage() {
     void reload();
   }, [reload]);
 
+  const hasActiveBulk = runs.some(
+    (run) =>
+      run.bulk_progress &&
+      !isRunTerminal(run.status) &&
+      run.status !== 'awaiting_approval' &&
+      run.status !== 'awaiting_input',
+  );
+  useEffect(() => {
+    if (!hasActiveBulk) return;
+    const timer = window.setInterval(() => {
+      void listAgentRuns(1, 50)
+        .then((response) => setRuns(response.items))
+        .catch(() => undefined);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [hasActiveBulk]);
+
   const toggle = async (run: AgentRunSummary) => {
     if (expanded === run.id) {
       setExpanded(null);
@@ -109,6 +130,18 @@ export function AgentHistoryPage() {
     setRollbackError(null);
     try {
       await cancelAgentRun(run.id);
+      await reload();
+    } catch (error) {
+      setRollbackError(httpErrorDetail(error) ?? String(error));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const finishBulk = async (run: AgentRunSummary) => {
+    setBusyId(run.id);
+    try {
+      await finishAgentBulkRun(run.id);
       await reload();
     } catch (error) {
       setRollbackError(httpErrorDetail(error) ?? String(error));
@@ -251,6 +284,11 @@ export function AgentHistoryPage() {
                   </Button>
                 )}
               </div>
+              {run.bulk_progress && (
+                <div className="px-3 pb-3">
+                  <BulkRunProgress run={run} onFinish={() => void finishBulk(run)} />
+                </div>
+              )}
               {expanded === run.id && (
                 <div
                   className="border-t border-zinc-100 p-3 text-sm"

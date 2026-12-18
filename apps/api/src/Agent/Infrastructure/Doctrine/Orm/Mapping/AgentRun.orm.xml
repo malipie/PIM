@@ -39,6 +39,9 @@
         <field name="pendingChangeBatchId" type="uuid" column="pending_change_batch_id" nullable="true"/>
         <field name="bulkOperationId" type="uuid" column="bulk_operation_id" nullable="true"/>
         <field name="affectedCount" type="integer" column="affected_count" nullable="true"/>
+        <field name="bulkTotal" type="integer" column="bulk_total" nullable="true"/>
+        <field name="bulkProcessed" type="integer" column="bulk_processed"><options><option name="default">0</option></options></field>
+        <field name="bulkResumeAt" type="datetime_immutable" column="bulk_resume_at" nullable="true"/>
         <field name="tokensInput" type="integer" column="tokens_input">
             <options>
                 <option name="default">0</option>

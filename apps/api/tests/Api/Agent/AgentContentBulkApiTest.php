@@ -93,15 +93,16 @@ final class AgentContentBulkApiTest extends ApiTestCase
         self::assertIsInt($data['input_tokens_per_product']);
         self::assertGreaterThan(0, $data['est_input_tokens']);
         self::assertGreaterThan(0, $data['est_output_tokens']);
-        self::assertIsString($data['est_cost_usd']);
+        self::assertIsInt($data['est_billing_tokens']);
+        self::assertArrayNotHasKey('est_cost_usd', $data);
         self::assertSame($data['input_tokens_per_product'] * 10, $data['est_input_tokens']);
         self::assertSame('claude-sonnet-5-5', $data['model']);
 
         $client->request('PATCH', '/api/settings/agent-key', ['json' => ['model' => 'claude-haiku-5-5']]);
         $economy = $client->request('POST', '/api/agent/content/cost-preview', ['json' => ['product_count' => 10]])->toArray();
         self::assertSame('claude-haiku-5-5', $economy['model']);
-        self::assertIsString($economy['est_cost_usd']);
-        self::assertEqualsWithDelta((float) $data['est_cost_usd'] / 20, (float) $economy['est_cost_usd'], 0.000001);
+        self::assertIsInt($economy['est_billing_tokens']);
+        self::assertEqualsWithDelta($data['est_billing_tokens'] / 20, $economy['est_billing_tokens'], 1.0);
     }
 
     #[Test]

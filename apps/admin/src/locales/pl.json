@@ -4057,6 +4057,8 @@
     },
     "status": {
       "planning": "Planuję…",
+      "bulk_running": "Generowanie masowe",
+      "paused_budget": "Wstrzymano — limit AI",
       "awaiting_input": "Twoja kolej",
       "awaiting_approval": "Czeka na akceptację",
       "committing": "Zapisuję…",
@@ -4166,12 +4168,19 @@
       "mode_label": "Co wygenerować",
       "mode_descriptions": "Opisy produktów",
       "mode_seo": "Meta SEO",
-      "estimate_label": "Szacowany koszt",
+      "estimate_label": "Szacowane zużycie AI",
       "approval_hint": "Propozycje trafiają do skrzynki agenta — nic nie zapisze się bez akceptacji.",
       "start": "Generuj",
       "started": "Generowanie wystartowało — propozycje trafią do skrzynki agenta.",
       "estimate_loading": "Liczę szacunek…",
-      "estimate_backend": "≈{{estimate}} USD ({{count}} produktów · ~{{tokens}} tokenów, model {{model}})"
+      "estimate_backend": "≈{{tokens}} tokenów AI ({{count}} produktów, model {{model}})",
+      "language": "Język treści",
+      "default_language": "Język domyślny",
+      "available": "Dostępne teraz: {{tokens}} tokenów AI.",
+      "will_pause": "Zadanie będzie automatycznie wznawiane po odnowieniu puli.",
+      "progress": "{{processed}} z {{total}} produktów · {{affected}} propozycji",
+      "finish_partial": "Zakończ z gotowymi propozycjami",
+      "paused_until": "Wstrzymano. Przewidywane wznowienie: {{date}}."
     },
     "settings": {
       "no_voice": "(domyślny głos tenanta)",

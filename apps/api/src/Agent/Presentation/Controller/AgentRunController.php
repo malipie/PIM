@@ -106,8 +106,6 @@ final readonly class AgentRunController
     #[RequiresPermission(module: 'agent', action: 'bulk_actions')]
     public function history(Request $request): JsonResponse
     {
-        $this->featureGuard->assertEnabled($this->tenant());
-
         $page = max(1, $request->query->getInt('page', 1));
         $perPage = min(100, max(1, $request->query->getInt('per_page', 20)));
 
@@ -139,7 +137,6 @@ final readonly class AgentRunController
     #[RequiresPermission(module: 'agent', action: 'approve_pending')]
     public function inbox(Request $request): JsonResponse
     {
-        $this->featureGuard->assertEnabled($this->tenant());
         $page = max(1, $request->query->getInt('page', 1));
         $perPage = min(100, max(1, $request->query->getInt('per_page', 100)));
 
@@ -173,7 +170,6 @@ final readonly class AgentRunController
     #[RequiresPermission(module: 'agent', action: 'bulk_actions')]
     public function detail(string $id): JsonResponse
     {
-        $this->featureGuard->assertEnabled($this->tenant());
         $run = $this->ownRun($id);
 
         $messages = $this->entityManager->getRepository(AgentMessage::class)
@@ -234,7 +230,6 @@ final readonly class AgentRunController
     #[RequiresPermission(module: 'agent', action: 'approve_pending')]
     public function plan(string $id, Request $request): JsonResponse
     {
-        $this->featureGuard->assertEnabled($this->tenant());
         $run = $this->anyRun($id);
 
         $batchId = $run->getPendingChangeBatchId();
@@ -274,7 +269,6 @@ final readonly class AgentRunController
     #[RequiresPermission(module: 'agent', action: 'approve_pending')]
     public function approve(string $id): JsonResponse
     {
-        $this->featureGuard->assertEnabled($this->tenant());
         $run = $this->anyRun($id);
 
         $approved = $this->approval->approve($run->getId(), $this->userId());
@@ -287,7 +281,6 @@ final readonly class AgentRunController
     #[RequiresPermission(module: 'agent', action: 'approve_pending')]
     public function reject(string $id): JsonResponse
     {
-        $this->featureGuard->assertEnabled($this->tenant());
         $run = $this->anyRun($id);
 
         return new JsonResponse($this->serializeSummary($this->approval->reject($run->getId())));
@@ -298,7 +291,6 @@ final readonly class AgentRunController
     #[RequiresPermission(module: 'agent', action: 'approve_pending')]
     public function rollback(string $id): JsonResponse
     {
-        $this->featureGuard->assertEnabled($this->tenant());
         $run = $this->anyRun($id);
 
         return new JsonResponse($this->serializeSummary($this->approval->rollback($run->getId())));
@@ -309,10 +301,19 @@ final readonly class AgentRunController
     #[RequiresPermission(module: 'agent', action: 'bulk_actions')]
     public function cancel(string $id): JsonResponse
     {
-        $this->featureGuard->assertEnabled($this->tenant());
         $run = $this->ownRun($id);
 
         return new JsonResponse($this->serializeSummary($this->approval->cancel($run->getId())));
+    }
+
+    #[Route('/api/agent/runs/{id}/finish-bulk', name: 'pim_agent_run_finish_bulk', methods: ['POST'], requirements: ['id' => '[0-9a-f-]{36}'])]
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[RequiresPermission(module: 'agent', action: 'bulk_actions')]
+    public function finishBulk(string $id): JsonResponse
+    {
+        $run = $this->ownRun($id);
+
+        return new JsonResponse($this->serializeSummary($this->approval->finishBulk($run->getId())));
     }
 
     /**
@@ -328,6 +329,7 @@ final readonly class AgentRunController
             'model' => $run->getModel(),
             'pending_change_batch_id' => $run->getPendingChangeBatchId()?->toRfc4122(),
             'affected_count' => $run->getAffectedCount(),
+            'bulk_progress' => $run->bulkProgress(),
             'bulk_operation_id' => $run->getBulkOperationId()?->toRfc4122(),
             'tokens_input' => $run->getTokensInput(),
             'tokens_output' => $run->getTokensOutput(),

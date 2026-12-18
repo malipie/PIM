@@ -51,8 +51,11 @@ final readonly class AgentLimitGuard
     /**
      * @throws AgentLimitExceededException
      */
-    public function assertWithinLimits(Tenant $tenant, Uuid $userId): void
+    public function assertWithinLimits(Tenant $tenant, Uuid $userId, bool $allowQueuedCloudWork = false): void
     {
+        if ($allowQueuedCloudWork && true === $this->cloud?->selected($tenant)) {
+            return;
+        }
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
         if ($this->toolCallsSince($userId, $now->modify('-1 hour')) >= $this->toolCallsPerHourPerUser) {

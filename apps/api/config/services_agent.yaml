@@ -152,6 +152,10 @@ services:
             $maxTokensPerRun: '%pim.agent.limits.tokens_per_run%'
 
     # AGENT-P1-04 (#1956) — 8.5 budget guard knobs.
+    App\Agent\Application\Content\BulkGenerateContentHandler:
+        arguments:
+            $resumeBus: '@messenger.bus.long_running'
+
     App\Agent\Application\Limits\AgentLimitGuard:
         arguments:
             $toolCallsPerHourPerUser: '%pim.agent.limits.tool_calls_per_hour_per_user%'
@@ -199,6 +203,13 @@ when@test:
             arguments:
                 $connection: '@doctrine.dbal.default_connection'
                 $costs: '@App\Agent\Application\Run\UsageCostCalculator'
+
+        App\Agent\Application\Content\BulkGenerateContentHandler:
+            autowire: true
+            autoconfigure: true
+            arguments:
+                $resumeBus: '@messenger.bus.long_running'
+                $scheduleDelayed: false
 
         # AGENT-P3-02 (#1962) — approval gate under integration test.
         test.agent.approval:

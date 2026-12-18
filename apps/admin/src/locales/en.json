@@ -4033,6 +4033,8 @@
     },
     "status": {
       "planning": "Planning…",
+      "bulk_running": "Bulk generation",
+      "paused_budget": "Paused — AI limit",
       "awaiting_input": "Your turn",
       "awaiting_approval": "Awaiting approval",
       "committing": "Committing…",
@@ -4142,12 +4144,19 @@
       "mode_label": "What to generate",
       "mode_descriptions": "Product descriptions",
       "mode_seo": "SEO meta",
-      "estimate_label": "Estimated cost",
+      "estimate_label": "Estimated AI usage",
       "approval_hint": "Proposals land in the agent inbox — nothing is written without your approval.",
       "start": "Generate",
       "started": "Generation started — proposals will land in the agent inbox.",
       "estimate_loading": "Estimating…",
-      "estimate_backend": "≈{{estimate}} USD ({{count}} products · ~{{tokens}} tokens, model {{model}})"
+      "estimate_backend": "≈{{tokens}} AI tokens ({{count}} products, model {{model}})",
+      "language": "Content language",
+      "default_language": "Default language",
+      "available": "Available now: {{tokens}} AI tokens.",
+      "will_pause": "The job resumes automatically when the allowance renews.",
+      "progress": "{{processed}} of {{total}} products · {{affected}} proposals",
+      "finish_partial": "Finish with completed proposals",
+      "paused_until": "Paused. Expected resume: {{date}}."
     },
     "settings": {
       "no_voice": "(tenant default voice)",
