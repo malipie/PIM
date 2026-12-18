@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agent\Application\Run;
 
+use App\Agent\Application\Cost\AiPublicUsage;
 use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Limits\AgentLimitGuard;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
@@ -222,7 +223,7 @@ final readonly class AgentLoopRunner
                     $toolResults[] = [
                         'type' => 'tool_result',
                         'toolUseID' => $toolUse['id'],
-                        'content' => $this->encodeToolResult($outcome['content']),
+                        'content' => $this->encodeToolResult(AiPublicUsage::toolResult($outcome['content'])),
                         'isError' => $outcome['is_error'],
                     ];
 

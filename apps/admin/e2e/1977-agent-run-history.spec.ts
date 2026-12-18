@@ -16,7 +16,7 @@ const runSummary = (status: string) => ({
   bulk_operation_id: '0197c3b0-0000-7000-8000-00000000feed',
   tokens_input: 1200,
   tokens_output: 400,
-  cost_usd: '0.009600',
+  billing_tokens: 4800,
   approved_by: null,
   approved_at: null,
   started_at: new Date().toISOString(),
@@ -95,7 +95,7 @@ test('history lists runs, rolls back and surfaces the schema boundary', async ({
 
   await page.goto('/agent/history');
   await expect(page.getByTestId('agent-history-item')).toBeVisible();
-  await expect(page.getByTestId('agent-history-item')).toContainText('0.009600');
+  await expect(page.getByTestId('agent-history-item')).toContainText(/4[\s,.]?800/);
 
   // Expand: tool calls render.
   await page.getByLabel(/Szczegóły runu|Run details/).click();

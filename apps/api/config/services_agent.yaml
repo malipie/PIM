@@ -109,6 +109,7 @@ services:
         arguments:
             $connection: '@pim.agent.ledger_connection'
             $global: '@App\Agent\Infrastructure\Billing\CloudGlobalBudget'
+            $alerts: '@App\Agent\Application\Cost\AiQuotaAlertService'
 
     App\Agent\Infrastructure\Billing\UsageLedger:
         arguments:

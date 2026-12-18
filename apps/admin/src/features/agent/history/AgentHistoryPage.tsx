@@ -160,7 +160,7 @@ export function AgentHistoryPage() {
           <p className="text-sm text-zinc-500">
             {t('agent.history.subtitle', {
               defaultValue:
-                'Twoje runy: status, zakres, koszt i „Cofnij tę operację” dla zakończonych.',
+                'Twoje runy: status, zakres, zużycie AI i „Cofnij tę operację” dla zakończonych.',
             })}
           </p>
         </div>
@@ -227,8 +227,8 @@ export function AgentHistoryPage() {
                         count: run.affected_count,
                       })
                     : ''}
-                  {'$'}
-                  {run.cost_usd}
+                  {run.billing_tokens.toLocaleString()}{' '}
+                  {t('agent.settings.tokens', { defaultValue: 'tokenów AI' })}
                   {run.model !== null ? ` · ${run.model}` : ''}
                   {' · '}
                   {new Date(run.started_at).toLocaleString()}

@@ -41,7 +41,7 @@ function runSummary(overrides: Record<string, unknown> = {}): Record<string, unk
     bulk_operation_id: null,
     tokens_input: 0,
     tokens_output: 0,
-    cost_usd: '0.000000',
+    billing_tokens: 0,
     approved_by: null,
     approved_at: null,
     started_at: new Date().toISOString(),

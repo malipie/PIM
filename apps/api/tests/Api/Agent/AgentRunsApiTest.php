@@ -103,6 +103,30 @@ final class AgentRunsApiTest extends ApiTestCase
     }
 
     #[Test]
+    public function usageReportAndRunDetailExposeBillingTokensWithoutProviderPrices(): void
+    {
+        $this->seedByokKey();
+        $client = $this->authenticatedClient();
+        $empty = $client->request('GET', '/api/agent/cost');
+        self::assertSame(200, $empty->getStatusCode());
+        /** @var array{funding: string, windows: array{month: array{limit_tokens: ?int}}} $report */
+        $report = $empty->toArray(false);
+        self::assertSame('byok', $report['funding']);
+        self::assertNull($report['windows']['month']['limit_tokens']);
+        self::assertArrayNotHasKey('cost_month_usd', $report);
+        $created = $client->request('POST', '/api/agent/runs', ['json' => ['intent' => 'set missing prices to 100']]);
+        self::assertSame(201, $created->getStatusCode());
+        $run = $created->toArray(false);
+        self::assertGreaterThan(0, $run['billing_tokens']);
+        self::assertArrayNotHasKey('cost_usd', $run);
+        /** @var array{windows: array{month: array{consumed_tokens: int}}, history: list<array<string, mixed>>} $used */
+        $used = $client->request('GET', '/api/agent/cost')->toArray(false);
+        self::assertGreaterThan(0, $used['windows']['month']['consumed_tokens']);
+        self::assertNotEmpty($used['history']);
+        self::assertArrayNotHasKey('cost_pico_usd', $used['history'][0]);
+    }
+
+    #[Test]
     public function blankIntentIsA400(): void
     {
         $this->seedByokKey();

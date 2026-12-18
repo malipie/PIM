@@ -16,7 +16,7 @@ const runSummary = (status: string) => ({
   bulk_operation_id: null,
   tokens_input: 1200,
   tokens_output: 400,
-  cost_usd: '0.009600',
+  billing_tokens: 4800,
   approved_by: null,
   approved_at: null,
   started_at: new Date().toISOString(),
@@ -93,7 +93,7 @@ test('inbox lists the plan, shows the diff and approves', async ({ page }) => {
   await page.getByTestId('nav-agent-inbox').click();
   await expect(page.getByTestId('agent-inbox-item')).toBeVisible();
   await expect(page.getByTestId('agent-inbox-item')).toContainText('1800');
-  await expect(page.getByTestId('agent-inbox-item')).toContainText('0.009600');
+  await expect(page.getByTestId('agent-inbox-item')).toContainText(/4[\s,.]?800/);
 
   await page.goto(`/agent/inbox?run=${RUN_ID}&batch=0197c3b0-0000-7000-8000-00000000beef`);
   await expect(page.getByTestId('agent-diff-modal')).toBeVisible();

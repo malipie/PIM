@@ -98,14 +98,14 @@ jobs:
         run: pnpm --filter @pim/admin build
 
   e2e-shard:
-    name: Playwright E2E (shard ${{ matrix.shard }}/4)
+    name: Playwright E2E (shard ${{ matrix.shard }}/6)
     # Pin a Playwright-compatible LTS image; ubuntu-latest moved to 26.04,
     # where the default Microsoft apt repository refuses dependency updates.
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       COMPOSE_FILE: docker-compose.yml:docker-compose.e2e.yml
       E2E_HTTPS_PORT: "1844${{ matrix.shard }}"
@@ -249,7 +249,7 @@ jobs:
         run: docker compose exec -T api rm -rf /app/var/share/dev/pools
 
       - name: Run Playwright tests
-        run: pnpm --filter @pim/admin e2e --shard=${{ matrix.shard }}/4
+        run: pnpm --filter @pim/admin e2e --shard=${{ matrix.shard }}/6
         env:
           CI: "true"
 
@@ -296,7 +296,7 @@ jobs:
           && !startsWith(github.head_ref, 'dependabot/composer/'))) }}
     timeout-minutes: 5
     steps:
-      - name: Require all four shards to pass
+      - name: Require all six shards to pass
         env:
           SHARD_RESULT: ${{ needs.e2e-shard.result }}
         run: |

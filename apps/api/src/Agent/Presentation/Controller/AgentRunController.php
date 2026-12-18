@@ -6,6 +6,8 @@ namespace App\Agent\Presentation\Controller;
 
 use App\Agent\Application\AgentFeatureGuard;
 use App\Agent\Application\Approval\AgentApprovalService;
+use App\Agent\Application\Cost\AiPublicUsage;
+use App\Agent\Application\Cost\AiUsageReportService;
 use App\Agent\Application\Run\AgentRunStarter;
 use App\Agent\Application\Run\AgentTurnService;
 use App\Agent\Domain\AgentRunStatus;
@@ -59,6 +61,7 @@ final readonly class AgentRunController
         private TenantContext $tenantContext,
         private Security $security,
         private PendingChangesPort $pendingChanges,
+        private AiUsageReportService $usage,
     ) {
     }
 
@@ -122,7 +125,7 @@ final readonly class AgentRunController
 
         /* @var list<AgentRun> $runs */
         return new JsonResponse([
-            'items' => array_map($this->serializeSummary(...), $runs),
+            'items' => $this->serializeSummaries($runs),
             'page' => $page,
             'per_page' => $perPage,
         ]);
@@ -158,7 +161,7 @@ final readonly class AgentRunController
             ->getResult();
 
         return new JsonResponse([
-            'items' => array_map($this->serializeSummary(...), $runs),
+            'items' => $this->serializeSummaries($runs),
             'total' => $total,
             'page' => $page,
             'per_page' => $perPage,
@@ -183,7 +186,7 @@ final readonly class AgentRunController
             'messages' => array_map(static fn (AgentMessage $m): array => [
                 'id' => $m->getId()->toRfc4122(),
                 'role' => $m->getRole(),
-                'content' => $m->getContent(),
+                'content' => AiPublicUsage::messageContent($m->getContent()),
                 'created_at' => $m->getCreatedAt()->format(DateTimeInterface::ATOM),
             ], $messages),
             'tool_calls' => array_map(static fn (AgentToolCall $c): array => [
@@ -319,10 +322,13 @@ final readonly class AgentRunController
     /**
      * @return array<string, mixed>
      */
-    private function serializeSummary(AgentRun $run): array
+    private function serializeSummary(AgentRun $run, ?int $billingTokens = null): array
     {
+        $id = $run->getId()->toRfc4122();
+        $billingTokens ??= $this->usage->runTokens($this->tenant(), [$id])[$id] ?? AiPublicUsage::legacyTokens($run->getCostUsd());
+
         return [
-            'id' => $run->getId()->toRfc4122(),
+            'id' => $id,
             'status' => $run->getStatus()->value,
             'surface' => $run->getSurface()->value,
             'intent' => $run->getIntent(),
@@ -339,12 +345,25 @@ final readonly class AgentRunController
             'llm_duration_ms' => $run->getLlmDurationMs(),
             'llm_ttft_ms' => $run->getLlmTtftMs(),
             'queue_delay_ms' => $run->getQueueDelayMs(),
-            'cost_usd' => $run->getCostUsd(),
+            'billing_tokens' => $billingTokens,
             'approved_by' => $run->getApprovedBy()?->toRfc4122(),
             'approved_at' => $run->getApprovedAt()?->format(DateTimeInterface::ATOM),
             'started_at' => $run->getStartedAt()->format(DateTimeInterface::ATOM),
             'completed_at' => $run->getCompletedAt()?->format(DateTimeInterface::ATOM),
         ];
+    }
+
+    /**
+     * @param list<AgentRun> $runs
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function serializeSummaries(array $runs): array
+    {
+        $ids = array_map(static fn (AgentRun $run): string => $run->getId()->toRfc4122(), $runs);
+        $tokens = $this->usage->runTokens($this->tenant(), $ids);
+
+        return array_map(fn (AgentRun $run): array => $this->serializeSummary($run, $tokens[$run->getId()->toRfc4122()] ?? AiPublicUsage::legacyTokens($run->getCostUsd())), $runs);
     }
 
     /**
