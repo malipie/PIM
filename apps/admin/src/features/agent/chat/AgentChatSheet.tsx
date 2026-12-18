@@ -10,12 +10,14 @@ import {
   type AgentRunDetail,
   type AgentRunStatus,
   cancelAgentRun,
+  finishAgentBulkRun,
   getAgentRun,
   isRunBusy,
   isRunTerminal,
   sendAgentMessage,
   startAgentRun,
 } from '@/features/agent/api';
+import { BulkRunProgress } from '@/features/agent/BulkRunProgress';
 import { AgentMessageText } from '@/features/agent/chat/AgentMessageText';
 import { AGENT_PENDING_QUERY_KEY } from '@/features/agent/hooks/useAgentPendingProposals';
 import { useAgentRunStream } from '@/features/agent/hooks/useAgentRunStream';
@@ -27,6 +29,8 @@ export const OPEN_AGENT_CHAT_EVENT = 'pim:open-agent-chat';
 
 const STATUS_TONES: Record<AgentRunStatus, string> = {
   planning: 'bg-blue-100 text-blue-900',
+  bulk_running: 'bg-blue-100 text-blue-900',
+  paused_budget: 'bg-amber-100 text-amber-900',
   awaiting_input: 'bg-amber-100 text-amber-900',
   awaiting_approval: 'bg-purple-100 text-purple-900',
   committing: 'bg-blue-100 text-blue-900',
@@ -111,7 +115,13 @@ export function AgentChatSheet() {
   // "Planuję…" forever if polling deferred to SSE. SSE still drives the
   // live phase label; polling guarantees the status transition lands.
   useEffect(() => {
-    if (!open || runId === null || run === null || !isRunBusy(run.status)) return;
+    if (
+      !open ||
+      runId === null ||
+      run === null ||
+      (!isRunBusy(run.status) && run.status !== 'paused_budget')
+    )
+      return;
     const timer = window.setInterval(() => void refresh(runId), 2500);
     return () => window.clearInterval(timer);
   }, [open, runId, run, refresh]);
@@ -178,6 +188,16 @@ export function AgentChatSheet() {
     if (runId === null) return;
     try {
       await cancelAgentRun(runId);
+      await refresh(runId);
+    } catch (error) {
+      setPendingError(httpErrorDetail(error) ?? String(error));
+    }
+  };
+
+  const finishBulk = async () => {
+    if (runId === null) return;
+    try {
+      await finishAgentBulkRun(runId);
       await refresh(runId);
     } catch (error) {
       setPendingError(httpErrorDetail(error) ?? String(error));
@@ -274,6 +294,7 @@ export function AgentChatSheet() {
                 : t(`agent.status.${run.status}`, { defaultValue: run.status })}
             </p>
           )}
+          {run !== null && <BulkRunProgress run={run} onFinish={() => void finishBulk()} />}
           {run?.status === 'awaiting_approval' && (
             <div className="rounded-lg border border-purple-200 bg-purple-50 p-3 text-sm text-purple-900">
               <p className="font-medium">

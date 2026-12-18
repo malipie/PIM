@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Agent\Application\Cost;
 
+use App\Agent\Application\Llm\AgentLlmResponse;
 use App\Agent\Application\Run\UsageCostCalculator;
 use App\Agent\Domain\Entity\ContentRecipe;
 use App\Agent\Infrastructure\Anthropic\AgentModelSelector;
@@ -37,7 +38,7 @@ final readonly class ContentCostEstimator
     ) {
     }
 
-    public function estimate(int $productCount, ?ContentRecipe $recipe, ?Tenant $tenant = null, int $requestsPerProduct = 1): ContentCostEstimate
+    public function estimate(int $productCount, ?ContentRecipe $recipe, ?Tenant $tenant = null, int $requestsPerProduct = 1, ?string $locale = null): ContentCostEstimate
     {
         $count = max(0, $productCount);
         $model = null === $tenant ? $this->models->defaultModel() : $this->models->contentModel($tenant);
@@ -45,6 +46,13 @@ final readonly class ContentCostEstimator
         $sourceCount = null !== $recipe ? \count($recipe->getSourceAttributes()) : self::DEFAULT_SOURCE_COUNT;
         $inputPerProduct = self::BASE_INPUT_TOKENS + $sourceCount * self::PER_SOURCE_INPUT_TOKENS;
         $outputPerProduct = $this->outputTokensForRecipe($recipe);
+        // Heuristic language headroom, especially for dense non-Latin scripts.
+        $language = strtolower(explode('-', str_replace('_', '-', $locale ?? $tenant?->getPrimaryLocale() ?? ''))[0]);
+        $outputPerProduct = (int) ceil($outputPerProduct * match ($language) {
+            'zh', 'ja', 'ko' => 2.0,
+            'ar', 'he', 'ru', 'uk', 'hi', 'th' => 1.4,
+            default => 1.0,
+        });
         // Baselines were measured with the previous tokenizer.
         if (\in_array($model, AgentModel::SELECTABLE, true)) {
             $inputPerProduct = (int) ceil($inputPerProduct * 1.3);
@@ -52,6 +60,7 @@ final readonly class ContentCostEstimator
         }
 
         $cost = $this->costs->costUsd($model, $inputPerProduct, $outputPerProduct, requests: $count * $requestsPerProduct);
+        $billingMicrotokens = $this->costs->tariff($model, $inputPerProduct)->billingMicrotokens(new AgentLlmResponse('end_turn', [], $inputPerProduct, $outputPerProduct)) * $count * $requestsPerProduct;
         $inputPerProduct *= $requestsPerProduct;
         $outputPerProduct *= $requestsPerProduct;
 
@@ -62,6 +71,7 @@ final readonly class ContentCostEstimator
             estInputTokens: $inputPerProduct * $count,
             estOutputTokens: $outputPerProduct * $count,
             estCostUsd: $cost,
+            estBillingTokens: intdiv($billingMicrotokens + UsageTariff::TOKEN_SCALE - 1, UsageTariff::TOKEN_SCALE),
             model: $model,
         );
     }

@@ -21,6 +21,11 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  */
 final class AgentUnavailableException extends RuntimeException implements HttpExceptionInterface
 {
+    public function __construct(string $message, public readonly bool $retryable = false)
+    {
+        parent::__construct($message);
+    }
+
     public static function missingByokKey(): self
     {
         return new self(
@@ -36,7 +41,7 @@ final class AgentUnavailableException extends RuntimeException implements HttpEx
 
     public static function cloudBudgetUnavailable(): self
     {
-        return new self('Harmon Cloud AI budget service is currently unavailable. Try again later.');
+        return new self('Harmon Cloud AI budget service is currently unavailable. Try again later.', true);
     }
 
     public static function invalidProviderCredential(): self

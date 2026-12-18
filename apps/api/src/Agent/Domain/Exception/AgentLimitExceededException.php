@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Agent\Domain\Exception;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -22,7 +23,7 @@ final class AgentLimitExceededException extends RuntimeException implements Http
 
     public static function budget(?DateTimeImmutable $retryAt): self
     {
-        return new self('AI token allowance is temporarily insufficient for this request.', $retryAt);
+        return new self('AI token allowance is temporarily insufficient for this request.', $retryAt ?? new DateTimeImmutable('+5 minutes'));
     }
 
     public static function concurrency(): self
@@ -37,12 +38,12 @@ final class AgentLimitExceededException extends RuntimeException implements Http
 
     public static function toolCallsPerHour(int $limit): self
     {
-        return new self(\sprintf('Agent limit reached: %d tool calls per hour per user. Try again later.', $limit));
+        return new self(\sprintf('Agent limit reached: %d tool calls per hour per user. Try again later.', $limit), new DateTimeImmutable('+1 hour'));
     }
 
     public static function tokensPerDay(int $limit): self
     {
-        return new self(\sprintf('Agent limit reached: %d tokens per day per user. The agent is disabled until midnight UTC.', $limit));
+        return new self(\sprintf('Agent limit reached: %d tokens per day per user. The agent is disabled until midnight UTC.', $limit), new DateTimeImmutable('tomorrow', new DateTimeZone('UTC')));
     }
 
     public static function costPerDay(float $limitUsd): self

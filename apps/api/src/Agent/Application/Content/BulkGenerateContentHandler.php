@@ -7,49 +7,38 @@ namespace App\Agent\Application\Content;
 use App\Agent\Application\AgentFeatureGuard;
 use App\Agent\Application\Tool\AgentToolContext;
 use App\Agent\Application\Tool\AgentToolInterface;
+use App\Agent\Domain\AgentRunStatus;
 use App\Agent\Domain\Entity\AgentRun;
+use App\Agent\Domain\Exception\AgentLimitExceededException;
 use App\Agent\Domain\Exception\AgentUnavailableException;
-use App\Shared\Application\AbstractBatchHandler;
 use App\Shared\Domain\Tenant;
+use DateTimeImmutable;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
+use LogicException;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
-use Symfony\Component\Uid\Uuid;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Throwable;
 
-/**
- * AICG-P6-03 (#2346, ADR-0030) — the dedicated bulk content path.
- *
- * Unlike the P5-03 agent-run loop (bounded by 10 tool-calls/run), this
- * scales to hundreds of products: it runs the SAME content write tool
- * per product (identical grounding + anti-hallucination contract +
- * pending_changes materialization), aggregating every proposal into the
- * ONE batch the run shows for approval — never a catalog write.
- *
- * Memory-bounded per §3.10: the ids are processed in batches of
- * {@see AbstractBatchHandler::$batchSize} with flush+clear, so worker
- * memory stays flat (not linear in the selection size). Usage is summed
- * locally and applied once at the end (the run detaches on every clear).
- * A single product that fails to ground or errors is SKIPPED, never
- * fatal — the rest of the batch still reaches approval.
- */
+/** Every completed product and its checkpoint commit together before the next LLM call. */
 #[AsMessageHandler]
-final class BulkGenerateContentHandler extends AbstractBatchHandler
+final readonly class BulkGenerateContentHandler
 {
     /** @var array<string, AgentToolInterface> */
     private array $tools;
 
-    /**
-     * @param iterable<AgentToolInterface> $tools
-     */
+    /** @param iterable<AgentToolInterface> $tools */
     public function __construct(
-        EntityManagerInterface $entityManager,
+        private EntityManagerInterface $entityManager,
         #[AutowireIterator('agent.tool')]
         iterable $tools,
-        private readonly AgentFeatureGuard $guard,
-        int $batchSize = 200,
+        private AgentFeatureGuard $guard,
+        private int $batchSize = 10,
+        private ?MessageBusInterface $resumeBus = null,
+        private bool $scheduleDelayed = true,
     ) {
-        parent::__construct($entityManager, $batchSize);
         $indexed = [];
         foreach ($tools as $tool) {
             $indexed[$tool->name()] = $tool;
@@ -59,89 +48,135 @@ final class BulkGenerateContentHandler extends AbstractBatchHandler
 
     public function __invoke(BulkGenerateContentMessage $message): void
     {
-        $run = $this->findRun($message->runId);
-        if (!$run instanceof AgentRun) {
-            return;
+        // Direct integration callers can execute the entire job; asynchronous
+        // delivery yields after a bounded number of committed products.
+        $chunk = null === $this->resumeBus ? \count($message->productIds) + 1 : $this->batchSize;
+        for ($i = 0; $i < $chunk; ++$i) {
+            $outcome = $this->entityManager->wrapInTransaction(fn (): string|DateTimeImmutable => $this->processOne($message));
+            $this->entityManager->clear();
+            if ($outcome instanceof DateTimeImmutable) {
+                if ($this->scheduleDelayed) {
+                    $delay = min(3_600_000, max(60_000, ($outcome->getTimestamp() - time()) * 1000));
+                    $this->resumeBus?->dispatch($message, [new DelayStamp($delay)]);
+                }
+
+                return;
+            }
+            if ('done' === $outcome) {
+                return;
+            }
+        }
+        $this->resumeBus?->dispatch($message);
+    }
+
+    private function processOne(BulkGenerateContentMessage $message): string|DateTimeImmutable
+    {
+        $run = $this->entityManager->find(AgentRun::class, $message->runId, LockMode::PESSIMISTIC_WRITE);
+        if (!$run instanceof AgentRun || $run->getStatus()->isTerminal() || \in_array($run->getStatus(), [AgentRunStatus::AwaitingApproval, AgentRunStatus::AwaitingInput], true)) {
+            return 'done';
         }
         $tenant = $run->getTenant();
-        if (!$tenant instanceof Tenant) {
-            return;
+        if (!$tenant instanceof Tenant || !$tenant->getId()->equals($message->tenantId)) {
+            return 'done';
         }
-
-        try {
-            $this->guard->assertEnabled($tenant);
-        } catch (AgentUnavailableException $unavailable) {
-            $run->markError($unavailable->getMessage());
-            $this->entityManager->flush();
-
-            return;
-        }
-
+        $run->initializeBulk($message->batchId, \count($message->productIds));
+        $run->resumeBulk();
         $tool = $this->tools[$message->toolName] ?? null;
         if (null === $tool) {
             $run->markError(\sprintf('Unknown content tool "%s".', $message->toolName));
-            $this->entityManager->flush();
 
-            return;
+            return 'done';
+        }
+        try {
+            $this->guard->assertEnabled($tenant);
+        } catch (AgentUnavailableException $unavailable) {
+            if ('cloud_unavailable' === $this->guard->unavailabilityReason($tenant)) {
+                $retry = new DateTimeImmutable('+5 minutes');
+                $run->pauseForBudget($retry, $unavailable->getMessage());
+
+                return $retry;
+            }
+            $run->markError($unavailable->getMessage());
+
+            return 'done';
+        }
+        $productId = $message->productIds[$run->getBulkProcessed()] ?? null;
+        if (null === $productId) {
+            $this->finish($run, $message);
+
+            return 'done';
+        }
+        $context = new AgentToolContext($run->getUserId(), $tenant, $run->getContext(), $run->getId(), bulk: true);
+        try {
+            $result = $tool->execute($this->arguments($message, $productId), $context);
+        } catch (AgentLimitExceededException $limit) {
+            $run = $this->reloadIfDetached($run);
+            if (null !== $limit->retryAt) {
+                $run->pauseForBudget($limit->retryAt, $limit->getMessage());
+
+                return $limit->retryAt;
+            }
+            $result = ['status' => 'error'];
+        } catch (AgentUnavailableException $unavailable) {
+            $run = $this->reloadIfDetached($run);
+            if ($unavailable->retryable) {
+                $retry = new DateTimeImmutable('+5 minutes');
+                $run->pauseForBudget($retry, $unavailable->getMessage());
+
+                return $retry;
+            }
+            // Funding or provider rejection cannot be fixed by skipping hundreds of products.
+            $run->markError($unavailable->getMessage());
+
+            return 'done';
+        } catch (Throwable) {
+            $result = ['status' => 'error'];
+        }
+        // PendingChangesService flushes then clears the identity map. The
+        // DB transaction still owns the run lock; reload before checkpointing.
+        $run = $this->reloadIfDetached($run);
+        $usage = $result['llm_usage'] ?? null;
+        if (\is_array($usage)) {
+            $run->addUsage(
+                \is_int($usage['input_tokens'] ?? null) ? $usage['input_tokens'] : 0,
+                \is_int($usage['output_tokens'] ?? null) ? $usage['output_tokens'] : 0,
+                \is_string($usage['cost_usd'] ?? null) && is_numeric($usage['cost_usd']) ? $usage['cost_usd'] : '0',
+            );
+        }
+        $run->recordBulkProduct(($result['status'] ?? null) === 'materialized');
+        if ($run->getBulkProcessed() >= \count($message->productIds)) {
+            $this->finish($run, $message);
+
+            return 'done';
         }
 
-        $userId = $run->getUserId();
-        $context = new AgentToolContext($userId, $tenant, $run->getContext(), $run->getId(), bulk: true);
+        return 'continue';
+    }
 
-        $affected = 0;
-        $processed = 0;
-        $tokensIn = 0;
-        $tokensOut = 0;
-        $costUsd = 0.0;
-        foreach ($message->productIds as $productId) {
-            ++$processed;
-            try {
-                $result = $tool->execute($this->arguments($message, $productId), $context);
-            } catch (Throwable) {
-                // One poisoned/broken product must not sink the batch.
-                $result = ['status' => 'error'];
-            }
-
-            $usage = $result['llm_usage'] ?? null;
-            if (\is_array($usage)) {
-                $tokensIn += \is_int($usage['input_tokens'] ?? null) ? $usage['input_tokens'] : 0;
-                $tokensOut += \is_int($usage['output_tokens'] ?? null) ? $usage['output_tokens'] : 0;
-                $costUsd += \is_string($usage['cost_usd'] ?? null) ? (float) $usage['cost_usd'] : 0.0;
-            }
-            if (($result['status'] ?? null) === 'materialized') {
-                ++$affected;
-            }
-
-            if ($this->shouldFlush($processed)) {
-                $this->flushAndClear();
-                // The clear detached the tenant used by the tool context;
-                // rebind it (same rule the loop runner follows).
-                $tenant = $this->entityManager->find(Tenant::class, $message->tenantId->toRfc4122());
-                if (!$tenant instanceof Tenant) {
-                    return;
-                }
-                $context = new AgentToolContext($userId, $tenant, $context->viewContext, $message->runId, bulk: true);
-            }
+    private function reloadIfDetached(AgentRun $run): AgentRun
+    {
+        if ($this->entityManager->contains($run)) {
+            return $run;
+        }
+        $managed = $this->entityManager->find(AgentRun::class, $run->getId(), LockMode::PESSIMISTIC_WRITE);
+        if (!$managed instanceof AgentRun) {
+            throw new LogicException('Bulk AI run disappeared during its transaction.');
         }
 
-        $run = $this->findRun($message->runId);
-        if (!$run instanceof AgentRun) {
-            return;
-        }
-        $run->addUsage($tokensIn, $tokensOut, number_format($costUsd, 6, '.', ''));
+        return $managed;
+    }
+
+    private function finish(AgentRun $run, BulkGenerateContentMessage $message): void
+    {
+        $affected = $run->getAffectedCount() ?? 0;
         if ($affected > 0) {
             $run->markAwaitingApproval($message->batchId, $affected);
         } else {
-            // Nothing grounded well enough to propose — hand control back
-            // rather than open an empty approval.
             $run->markAwaitingInput();
         }
-        $this->entityManager->flush();
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     private function arguments(BulkGenerateContentMessage $message, string $productId): array
     {
         $arguments = [
@@ -159,18 +194,5 @@ final class BulkGenerateContentHandler extends AbstractBatchHandler
         }
 
         return $arguments;
-    }
-
-    private function findRun(Uuid $runId): ?AgentRun
-    {
-        $run = $this->entityManager->createQueryBuilder()
-            ->select('r')
-            ->from(AgentRun::class, 'r')
-            ->where('r.id = :id')
-            ->setParameter('id', $runId, 'uuid')
-            ->getQuery()
-            ->getOneOrNullResult();
-
-        return $run instanceof AgentRun ? $run : null;
     }
 }

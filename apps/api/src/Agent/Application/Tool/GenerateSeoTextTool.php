@@ -13,6 +13,7 @@ use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Run\UsageCostCalculator;
 use App\Agent\Domain\Entity\BrandVoiceProfile;
 use App\Agent\Domain\Entity\ContentRecipe;
+use App\Agent\Domain\Exception\AgentLimitExceededException;
 use App\Agent\Infrastructure\Anthropic\AgentModelSelector;
 use App\Catalog\Contracts\Command\ContentValuePort;
 use Doctrine\ORM\EntityManagerInterface;
@@ -147,7 +148,13 @@ final readonly class GenerateSeoTextTool implements AgentToolInterface
         if ([] !== $violations) {
             // ONE regeneration with the violations spelled out (backlog:
             // "naruszenie -> jedna regeneracja lub flag").
-            $regenerated = $this->generate($context, $model, $grounding, $targetAttribute, $locale, $seo, $budget, $voice, $violations, $usage);
+            try {
+                $regenerated = $this->generate($context, $model, $grounding, $targetAttribute, $locale, $seo, $budget, $voice, $violations, $usage);
+            } catch (AgentLimitExceededException) {
+                // The first paid draft remains available for approval with
+                // its violations; retrying the whole product would charge twice.
+                $regenerated = '';
+            }
             if ('' !== $regenerated) {
                 $generated = $regenerated;
                 $violations = $this->seoRules->validate($generated, $seo, $budget);

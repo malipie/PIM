@@ -21,6 +21,7 @@ final readonly class ContentCostEstimate
         public int $estInputTokens,
         public int $estOutputTokens,
         public string $estCostUsd,
+        public int $estBillingTokens,
         public string $model,
     ) {
     }

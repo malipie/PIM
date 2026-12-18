@@ -14,6 +14,8 @@ namespace App\Agent\Domain;
 enum AgentRunStatus: string
 {
     case Planning = 'planning';
+    case BulkRunning = 'bulk_running';
+    case PausedBudget = 'paused_budget';
     case AwaitingInput = 'awaiting_input';
     case AwaitingApproval = 'awaiting_approval';
     case Committing = 'committing';

@@ -13,11 +13,13 @@ use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Llm\AgentLlmResponse;
 use App\Agent\Application\Run\UsageCostCalculator;
+use App\Agent\Application\Tool\AgentToolInterface;
 use App\Agent\Application\Tool\GenerateProductDescriptionTool;
 use App\Agent\Domain\AgentRunStatus;
 use App\Agent\Domain\AgentRunSurface;
 use App\Agent\Domain\Entity\AgentRun;
 use App\Agent\Domain\Entity\ContentRecipe;
+use App\Agent\Domain\Exception\AgentLimitExceededException;
 use App\Agent\Infrastructure\Anthropic\AgentModelSelector;
 use App\Catalog\Application\PendingChanges\ContentValueMaterializer;
 use App\Catalog\Application\Validation\AttributeValueValidator;
@@ -35,6 +37,7 @@ use App\Identity\Contracts\Policy\UserScopedPermissionCheckerInterface;
 use App\Shared\Application\TenantContext;
 use App\Shared\Domain\Tenant;
 use App\Shared\Infrastructure\Doctrine\Filter\TenantFilterConfigurator;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -154,6 +157,69 @@ final class BulkGenerateContentHandlerTest extends KernelTestCase
         $rows = self::getContainer()->get(PendingChangesPort::class)->listBatch($batchId);
         self::assertCount(1, $rows, 'only the grounded product proposes; the empty one is skipped, not invented');
         self::assertSame($withFacts->getId()->toRfc4122(), $rows[0]->targetObjectId?->toRfc4122());
+    }
+
+    #[Test]
+    public function pausedRunResumesFromCommittedProductWithoutRepeatingCompletedWork(): void
+    {
+        [$tenant, $em] = $this->fixture();
+        $run = $this->seedRun($em);
+        $runId = $run->getId();
+        $ids = [Uuid::v7()->toRfc4122(), Uuid::v7()->toRfc4122(), Uuid::v7()->toRfc4122()];
+        $calls = [];
+        $tool = $this->createStub(AgentToolInterface::class);
+        $tool->method('name')->willReturn('test_bulk');
+        $tool->method('execute')->willReturnCallback(static function (array $arguments) use (&$calls, $ids): array {
+            $calls[] = $arguments['product_id'];
+            if (2 === \count($calls) && $ids[1] === $arguments['product_id']) {
+                throw AgentLimitExceededException::budget(new DateTimeImmutable('+1 hour'));
+            }
+
+            return ['status' => 'materialized', 'llm_usage' => ['input_tokens' => 10, 'output_tokens' => 5, 'cost_usd' => '0.000010']];
+        });
+        $key = $this->createStub(ByokKeyResolverInterface::class);
+        $key->method('hasActiveKey')->willReturn(true);
+        $handler = new BulkGenerateContentHandler($em, [$tool], new AgentFeatureGuard($key, true));
+        $message = new BulkGenerateContentMessage($runId, $tenant->getId(), Uuid::v7(), $ids, 'test_bulk');
+        $handler($message);
+        $paused = $em->find(AgentRun::class, $runId);
+        self::assertInstanceOf(AgentRun::class, $paused);
+        self::assertSame(AgentRunStatus::PausedBudget, $paused->getStatus());
+        self::assertSame(1, $paused->bulkProgress()['processed'] ?? null);
+        self::assertNotNull($paused->bulkProgress()['resume_at'] ?? null);
+        $handler($message);
+        $handler($message);
+        $finished = $em->find(AgentRun::class, $runId);
+        self::assertInstanceOf(AgentRun::class, $finished);
+        self::assertSame(AgentRunStatus::AwaitingApproval, $finished->getStatus());
+        self::assertSame(3, $finished->bulkProgress()['processed'] ?? null);
+        self::assertSame(30, $finished->getTokensInput());
+        self::assertSame([$ids[0], $ids[1], $ids[1], $ids[2]], $calls);
+    }
+
+    #[Test]
+    public function partialResultsCanBeFinishedAndDelayedDeliveryDoesNotGenerateMore(): void
+    {
+        [$tenant, $em] = $this->fixture();
+        $run = $this->seedRun($em);
+        $runId = $run->getId();
+        $tool = $this->createMock(AgentToolInterface::class);
+        $tool->method('name')->willReturn('test_partial');
+        $tool->expects(self::exactly(2))->method('execute')->willReturnOnConsecutiveCalls(
+            ['status' => 'materialized'],
+            self::throwException(AgentLimitExceededException::budget(new DateTimeImmutable('+1 hour'))),
+        );
+        $key = $this->createStub(ByokKeyResolverInterface::class);
+        $key->method('hasActiveKey')->willReturn(true);
+        $handler = new BulkGenerateContentHandler($em, [$tool], new AgentFeatureGuard($key, true));
+        $message = new BulkGenerateContentMessage($runId, $tenant->getId(), Uuid::v7(), [Uuid::v7()->toRfc4122(), Uuid::v7()->toRfc4122()], 'test_partial');
+        $handler($message);
+        $approval = self::getContainer()->get('test.agent.approval');
+        self::assertInstanceOf(\App\Agent\Application\Approval\AgentApprovalService::class, $approval);
+        $finished = $approval->finishBulk($runId);
+        self::assertSame(AgentRunStatus::AwaitingApproval, $finished->getStatus());
+        self::assertSame(1, $finished->getAffectedCount());
+        $handler($message);
     }
 
     /**

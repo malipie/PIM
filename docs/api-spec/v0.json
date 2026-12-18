@@ -11519,6 +11519,45 @@
                 "x-cortex-permission": "agent.bulk_actions"
             }
         },
+        "/api/agent/runs/{id}/finish-bulk": {
+            "post": {
+                "operationId": "api_agent_runs_id_finish_bulk_post",
+                "tags": [
+                    "agent"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "summary": "Api agent runs id finish bulk",
+                "description": "Custom controller route.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ],
+                "security": [
+                    {
+                        "JWT": []
+                    }
+                ],
+                "x-pim-source": "custom-route",
+                "x-cortex-permission": "agent.bulk_actions"
+            }
+        },
         "/api/agent/runs/{id}/messages": {
             "post": {
                 "operationId": "api_agent_runs_id_messages_post",

@@ -7,18 +7,22 @@ namespace App\Agent\Presentation\Controller;
 use App\Agent\Application\AgentFeatureGuard;
 use App\Agent\Application\Content\BulkGenerateContentMessage;
 use App\Agent\Application\Cost\AgentCostAggregator;
+use App\Agent\Application\Cost\CloudAiFunding;
 use App\Agent\Application\Cost\ContentCostEstimate;
 use App\Agent\Application\Cost\ContentCostEstimator;
+use App\Agent\Application\Cost\UsageTariff;
 use App\Agent\Application\Limits\AgentLimitGuard;
 use App\Agent\Domain\AgentRunSurface;
 use App\Agent\Domain\Entity\AgentRun;
 use App\Agent\Domain\Entity\ContentRecipe;
+use App\Agent\Infrastructure\Billing\AiTokenQuotaService;
 use App\Identity\Contracts\Attribute\RequiresPermission;
 use App\Shared\Application\TenantContext;
 use App\Shared\Application\UserIdentityAware;
 use App\Shared\Domain\Tenant;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -56,9 +60,12 @@ final readonly class AgentContentController
         private AgentCostAggregator $costAggregator,
         private AgentLimitGuard $limits,
         private EntityManagerInterface $entityManager,
+        #[Autowire(service: 'messenger.bus.long_running')]
         private MessageBusInterface $messageBus,
         private TenantContext $tenantContext,
         private Security $security,
+        private CloudAiFunding $cloud,
+        private AiTokenQuotaService $quotas,
     ) {
     }
 
@@ -76,9 +83,10 @@ final readonly class AgentContentController
         $count = $this->productCount($body);
         [$toolName, $recipe] = $this->resolveMode($body);
 
-        $estimate = $this->estimator->estimate($count, $recipe, $tenant, 'generate_seo_text' === $toolName ? 2 : 1);
+        $locale = \is_string($body['locale'] ?? null) && '' !== $body['locale'] ? $body['locale'] : null;
+        $estimate = $this->estimator->estimate($count, $recipe, $tenant, 'generate_seo_text' === $toolName ? 2 : 1, $locale);
 
-        return new JsonResponse($this->serializeEstimate($estimate));
+        return new JsonResponse($this->serializeEstimate($estimate, $tenant));
     }
 
     #[Route('/api/agent/content/bulk-generate', name: 'pim_agent_content_bulk_generate', methods: ['POST'])]
@@ -103,21 +111,23 @@ final readonly class AgentContentController
         // §8.5 day cap, part 1: what is already spent this UTC day (throws
         // 429 when the tenant is at the cap regardless of this request).
         $userId = $this->userId();
-        $this->limits->assertWithinLimits($tenant, $userId);
+        $this->limits->assertWithinLimits($tenant, $userId, allowQueuedCloudWork: true);
 
         // §8.5 day cap, part 2: would THIS run's estimate overshoot the
         // remaining budget? Refuse before spending a token.
-        $estimate = $this->estimator->estimate(\count($productIds), $recipe, $tenant, 'generate_seo_text' === $toolName ? 2 : 1);
-        $report = $this->costAggregator->report();
-        $remaining = max(0.0, $report->dayCapUsd - (float) $report->costTodayUsd);
-        if ((float) $estimate->estCostUsd > $remaining) {
-            return new JsonResponse([
-                'type' => 'https://pim.dev/problems/agent-budget-exceeded',
-                'title' => 'Estimated bulk cost exceeds the remaining daily budget.',
-                'status' => Response::HTTP_TOO_MANY_REQUESTS,
-                'estimated_cost_usd' => $estimate->estCostUsd,
-                'day_budget_remaining_usd' => number_format($remaining, 6, '.', ''),
-            ], Response::HTTP_TOO_MANY_REQUESTS, ['content-type' => 'application/problem+json']);
+        $estimate = $this->estimator->estimate(\count($productIds), $recipe, $tenant, 'generate_seo_text' === $toolName ? 2 : 1, $locale);
+        if (!$this->cloud->selected($tenant)) {
+            $report = $this->costAggregator->report();
+            $remaining = max(0.0, $report->dayCapUsd - (float) $report->costTodayUsd);
+            if ((float) $estimate->estCostUsd > $remaining) {
+                return new JsonResponse([
+                    'type' => 'https://pim.dev/problems/agent-budget-exceeded',
+                    'title' => 'Estimated bulk usage exceeds the remaining daily limit.',
+                    'status' => Response::HTTP_TOO_MANY_REQUESTS,
+                    'estimated_billing_tokens' => $estimate->estBillingTokens,
+                    'day_budget_remaining_tokens' => (int) floor($remaining * 500_000),
+                ], Response::HTTP_TOO_MANY_REQUESTS, ['content-type' => 'application/problem+json']);
+            }
         }
 
         $batchId = Uuid::v7();
@@ -127,6 +137,7 @@ final readonly class AgentContentController
             \sprintf('Bulk content generation (%s) for %d products.', $toolName, \count($productIds)),
             ['bulk_content' => ['tool' => $toolName, 'product_count' => \count($productIds)]],
         );
+        $run->initializeBulk($batchId, \count($productIds));
         $this->entityManager->persist($run);
         $this->entityManager->flush();
 
@@ -145,7 +156,7 @@ final readonly class AgentContentController
             'run_id' => $run->getId()->toRfc4122(),
             'pending_change_batch_id' => $batchId->toRfc4122(),
             'product_count' => \count($productIds),
-            'estimate' => $this->serializeEstimate($estimate),
+            'estimate' => $this->serializeEstimate($estimate, $tenant),
         ], Response::HTTP_ACCEPTED, ['Location' => \sprintf('/api/agent/runs/%s', $run->getId()->toRfc4122())]);
     }
 
@@ -211,7 +222,7 @@ final readonly class AgentContentController
     /**
      * @return array<string, mixed>
      */
-    private function serializeEstimate(ContentCostEstimate $estimate): array
+    private function serializeEstimate(ContentCostEstimate $estimate, Tenant $tenant): array
     {
         return [
             'product_count' => $estimate->productCount,
@@ -219,7 +230,8 @@ final readonly class AgentContentController
             'output_tokens_per_product' => $estimate->outputTokensPerProduct,
             'est_input_tokens' => $estimate->estInputTokens,
             'est_output_tokens' => $estimate->estOutputTokens,
-            'est_cost_usd' => $estimate->estCostUsd,
+            'est_billing_tokens' => $estimate->estBillingTokens,
+            'available_billing_tokens' => $this->cloud->selected($tenant) ? intdiv($this->quotas->snapshot($tenant)->availableMicrotokens(), UsageTariff::TOKEN_SCALE) : null,
             'model' => $estimate->model,
         ];
     }

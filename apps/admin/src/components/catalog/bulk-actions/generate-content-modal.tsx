@@ -11,6 +11,7 @@ import {
 } from '@/features/agent/api';
 import { OPEN_AGENT_CHAT_EVENT } from '@/features/agent/chat/AgentChatSheet';
 import { useContentRecipes } from '@/features/agent/hooks/use-content-recipes';
+import { useTenantLocales } from '@/features/api-configurator/feeds/api/templates';
 import { cn } from '@/lib/utils';
 
 /**
@@ -50,6 +51,8 @@ export function BulkGenerateContentModal({
   // in Settings → AI content. Default to the first recipe once they load.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isStarting, setIsStarting] = useState(false);
+  const [locale, setLocale] = useState('');
+  const { data: locales = [] } = useTenantLocales();
 
   const count = selectedIds.length;
   const selectedRecipe = recipes.find((recipe) => recipe.id === selectedId) ?? recipes[0] ?? null;
@@ -59,15 +62,21 @@ export function BulkGenerateContentModal({
   const recipeId = selectedRecipe?.id;
 
   const { data: estimate, isLoading: isEstimating } = useQuery({
-    queryKey: ['content-cost-preview', count, mode, recipeId],
-    queryFn: () => previewContentCost(count, mode, recipeId),
+    queryKey: ['content-cost-preview', count, mode, recipeId, locale],
+    queryFn: () => previewContentCost(count, mode, recipeId, locale),
     enabled: count > 0 && recipeId !== undefined,
   });
 
   const start = async () => {
     setIsStarting(true);
     try {
-      const result = await bulkGenerateContent({ objectTypeCode, mode, selectedIds, recipeId });
+      const result = await bulkGenerateContent({
+        objectTypeCode,
+        mode,
+        selectedIds,
+        recipeId,
+        locale,
+      });
       window.dispatchEvent(
         new CustomEvent(OPEN_AGENT_CHAT_EVENT, { detail: { runId: result.run_id } }),
       );
@@ -166,25 +175,55 @@ export function BulkGenerateContentModal({
             )}
           </div>
 
+          <label className="block text-sm font-medium">
+            {t('aicg.bulk.language', { defaultValue: 'Język treści' })}
+            <select
+              className="mt-1 block w-full rounded-md border border-zinc-200 p-2 text-sm"
+              value={locale}
+              onChange={(event) => setLocale(event.target.value)}
+              data-testid="bulk-generate-locale"
+            >
+              <option value="">
+                {t('aicg.bulk.default_language', { defaultValue: 'Język domyślny' })}
+              </option>
+              {locales.map((row) => (
+                <option key={row.code} value={row.code}>
+                  {row.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <div
             className="rounded-2xl border border-amber-200 bg-amber-50/60 px-4 py-3 text-[12.5px] text-amber-900"
             data-testid="bulk-generate-estimate"
           >
             <div className="font-semibold">
-              {t('aicg.bulk.estimate_label', { defaultValue: 'Szacowany koszt' })}
+              {t('aicg.bulk.estimate_label', { defaultValue: 'Szacowane zużycie AI' })}
             </div>
             <div>
               {isEstimating || !estimate
                 ? t('aicg.bulk.estimate_loading', { defaultValue: 'Liczę szacunek…' })
                 : t('aicg.bulk.estimate_backend', {
-                    defaultValue:
-                      '≈{{estimate}} USD ({{count}} produktów · ~{{tokens}} tokenów, model {{model}})',
-                    estimate: Number(estimate.est_cost_usd).toFixed(2),
+                    defaultValue: '≈{{tokens}} tokenów AI ({{count}} produktów, model {{model}})',
                     count,
-                    tokens: estimate.est_input_tokens + estimate.est_output_tokens,
+                    tokens: estimate.est_billing_tokens.toLocaleString(),
                     model: estimate.model,
                   })}
             </div>
+            {estimate?.available_billing_tokens !== null &&
+              estimate?.available_billing_tokens !== undefined && (
+                <p className="mt-1" data-testid="bulk-generate-allowance">
+                  {t('aicg.bulk.available', {
+                    defaultValue: 'Dostępne teraz: {{tokens}} tokenów AI.',
+                    tokens: estimate.available_billing_tokens.toLocaleString(),
+                  })}
+                  {estimate.est_billing_tokens > estimate.available_billing_tokens &&
+                    ' ' +
+                      t('aicg.bulk.will_pause', {
+                        defaultValue: 'Zadanie będzie automatycznie wznawiane po odnowieniu puli.',
+                      })}
+                </p>
+              )}
           </div>
         </div>
 

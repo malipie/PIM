@@ -46,7 +46,8 @@ function estimateBody(count: number) {
     output_tokens_per_product: 400,
     est_input_tokens: 1260 * count,
     est_output_tokens: 400 * count,
-    est_cost_usd: (count * 0.012).toFixed(6),
+    est_billing_tokens: count * 3260,
+    available_billing_tokens: 3000,
     model: 'claude-sonnet-test',
   };
 }
@@ -96,7 +97,8 @@ test('bulk generate offers every recipe and sends the chosen recipe id', async (
       contentType: 'application/json',
       body: JSON.stringify({
         id: RUN_ID,
-        status: 'planning',
+        status: 'paused_budget',
+        bulk_progress: { total: 2, processed: 1, affected: 1, resume_at: '2027-01-01T00:00:00Z' },
         surface: 'cmdk',
         intent: 'bulk e2e',
         model: null,
@@ -137,7 +139,8 @@ test('bulk generate offers every recipe and sends the chosen recipe id', async (
 
   // Pick the custom recipe; the cost preview refetches with its id.
   await recipes.getByRole('button', { name: /Opis Rozbudowany/ }).click();
-  await expect(page.getByTestId('bulk-generate-estimate')).toContainText('USD');
+  await expect(page.getByTestId('bulk-generate-estimate')).toContainText('tokenów AI');
+  await expect(page.getByTestId('bulk-generate-allowance')).toContainText('automatycznie');
   await expect.poll(() => (capturedPreview as { recipe_id?: string })?.recipe_id).toBe('r-custom');
 
   await page.getByRole('button', { name: /^generuj$/i }).click();
@@ -153,6 +156,8 @@ test('bulk generate offers every recipe and sends the chosen recipe id', async (
   expect(body.mode).toBe('descriptions');
   expect(body.recipe_id).toBe('r-custom');
   expect(body.selected_ids).toHaveLength(2);
+  await expect(page.getByTestId('agent-bulk-progress')).toContainText('1 z 2 produktów');
+  await expect(page.getByTestId('agent-bulk-resume')).toBeVisible();
   expect(body.object_type_code).toBe('product');
 
   await expect(page.getByTestId('bulk-generate-count')).toHaveCount(0);
