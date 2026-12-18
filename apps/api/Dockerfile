@@ -1,10 +1,9 @@
 # syntax=docker/dockerfile:1.7
 
-ARG PHP_VERSION=8.4
-ARG FRANKENPHP_VERSION=1
+ARG FRANKENPHP_IMAGE=dunglas/frankenphp:1-php8.4-alpine@sha256:29aa5c7bf7ec50428879719233e382ddacaaaa20fb68893e7350b265a7548987
 ARG COMPOSER_VERSION=2
 
-FROM dunglas/frankenphp:${FRANKENPHP_VERSION}-php${PHP_VERSION}-alpine AS base
+FROM ${FRANKENPHP_IMAGE} AS base
 
 ENV APP_ENV=dev \
     SERVER_NAME=":80" \

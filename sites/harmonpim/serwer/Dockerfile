@@ -10,7 +10,7 @@
 # docker-compose.yml. Dzięki temu klucz API nie trafia do warstw obrazu ani
 # do repozytorium.
 
-FROM dunglas/frankenphp:1-php8.4-alpine
+FROM dunglas/frankenphp:1-php8.4-alpine@sha256:29aa5c7bf7ec50428879719233e382ddacaaaa20fb68893e7350b265a7548987
 
 RUN apk add --no-cache msmtp ca-certificates \
     && printf 'sendmail_path = "/usr/bin/msmtp -t -i"\n' \

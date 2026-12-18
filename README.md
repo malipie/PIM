@@ -6,7 +6,7 @@ Agentic-first PIM platform. Konkurent PIMcore/Akeneo.
 
 ## Stack (MVP)
 
-PHP 8.4 + Symfony 7.4 LTS + API Platform 4 + FrankenPHP 2.x worker mode · PostgreSQL 16 (JSONB+ltree+RLS) · Meilisearch · Redis 7 · React 19 + Vite + Refine.dev + shadcn/ui · Mercure (SSE) · Anthropic SDK PHP · monorepo Turborepo.
+PHP 8.4.29 + Symfony 7.4 LTS + API Platform 4 + FrankenPHP worker mode · PostgreSQL 16 (JSONB+ltree+RLS) · Meilisearch · Redis 7 · React 19 + Vite + Refine.dev + shadcn/ui · Mercure (SSE) · Anthropic SDK PHP · monorepo Turborepo.
 
 ## Dokumentacja
 
@@ -42,7 +42,7 @@ PHP 8.4 + Symfony 7.4 LTS + API Platform 4 + FrankenPHP 2.x worker mode · Postg
 ## Wymagania
 
 - **Docker** (Desktop / OrbStack / colima) — daemon musi działać
-- **Node** ≥22 + **pnpm** ≥10 (`npm install -g pnpm@latest` lub via corepack)
+- **Node** ≥22.22.0 + **pnpm** ≥10 (`npm install -g pnpm@latest` lub via corepack)
 - **`pim.localhost`** — macOS rozwiązuje automatycznie (RFC 6761). Inne systemy: dodaj `127.0.0.1 pim.localhost` do `/etc/hosts`.
 
 ## Lokalny development

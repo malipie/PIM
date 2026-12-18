@@ -23375,6 +23375,7 @@
                         "format": "uuid"
                     },
                     "group": {
+                        "readOnly": true,
                         "anyOf": [
                             {
                                 "$ref": "#/components/schemas/AttributeGroup-admin.read"
@@ -23382,8 +23383,7 @@
                             {
                                 "type": "null"
                             }
-                        ],
-                        "readOnly": true
+                        ]
                     },
                     "code": {
                         "maxLength": 64,
@@ -23729,6 +23729,7 @@
                                 "format": "uuid"
                             },
                             "group": {
+                                "readOnly": true,
                                 "anyOf": [
                                     {
                                         "$ref": "#/components/schemas/AttributeGroup.jsonld-admin.read"
@@ -23736,8 +23737,7 @@
                                     {
                                         "type": "null"
                                     }
-                                ],
-                                "readOnly": true
+                                ]
                             },
                             "code": {
                                 "maxLength": 64,
@@ -24395,6 +24395,7 @@
                         "type": "string"
                     },
                     "parent": {
+                        "readOnly": true,
                         "anyOf": [
                             {
                                 "$ref": "#/components/schemas/CatalogObject-admin.read"
@@ -24402,8 +24403,7 @@
                             {
                                 "type": "null"
                             }
-                        ],
-                        "readOnly": true
+                        ]
                     },
                     "enabled": {
                         "readOnly": true,
@@ -24662,6 +24662,7 @@
                 "description": "Generic catalog object exposed via three sugar paths per ObjectKind. /api/products + /api/categories + /api/assets share the same backing table (objects), discriminator column kind, and ApiResource \u2014 the per-kind operation extraProperties.kind drives State Processor + query extensions.",
                 "properties": {
                     "parent": {
+                        "readOnly": true,
                         "anyOf": [
                             {
                                 "$ref": "#/components/schemas/CatalogObject.jsonld-admin.read"
@@ -24669,8 +24670,7 @@
                             {
                                 "type": "null"
                             }
-                        ],
-                        "readOnly": true
+                        ]
                     },
                     "enabled": {
                         "readOnly": true,
@@ -27545,6 +27545,7 @@
                         }
                     },
                     "labelAttribute": {
+                        "readOnly": true,
                         "anyOf": [
                             {
                                 "$ref": "#/components/schemas/Attribute-admin.read"
@@ -27552,10 +27553,10 @@
                             {
                                 "type": "null"
                             }
-                        ],
-                        "readOnly": true
+                        ]
                     },
                     "imageAttribute": {
+                        "readOnly": true,
                         "anyOf": [
                             {
                                 "$ref": "#/components/schemas/Attribute-admin.read"
@@ -27563,8 +27564,7 @@
                             {
                                 "type": "null"
                             }
-                        ],
-                        "readOnly": true
+                        ]
                     },
                     "hierarchical": {
                         "description": "Configurable behavior toggles surfaced in the modeling UI per VIEW-01\n(#372). Default `false`; built-in seeders set `hasVariants` for product\nand `hierarchical` for category. Built-in rows have these fields locked\nby the voter, custom rows expose them in the Settings card.",
@@ -27710,6 +27710,7 @@
                                 }
                             },
                             "labelAttribute": {
+                                "readOnly": true,
                                 "anyOf": [
                                     {
                                         "$ref": "#/components/schemas/Attribute.jsonld-admin.read"
@@ -27717,10 +27718,10 @@
                                     {
                                         "type": "null"
                                     }
-                                ],
-                                "readOnly": true
+                                ]
                             },
                             "imageAttribute": {
+                                "readOnly": true,
                                 "anyOf": [
                                     {
                                         "$ref": "#/components/schemas/Attribute.jsonld-admin.read"
@@ -27728,8 +27729,7 @@
                                     {
                                         "type": "null"
                                     }
-                                ],
-                                "readOnly": true
+                                ]
                             },
                             "hierarchical": {
                                 "description": "Configurable behavior toggles surfaced in the modeling UI per VIEW-01\n(#372). Default `false`; built-in seeders set `hasVariants` for product\nand `hierarchical` for category. Built-in rows have these fields locked\nby the voter, custom rows expose them in the Settings card.",

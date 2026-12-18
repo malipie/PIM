@@ -4,7 +4,7 @@ Three milestones for a developer (or a fresh Claude Code session) to land produc
 
 ## Day 1 — environment up (≤4h)
 
-Pre-requisites: Docker Desktop with at least 8 GiB allocated, Node 22, pnpm 10, OpenSSL.
+Pre-requisites: Docker Desktop with at least 8 GiB allocated, Node 22.22.0 or later, pnpm 10, OpenSSL.
 
 ```bash
 git clone https://github.com/malipie/PIM.git

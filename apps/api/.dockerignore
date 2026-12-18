@@ -1,24 +1,30 @@
-/var/cache/*
-/var/log/*
-/var/sessions/*
-!/var/cache/.gitkeep
-!/var/log/.gitkeep
+/var/
 
 /vendor/
 /node_modules/
+/agent/
+/public/bundles/
+/public/build/
 
 .git
 .gitignore
 .dockerignore
 .editorconfig
 
-.env.local
-.env.*.local
+# Keep only versioned environment templates in the image. Local environment
+# overrides and their backups may contain instance-specific credentials.
+.env.*
+!.env.dev.dist
+!.env.test
 .phpunit.cache/
 .phpunit.result.cache
+.deptrac.cache
 .php-cs-fixer.cache
+.php-cs-fixer.php
+phpunit.xml
 phpstan.cache
 psalm.cache
+/config/reference.php
 
 # Klucze JWT NIGDY nie wchodzą do obrazu.
 #
@@ -32,3 +38,7 @@ psalm.cache
 #     w instancji drugiego — odwrotność izolacji zapisanej w ADR-0035.
 # Parę generuje się per instancja (skrypt provisioningu / entrypoint w dev).
 /config/jwt/
+
+# Symfony Vault private decryption keys are supplied by the target instance.
+# Its public keys and encrypted values may be included in the image.
+/config/secrets/**/*.decrypt.private.php

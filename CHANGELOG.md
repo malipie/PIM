@@ -5,7 +5,12 @@ versioning per epic milestones (`0.X.Y` matches the internal epic/ticket numberi
 
 ## [Unreleased]
 
-_(nic jeszcze — kolejne zmiany po 1.0.0-alpha.1)_
+### Security
+
+- Zaktualizowano zależności PHP, w tym Symfony 7.4, API Platform 4.3.23, biblioteki SAML/XML oraz obsługi arkuszy.
+- Zaktualizowano zależności panelu, dokumentacji i narzędzi strony, w tym Vite, React Router, DOMPurify i Zod.
+- Przypięto obrazy bazowe PHP 8.4.29 dla API i strony WWW. Minimalne wymaganie Node to 22.22.0.
+- Wykluczono lokalne konfiguracje środowiskowe, prywatne klucze Symfony Vault i dane robocze z kontekstu budowania obrazu API.
 
 ## [1.0.0-alpha.1] — 2026-08-06
 
