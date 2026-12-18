@@ -46,10 +46,12 @@ final readonly class AiTokenReservationService
     {
         $standard = $this->costs->tariff($model, 0, 'cloud' === $funding);
         $long = $this->costs->tariff($model, 100_001, 'cloud' === $funding);
-        $tariff = $inputBound > 100_000 ? $long : $standard;
         $pricing = json_encode(['default' => $standard->snapshot(), 'long' => $long->snapshot(), 'plan' => $this->quotas->plan($tenant)], JSON_THROW_ON_ERROR);
-        // Every input token may be a prompt-cache write at the worst rate.
-        $maximum = $tariff->billingMicrotokens(new AgentLlmResponse('end_turn', [], 0, $maxOutput, cacheCreationTokens: $inputBound));
+        // Reserve the highest possible input category and context tier.
+        $maximum = $standard->maximumBillingMicrotokens($inputBound, $maxOutput);
+        if ($inputBound > 100_000) {
+            $maximum = max($maximum, $long->maximumBillingMicrotokens($inputBound, $maxOutput));
+        }
         $id = Uuid::v7();
         $this->connection->transactional(function () use ($tenant, $model, $inputBound, $maxOutput, $funding, $attribution, $maximum, $id, $pricing): void {
             $this->lock($tenant);

@@ -42,7 +42,7 @@ final readonly class PlatformAiReportService
         $operator = $this->directory->operatorId()->toRfc4122();
         foreach ($this->directory->listTenants() as $tenant) {
             $code = $tenant->getCode();
-            $this->global->syncTenantPlan($code, $tenant->getPlan(), $tenant->isActive(), $operator);
+            $this->global->syncTenantPlan($code, $tenant->getPlan(), $tenant->isActive(), $operator, $tenant->getId()->toRfc4122());
             $income = isset($revenue[$code]) ? self::integer($revenue[$code]) : null;
             $cost = $spend[$code] ?? 0;
             $tenants[] = [

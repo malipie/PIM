@@ -36,7 +36,7 @@ final readonly class AiTokenQuotaService
         return \is_string($plan) ? $plan : $tenant->getPlan();
     }
 
-    /** @return array{plan: string, enabled: bool, active: bool, monthly: ?int, daily: ?int, weekly: ?int}|null */
+    /** @return array{plan: string, enabled: bool, active: bool, monthly: ?int, daily: ?int, weekly: ?int, registry_id: ?string}|null */
     private function allocation(Tenant $tenant): ?array
     {
         try {

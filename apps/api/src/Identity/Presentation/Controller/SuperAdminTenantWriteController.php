@@ -204,6 +204,7 @@ final readonly class SuperAdminTenantWriteController
                 if ($this->provisioning->isAvailable()) {
                     $tenant->markProvisioning();
                     $this->tenants->save($tenant);
+                    $this->events?->dispatch(new TenantPlanChanged($tenant->getCode(), $tenant->getPlan(), $tenant->isActive(), $caller->getId()->toRfc4122(), $tenant->getId()->toRfc4122()));
 
                     $jobId = $this->provisioning->enqueueCreate(
                         tenant: $tenant,
@@ -248,6 +249,8 @@ final readonly class SuperAdminTenantWriteController
         if ($result instanceof JsonResponse) {
             return $result;
         }
+
+        $this->events?->dispatch(new TenantPlanChanged($result->getCode(), $result->getPlan(), $result->isActive(), $caller->getId()->toRfc4122(), $result->getId()->toRfc4122()));
 
         return new JsonResponse($this->builder->buildOne($result), Response::HTTP_CREATED);
     }
@@ -481,7 +484,7 @@ final readonly class SuperAdminTenantWriteController
             return $result;
         }
 
-        $this->events?->dispatch(new TenantPlanChanged($result['tenant']->getCode(), $result['tenant']->getPlan(), $result['tenant']->isActive(), $caller->getId()->toRfc4122()));
+        $this->events?->dispatch(new TenantPlanChanged($result['tenant']->getCode(), $result['tenant']->getPlan(), $result['tenant']->isActive(), $caller->getId()->toRfc4122(), $result['tenant']->getId()->toRfc4122()));
         $body = $this->builder->buildOne($result['tenant']);
         if (null === $result['job_id']) {
             return new JsonResponse($body);

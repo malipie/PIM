@@ -76,7 +76,7 @@ final readonly class PlatformAiBillingController
                 throw new BadRequestHttpException($exception->getMessage());
             }
         }
-        $this->global->setAllocation($tenant->getCode(), $tenant->getPlan(), $tenant->isActive(), $enabled, $limits, $this->actor(), $reason);
+        $this->global->setAllocation($tenant->getCode(), $tenant->getPlan(), $tenant->isActive(), $enabled, $limits, $this->actor(), $reason, $tenant->getId()->toRfc4122());
 
         return new JsonResponse(['updated' => true]);
     }

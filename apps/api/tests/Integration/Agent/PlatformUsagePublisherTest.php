@@ -54,6 +54,7 @@ final class PlatformUsagePublisherTest extends KernelTestCase
         $id = $service->reserve($tenant, AgentModel::SONNET, 100, 10, 'cloud', null);
         $global->setTariff(AgentModel::SONNET, 'default', new UsageTariff(4_000_000, 20_000_000, 200_000, 5_000_000, 'test-v2'), 'operator');
         $global->syncTenantPlan($tenant->getCode(), 'enterprise', true, 'operator');
+        self::assertSame(175_000_000, $global->snapshot()['reserved_microtokens']);
         $service->settle($tenant, $id, AgentModel::SONNET, new AgentLlmResponse('end_turn', [], 20, 5, providerMessageId: 'published'), null, 'cloud');
         $entry = $em->getRepository(AgentUsageEntry::class)->findOneBy(['providerMessageId' => 'published']);
         self::assertInstanceOf(AgentUsageEntry::class, $entry);
@@ -71,6 +72,10 @@ final class PlatformUsagePublisherTest extends KernelTestCase
         self::assertSame(45_000_000, $global->snapshot()['consumed_microtokens']);
         self::assertSame('enterprise', $quota->plan($tenant));
         self::assertNotEmpty($global->audit());
+        $global->setTariff(AgentModel::SONNET, 'default', new UsageTariff(8_000_000, 10_000_000, 1_000_000, 2_500_000, 'test-v3'), 'operator');
+        $next = $service->reserve($tenant, AgentModel::SONNET, 100, 10, 'cloud', null);
+        self::assertSame(450_000_000, $global->snapshot()['reserved_microtokens']);
+        $service->fail($tenant, $next, true);
         $binder->release();
     }
 }

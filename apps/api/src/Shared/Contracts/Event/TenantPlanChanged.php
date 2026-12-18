@@ -12,6 +12,7 @@ final readonly class TenantPlanChanged
         public string $plan,
         public bool $active,
         public string $actorId,
+        public ?string $registryId = null,
     ) {
     }
 }

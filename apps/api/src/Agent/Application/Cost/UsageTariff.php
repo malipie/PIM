@@ -75,6 +75,13 @@ final readonly class UsageTariff
         return intdiv($this->picoUsd($response) + 1, 2);
     }
 
+    public function maximumBillingMicrotokens(int $inputBound, int $maxOutput): int
+    {
+        $inputRate = max($this->input, $this->cacheRead, $this->cacheCreation);
+
+        return intdiv($inputBound * $inputRate + $maxOutput * $this->output + 1, 2);
+    }
+
     public static function wholeTokens(int $microtokens): int
     {
         return intdiv($microtokens + self::TOKEN_SCALE - 1, self::TOKEN_SCALE);

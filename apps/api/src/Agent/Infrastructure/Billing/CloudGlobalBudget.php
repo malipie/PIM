@@ -116,7 +116,7 @@ final class CloudGlobalBudget
         return '' !== trim($this->dsn);
     }
 
-    /** @return array{plan: string, enabled: bool, active: bool, monthly: ?int, daily: ?int, weekly: ?int}|null */
+    /** @return array{plan: string, enabled: bool, active: bool, monthly: ?int, daily: ?int, weekly: ?int, registry_id: ?string}|null */
     public function allocation(string $tenant): ?array
     {
         if (!$this->configured()) {
@@ -140,36 +140,46 @@ final class CloudGlobalBudget
             'monthly' => \is_int($row['monthly'] ?? null) ? $row['monthly'] : null,
             'daily' => \is_int($row['daily'] ?? null) ? $row['daily'] : null,
             'weekly' => \is_int($row['weekly'] ?? null) ? $row['weekly'] : null,
+            'registry_id' => \is_string($row['registry_id'] ?? null) ? $row['registry_id'] : null,
         ];
     }
 
-    public function setAllocation(string $tenant, string $plan, bool $active, bool $enabled, ?AiTokenLimits $limits, string $actor, string $reason): void
+    public function setAllocation(string $tenant, string $plan, bool $active, bool $enabled, ?AiTokenLimits $limits, string $actor, string $reason, ?string $registryId = null): void
     {
-        $payload = json_encode(['plan' => $plan, 'active' => $active, 'enabled' => $enabled, 'monthly' => $limits?->monthly, 'daily' => $limits?->daily, 'weekly' => $limits?->weekly], JSON_THROW_ON_ERROR);
+        $payload = json_encode(['plan' => $plan, 'active' => $active, 'enabled' => $enabled, 'monthly' => $limits?->monthly, 'daily' => $limits?->daily, 'weekly' => $limits?->weekly, 'registry_id' => $registryId], JSON_THROW_ON_ERROR);
         $this->registryWrite(<<<'LUA'
-            redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
-            redis.call('XADD', KEYS[2], '*', 'action', 'tenant_allocation', 'actor', ARGV[3], 'tenant', ARGV[1], 'details', ARGV[2], 'reason', ARGV[4])
+            local allocation = cjson.decode(ARGV[2])
+            local existing = redis.call('HGET', KEYS[1], ARGV[1])
+            if existing and allocation.registry_id == cjson.null then allocation.registry_id = cjson.decode(existing).registry_id end
+            local payload = cjson.encode(allocation)
+            redis.call('HSET', KEYS[1], ARGV[1], payload)
+            redis.call('XADD', KEYS[2], '*', 'action', 'tenant_allocation', 'actor', ARGV[3], 'tenant', ARGV[1], 'details', payload, 'reason', ARGV[4])
             return 1
             LUA, ['allocations', 'audit'], [$tenant, $payload, $actor, $reason]);
     }
 
-    public function syncTenantPlan(string $tenant, string $plan, bool $active, string $actor): void
+    public function syncTenantPlan(string $tenant, string $plan, bool $active, string $actor, ?string $registryId = null): void
     {
         if (!$this->configured()) {
             return;
         }
         $this->registryWrite(<<<'LUA'
             local existing = redis.call('HGET', KEYS[1], ARGV[1])
-            if not existing then return 1 end
-            local allocation = cjson.decode(existing)
-            if allocation.plan == ARGV[2] and allocation.active == (ARGV[3] == '1') then return 1 end
+            if not existing and ARGV[5] == '' then return 1 end
+            local allocation = existing and cjson.decode(existing) or {enabled=false, monthly=cjson.null, daily=cjson.null, weekly=cjson.null}
+            if ARGV[5] ~= '' and allocation.registry_id ~= ARGV[5] then
+                if allocation.registry_id and allocation.registry_id ~= cjson.null then
+                    allocation = {enabled=false, monthly=cjson.null, daily=cjson.null, weekly=cjson.null}
+                end
+                allocation.registry_id = ARGV[5]
+            elseif allocation.plan == ARGV[2] and allocation.active == (ARGV[3] == '1') then return 1 end
             allocation.plan = ARGV[2]
             allocation.active = ARGV[3] == '1'
             local payload = cjson.encode(allocation)
             redis.call('HSET', KEYS[1], ARGV[1], payload)
             redis.call('XADD', KEYS[2], '*', 'action', 'tenant_plan_sync', 'actor', ARGV[4], 'tenant', ARGV[1], 'details', payload)
             return 1
-            LUA, ['allocations', 'audit'], [$tenant, $plan, $active ? '1' : '0', $actor]);
+            LUA, ['allocations', 'audit'], [$tenant, $plan, $active ? '1' : '0', $actor, $registryId ?? '']);
     }
 
     public function setTariff(string $model, string $tier, UsageTariff $tariff, string $actor): void
@@ -196,12 +206,12 @@ final class CloudGlobalBudget
             if (!\is_string($raw)) {
                 return null;
             }
+            /** @var array<string, mixed>|null $snapshot */
             $snapshot = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
             if (!\is_array($snapshot)) {
                 throw AgentUnavailableException::cloudBudgetUnavailable();
             }
 
-            /* @var array<string, mixed> $snapshot */
             return UsageTariff::fromSnapshot($snapshot);
         } catch (Throwable) {
             throw AgentUnavailableException::cloudBudgetUnavailable();
@@ -245,11 +255,11 @@ final class CloudGlobalBudget
             }
             $label = substr($key, 0, $separator);
             $metric = substr($key, $separator + 1);
+            /** @var array<string, mixed>|null $decoded */
             $decoded = json_decode($label, true);
             if (!\is_array($decoded)) {
                 continue;
             }
-            /* @var array<string, mixed> $decoded */
             $rows[$label] ??= $decoded;
             $rows[$label][$metric] = self::integer($value);
         }
