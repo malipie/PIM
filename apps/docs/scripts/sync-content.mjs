@@ -11,31 +11,19 @@
 import { copyFileSync, cpSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { publishedPages } from './published-pages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../../..');
 const contentDir = resolve(here, '../content');
 const publicDir = resolve(contentDir, 'public');
 
-/** repo path → content path (relative) */
-const ALLOWLIST = {
-  'docs/export/feeds.md': 'guide/feeds.md',
-  'docs/workflow.md': 'guide/workflow.md',
-  'docs/integration/api-configurator-guide.md': 'guide/api-configurator.md',
-  'docs/agent-user-guide.md': 'guide/agent.md',
-  'docs/rbac.md': 'developer/rbac.md',
-  'docs/multi-tenancy.md': 'developer/multi-tenancy.md',
-  'docs/api/webhooks.md': 'developer/webhooks.md',
-  'docs/api/jsonb-schemas.md': 'developer/jsonb-schemas.md',
-  'docs/development/adding-a-field-or-endpoint.md': 'developer/adding-a-field-or-endpoint.md',
-};
-
 // Clean previous synced output (idempotent builds).
 for (const dir of ['guide', 'developer']) {
   rmSync(resolve(contentDir, dir), { recursive: true, force: true });
 }
 
-for (const [src, dest] of Object.entries(ALLOWLIST)) {
+for (const [src, dest] of Object.entries(publishedPages)) {
   const target = resolve(contentDir, dest);
   mkdirSync(dirname(target), { recursive: true });
   copyFileSync(resolve(repoRoot, src), target);
@@ -53,4 +41,4 @@ cpSync(
   resolve(publicDir, 'vendor', 'scalar-standalone.js'),
 );
 
-console.log(`[docs] synced ${Object.keys(ALLOWLIST).length} pages + api-spec + scalar bundle`);
+console.log(`[docs] synced ${Object.keys(publishedPages).length} pages + api-spec + scalar bundle`);

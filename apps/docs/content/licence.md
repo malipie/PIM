@@ -156,6 +156,28 @@ paragrafie, są zastrzeżone dla Licencjodawcy. Umowa nie przyznaje Licencjobior
 uregulowanym w niniejszym paragrafie jego postanowienia mają pierwszeństwo przed
 publiczną licencją Harmon PIM (Sustainable Use License).
 
+### 11. Referencje i materiały marketingowe
+
+W przypadku korzystania z Oprogramowania w modelu self-host, o którym mowa w
+ust. 9, Licencjobiorca udziela Licencjodawcy nieodpłatnej, niewyłącznej zgody na
+używanie nazwy (firmy) i logo Licencjobiorcy w zakresie praw, którymi może
+rozporządzać. Zgoda obejmuje wskazywanie Licencjobiorcy jako użytkownika
+referencyjnego, informowanie o korzystaniu z Harmon PIM oraz publikowanie opisów
+przebiegu i efektów wdrożenia (case studies) i faktycznej współpracy stron przy
+wdrożeniu lub dalszym korzystaniu z Oprogramowania.
+
+Licencjodawca może korzystać z tej zgody w materiałach informacyjnych,
+marketingowych i sprzedażowych, w tym na stronach internetowych, w mediach
+społecznościowych, ofertach i prezentacjach. Zgoda obejmuje utrwalanie i
+zwielokrotnianie nazwy i logo w postaci cyfrowej i drukowanej, rozpowszechnianie
+materiałów w tych postaciach, ich publiczne wyświetlanie i prezentowanie oraz
+publiczne udostępnianie ich w internecie w taki sposób, aby każdy mógł mieć do
+nich dostęp w miejscu i czasie przez siebie wybranym.
+
+Licencjodawca przedstawia informacje zgodnie ze stanem faktycznym i przestrzega
+uzgodnionych przez strony zobowiązań do zachowania poufności. Działania objęte
+niniejszym ustępem nie wymagają odrębnej akceptacji Licencjobiorcy.
+
 ## Pytania
 
 Wątpliwości co do zakresu licencji przy konkretnym wdrożeniu — na przykład czy

@@ -6,6 +6,7 @@ namespace App\Tests\Api\Agent;
 
 use ApiPlatform\Symfony\Bundle\Test\ApiTestCase;
 use ApiPlatform\Symfony\Bundle\Test\Client;
+use App\Identity\Application\ByokKeyManager;
 use App\Identity\Application\PrdPermissionSeeder;
 use App\Identity\Application\RbacSeeder;
 use App\Identity\Application\SeedTenantPrdRolesService;
@@ -126,8 +127,7 @@ final class AgentKeySettingsApiTest extends ApiTestCase
         $status = $client->request('GET', '/api/settings/agent-key')->toArray(false);
         self::assertNull($status['model']);
         self::assertTrue($status['prompt_caching_enabled']);
-        self::assertIsArray($status['selectable_models']);
-        self::assertContains('claude-haiku-4-5', $status['selectable_models']);
+        self::assertSame(['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'], $status['selectable_models']);
 
         // A settings change requires a configured key.
         $client->request('PUT', '/api/settings/agent-key', [
@@ -136,11 +136,11 @@ final class AgentKeySettingsApiTest extends ApiTestCase
 
         // Pin the model to Haiku (the cheap testing pick).
         $patch = $client->request('PATCH', '/api/settings/agent-key', [
-            'json' => ['model' => 'claude-haiku-4-5'],
+            'json' => ['model' => 'claude-haiku-5-5'],
             'headers' => ['content-type' => 'application/merge-patch+json'],
         ]);
         self::assertSame(200, $patch->getStatusCode());
-        self::assertSame('claude-haiku-4-5', $patch->toArray(false)['model']);
+        self::assertSame('claude-haiku-5-5', $patch->toArray(false)['model']);
 
         // Turn prompt caching off.
         $client->request('PATCH', '/api/settings/agent-key', [
@@ -149,8 +149,15 @@ final class AgentKeySettingsApiTest extends ApiTestCase
         ]);
 
         $status = $client->request('GET', '/api/settings/agent-key')->toArray(false);
-        self::assertSame('claude-haiku-4-5', $status['model']);
+        self::assertSame('claude-haiku-5-5', $status['model']);
         self::assertFalse($status['prompt_caching_enabled']);
+
+        $tenant = $this->em()->getRepository(Tenant::class)->findOneBy(['code' => self::TENANT_CODE]);
+        self::assertInstanceOf(Tenant::class, $tenant);
+        $keys = self::getContainer()->get(ByokKeyManager::class);
+        $keys->setModel($tenant, 'claude-opus-4-8');
+        self::assertSame('claude-opus-5-5', $keys->modelOverride($tenant));
+        self::assertSame('claude-opus-5-5', $client->request('GET', '/api/settings/agent-key')->toArray(false)['model']);
 
         // An unknown model id is rejected.
         $bad = $client->request('PATCH', '/api/settings/agent-key', [

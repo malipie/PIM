@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Identity\Domain\Entity;
 
+use App\Identity\Contracts\Byok\AgentModel;
 use App\Shared\Application\TenantScoped;
 use App\Shared\Domain\Tenant;
 use DateTimeImmutable;
@@ -63,11 +64,8 @@ class TenantAgentConfig implements TenantScoped
     private bool $proactiveScanEnabled = false;
 
     /**
-     * Per-tenant model override. `null` = the platform default (Sonnet
-     * for read/write/action, Opus for schema-ops — resolved by
-     * AgentModelSelector). A concrete id (`claude-haiku-4-5`,
-     * `claude-sonnet-4-6`, `claude-opus-4-8`) pins every tool kind to
-     * that model — e.g. Haiku for cheap testing.
+     * Per-tenant model override. `null` uses automatic routing;
+     * a concrete id pins the agent and its content tools to that model.
      */
     private ?string $model = null;
 
@@ -197,7 +195,7 @@ class TenantAgentConfig implements TenantScoped
 
     public function getModel(): ?string
     {
-        return $this->model;
+        return AgentModel::currentId($this->model);
     }
 
     public function setModel(?string $model): void

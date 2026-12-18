@@ -41,8 +41,8 @@ test('BYOK settings set, rotate-visible-prefix and disable on the live API', asy
   // (the cheap testing pick) and toggle caching off — both hit the live
   // PATCH endpoint.
   await expect(page.getByTestId('agent-model')).toBeVisible();
-  await page.getByTestId('agent-model-select').selectOption('claude-haiku-4-5');
-  await expect(page.getByTestId('agent-model-select')).toHaveValue('claude-haiku-4-5');
+  await page.getByTestId('agent-model-select').selectOption('claude-haiku-5-5');
+  await expect(page.getByTestId('agent-model-select')).toHaveValue('claude-haiku-5-5');
 
   // The toggle is a controlled checkbox whose state only flips after the
   // async PATCH + query refetch, so Playwright's check()/uncheck() (which

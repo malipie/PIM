@@ -129,7 +129,7 @@ check("Zasoby: klik rozwija dropdown bez nawigacji", zasOpen && page.url() === u
 const docsHrefs = await page.$$eval('[data-if="zasOpen"] a', (as) => as.map((a) => a.getAttribute("href")));
 check(
   "Zasoby: Poradnik PIM i 4 linki do docs w aplikacji",
-  docsHrefs.length === 5 && docsHrefs[0] === "/poradnik/" && docsHrefs.slice(1).every((h) => h.startsWith("https://app.harmonpim.pl/docs/")),
+  docsHrefs.length === 5 && docsHrefs[0] === "/poradnik/" && docsHrefs.slice(1).every((h) => h.startsWith("https://harmon.app.harmonpim.pl/docs/")),
   docsHrefs.join(" ")
 );
 await page.keyboard.press("Escape");

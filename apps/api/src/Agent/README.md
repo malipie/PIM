@@ -7,7 +7,9 @@
 
 Houses the LLM-driven catalog/schema-operation surface: chat-as-first-class
 interaction, tool calls, pending changes (human approval flow), audit log.
-Anthropic SDK PHP — Claude Sonnet by default, Claude Opus for schema-ops.
+Automatic model selection uses Claude Sonnet 5.5 for catalog work and content
+generation, Haiku 5.5 for translations, and Opus 5.5 for schema changes. The
+model selected in Settings → AI also applies to the agent's content tools.
 
 **Removability (open-core, ADR-0024):** this whole directory is deletable.
 No core BC may import `App\Agent\*` (fail-closed via deptrac: the Agent

@@ -60,6 +60,31 @@
 		}
 		respond @obce_php 404
 
+		# Match published directory indexes, including future articles.
+		@index_alias {
+			method GET HEAD
+			path_regexp index_alias ^(/(?:[A-Za-z0-9._~-]+/)*)index\.html$
+			file {path}
+		}
+		redir @index_alias https://harmonpim.pl{re.index_alias.1}{http.request.uri.prefixed_query} permanent
+
+		# Preserve 404 for nonexistent aliases, including on www and HTTP.
+		@missing_index {
+			method GET HEAD
+			path */index.html
+		}
+		error @missing_index 404
+
+		@directory_alias {
+			method GET HEAD
+			path_regexp ^/[A-Za-z0-9_~-]+(?:/[A-Za-z0-9_~-]+)*$
+			file {path}/index.html
+		}
+		redir @directory_alias https://harmonpim.pl{path}/{http.request.uri.prefixed_query} 308
+
+		@canonical_host header X-Harmon-Canonicalize 1
+		redir @canonical_host https://harmonpim.pl{uri} permanent
+
 		# ── cache: assety długo, HTML zawsze świeży ───────────────────────
 		@immutable path /assets/* *.webp *.png *.svg *.woff2
 		header @immutable Cache-Control "public, max-age=31536000, immutable"

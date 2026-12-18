@@ -94,11 +94,13 @@ final class TranslateValueToolTest extends TestCase
         self::assertSame('en', $port->capturedLocale, 'the proposal must land in the TARGET locale');
         self::assertSame('A jacket with an aluminium membrane.', $port->capturedText);
         self::assertSame('translate', $port->capturedMeta['intent']);
+        self::assertSame('claude-haiku-5-5', $port->capturedMeta['model']);
         self::assertSame(['description@pl'], $port->capturedMeta['source_attributes']);
         $usage = $result['llm_usage'];
         self::assertIsArray($usage);
         self::assertSame(12, $usage['input_tokens']);
         self::assertSame(34, $usage['output_tokens']);
+        self::assertSame('0.000018', $usage['cost_usd']);
     }
 
     #[Test]

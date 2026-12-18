@@ -24,7 +24,7 @@
     "image": "/assets/img/przygotowanie-do-wdrozenia-pim.webp",
     "imageAlt": "Zespół przy stole z próbkami produktów i dokumentami omawia na tablicy import danych, kontrolę jakości i kanały sprzedaży",
     "datePublished": "2026-10-01",
-    "dateModified": "2026-10-01",
+    "dateModified": "2026-12-14",
     "seoTitle": "Jak przygotować się do wdrożenia PIM? | Harmon",
     "imageWidth": 1200,
     "imageHeight": 896,
@@ -120,7 +120,7 @@
     "image": "/assets/img/import-produktow-xml.webp",
     "imageAlt": "Schemat importu produktów: plik XML, mapowanie pól i kontrola danych prowadzące do kart produktów w katalogu",
     "datePublished": "2026-10-13",
-    "dateModified": "2026-10-13",
+    "dateModified": "2026-12-07",
     "seoTitle": "Import produktów z XML: instrukcja i błędy | Harmon PIM",
     "imageWidth": 1376,
     "imageHeight": 768,
@@ -144,6 +144,22 @@
     "socialImage": "/assets/img/jak-pisac-opisy-produktow.jpg"
   },
   {
+    "slug": "php2shell-luka-php",
+    "title": "W PHP zawrzało. W Harmon aktualizacja już za nami",
+    "description": "Dwie krytyczne luki PHP2Shell wymagały szybkiej reakcji. Wyjaśniamy, co mogło się stać i dlaczego aktualizacja była pilna. W Harmon poprawki są już wdrożone.",
+    "topic": "Bezpieczeństwo",
+    "status": "published",
+    "image": "/assets/img/php2shell-aktualizacja-php.webp",
+    "imageAlt": "Ilustracja aktualizacji serwerów z symbolem poprawnie zakończonego wdrożenia",
+    "datePublished": "2026-10-21",
+    "dateModified": "2026-10-21",
+    "seoTitle": "W PHP zawrzało. Harmon już po aktualizacji | PHP2Shell",
+    "imageWidth": 1376,
+    "imageHeight": 768,
+    "imageSmall": "/assets/img/php2shell-aktualizacja-php-600.webp",
+    "socialImage": "/assets/img/php2shell-aktualizacja-php.jpg"
+  },
+  {
     "slug": "feed-produktowy-google-merchant-center",
     "title": "Feed produktowy Google Merchant Center: wymagane pola i typowe błędy",
     "description": "Sprawdź wymagane pola feedu Google Merchant Center. Zobacz, jak poprawić błędy cen, dostępności, GTIN, zdjęć i wariantów oraz gdzie szukać ich przyczyn.",
@@ -158,5 +174,20 @@
     "imageHeight": 768,
     "imageSmall": "/assets/img/feed-produktowy-google-merchant-center-600.webp",
     "socialImage": "/assets/img/feed-produktowy-google-merchant-center.jpg"
+  },
+  {
+    "slug": "checklista-odbioru-danych-produktowych",
+    "title": "Checklista odbioru danych produktowych od dostawcy",
+    "description": "Oceń pierwszą próbkę danych przed przekazaniem jej do IT. Skopiuj protokół odbioru i sprawdź na fikcyjnym przykładzie, kiedy odesłać próbkę do poprawy.",
+    "topic": "Dane produktowe",
+    "datePublished": "2026-12-08",
+    "dateModified": "2026-12-08",
+    "status": "published",
+    "image": "/assets/visibility/checklista-odbioru-danych-produktowych-cover-35ff34aca86c.webp",
+    "imageAlt": "Dłoń wskazuje ołówkiem pomarańczowy wiersz papierowej tabeli obok lampki i kartonowego pudełka.",
+    "imageSmall": "/assets/visibility/checklista-odbioru-danych-produktowych-card-5fc2b50d79ef.webp",
+    "imageWidth": 1200,
+    "imageHeight": 800,
+    "socialImage": "/assets/visibility/checklista-odbioru-danych-produktowych-social-11fa187c3725.jpg"
   }
 ]

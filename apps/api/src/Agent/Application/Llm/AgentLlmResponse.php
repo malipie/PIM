@@ -8,9 +8,8 @@ namespace App\Agent\Application\Llm;
  * AGENT-P1-03 (#1955) — provider-agnostic view of one model turn.
  *
  * `contentBlocks` uses the Anthropic wire shape as plain arrays:
- * `{type: 'text', text}` and `{type: 'tool_use', id, name, input}` —
- * exactly what gets persisted into agent_messages and echoed back on
- * the next request.
+ * Text and tool calls are persisted. Signed thinking blocks are also
+ * echoed back during tool use and stay in the current dispatch only.
  *
  * @phpstan-type ContentBlock array<string, mixed>
  */
@@ -18,11 +17,13 @@ final readonly class AgentLlmResponse
 {
     public const string STOP_TOOL_USE = 'tool_use';
     public const string STOP_END_TURN = 'end_turn';
+    public const string STOP_REFUSAL = 'refusal';
+    public const string STOP_MAX_TOKENS = 'max_tokens';
 
     /**
      * @param list<array<string, mixed>> $contentBlocks
-     * @param int                        $cacheReadTokens     tokens served from the prompt cache (~0.1x price)
-     * @param int                        $cacheCreationTokens tokens written to the prompt cache (~1.25x price, 5-min TTL)
+     * @param int                        $cacheReadTokens     tokens served from the prompt cache
+     * @param int                        $cacheCreationTokens tokens written to the prompt cache
      */
     public function __construct(
         public string $stopReason,
@@ -34,6 +35,20 @@ final readonly class AgentLlmResponse
         public int $durationMs = 0,
         public int $ttftMs = 0,
     ) {
+    }
+
+    public function isIncomplete(): bool
+    {
+        return \in_array($this->stopReason, [self::STOP_REFUSAL, self::STOP_MAX_TOKENS], true);
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function visibleBlocks(): array
+    {
+        return array_values(array_filter(
+            $this->contentBlocks,
+            static fn (array $block): bool => \in_array($block['type'] ?? null, ['text', 'tool_use'], true),
+        ));
     }
 
     /**

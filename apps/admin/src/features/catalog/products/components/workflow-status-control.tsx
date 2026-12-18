@@ -51,7 +51,7 @@ export function WorkflowStatusControl({ objectId }: { objectId: string }) {
         type="button"
         onClick={() => setModalOpen(true)}
         data-testid="workflow-open"
-        className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2 py-0.5 text-[12px] font-medium text-zinc-600 transition hover:border-zinc-300 hover:text-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900"
+        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-orange-700 bg-orange-700 px-2 py-0.5 text-[12px] font-medium text-white transition-colors hover:border-orange-800 hover:bg-orange-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2"
       >
         <GitBranch className="size-3.5" aria-hidden="true" />
         {t('workflow.modal.title', { defaultValue: 'Workflow' })}

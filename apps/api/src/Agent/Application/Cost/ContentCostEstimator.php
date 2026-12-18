@@ -7,6 +7,8 @@ namespace App\Agent\Application\Cost;
 use App\Agent\Application\Run\UsageCostCalculator;
 use App\Agent\Domain\Entity\ContentRecipe;
 use App\Agent\Infrastructure\Anthropic\AgentModelSelector;
+use App\Identity\Contracts\Byok\AgentModel;
+use App\Shared\Domain\Tenant;
 
 /**
  * AICG-P6-03 (#2346, ADR-0030) — estimates the token/USD footprint of a
@@ -35,25 +37,30 @@ final readonly class ContentCostEstimator
     ) {
     }
 
-    public function estimate(int $productCount, ?ContentRecipe $recipe): ContentCostEstimate
+    public function estimate(int $productCount, ?ContentRecipe $recipe, ?Tenant $tenant = null, int $requestsPerProduct = 1): ContentCostEstimate
     {
         $count = max(0, $productCount);
-        $model = $this->models->defaultModel();
+        $model = null === $tenant ? $this->models->defaultModel() : $this->models->contentModel($tenant);
 
         $sourceCount = null !== $recipe ? \count($recipe->getSourceAttributes()) : self::DEFAULT_SOURCE_COUNT;
         $inputPerProduct = self::BASE_INPUT_TOKENS + $sourceCount * self::PER_SOURCE_INPUT_TOKENS;
         $outputPerProduct = $this->outputTokensForRecipe($recipe);
+        // Baselines were measured with the previous tokenizer.
+        if (\in_array($model, AgentModel::SELECTABLE, true)) {
+            $inputPerProduct = (int) ceil($inputPerProduct * 1.3);
+            $outputPerProduct = (int) ceil($outputPerProduct * 1.3);
+        }
 
-        $estInput = $inputPerProduct * $count;
-        $estOutput = $outputPerProduct * $count;
-        $cost = $this->costs->costUsd($model, $estInput, $estOutput);
+        $cost = $this->costs->costUsd($model, $inputPerProduct, $outputPerProduct, requests: $count * $requestsPerProduct);
+        $inputPerProduct *= $requestsPerProduct;
+        $outputPerProduct *= $requestsPerProduct;
 
         return new ContentCostEstimate(
             productCount: $count,
             inputTokensPerProduct: $inputPerProduct,
             outputTokensPerProduct: $outputPerProduct,
-            estInputTokens: $estInput,
-            estOutputTokens: $estOutput,
+            estInputTokens: $inputPerProduct * $count,
+            estOutputTokens: $outputPerProduct * $count,
             estCostUsd: $cost,
             model: $model,
         );

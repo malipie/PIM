@@ -6,6 +6,7 @@ namespace App\Identity\Presentation\Controller;
 
 use App\Identity\Application\ByokKeyManager;
 use App\Identity\Contracts\Attribute\RequiresPermission;
+use App\Identity\Contracts\Byok\AgentModel;
 use App\Identity\Domain\Repository\TenantAgentConfigRepositoryInterface;
 use App\Shared\Application\TenantContext;
 use App\Shared\Domain\Tenant;
@@ -27,17 +28,6 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 final readonly class AgentKeyController
 {
-    /**
-     * Selectable model overrides exposed in Settings → AI. Absent /
-     * null means the platform default (Sonnet for read/write, Opus for
-     * schema-ops). Haiku is the cheapest — the testing pick.
-     */
-    private const array SELECTABLE_MODELS = [
-        'claude-haiku-4-5',
-        'claude-sonnet-4-6',
-        'claude-opus-4-8',
-    ];
-
     public function __construct(
         private ByokKeyManager $keys,
         private TenantAgentConfigRepositoryInterface $configs,
@@ -65,7 +55,7 @@ final readonly class AgentKeyController
             'proactive_scan_enabled' => $config?->isProactiveScanEnabled() ?? false,
             'model' => $config?->getModel(),
             'prompt_caching_enabled' => $config?->isPromptCachingEnabled() ?? true,
-            'selectable_models' => self::SELECTABLE_MODELS,
+            'selectable_models' => AgentModel::SELECTABLE,
         ]);
     }
 
@@ -123,8 +113,11 @@ final readonly class AgentKeyController
 
         if (\array_key_exists('model', $body)) {
             $model = $body['model'];
-            if (null !== $model && !\in_array($model, self::SELECTABLE_MODELS, true)) {
-                throw new BadRequestHttpException(\sprintf('model must be null (auto) or one of: %s.', implode(', ', self::SELECTABLE_MODELS)));
+            if (\is_string($model)) {
+                $model = AgentModel::currentId($model);
+            }
+            if (null !== $model && !\in_array($model, AgentModel::SELECTABLE, true)) {
+                throw new BadRequestHttpException(\sprintf('model must be null (auto) or one of: %s.', implode(', ', AgentModel::SELECTABLE)));
             }
             $this->keys->setModel($tenant, $model);
             $response['model'] = $model;

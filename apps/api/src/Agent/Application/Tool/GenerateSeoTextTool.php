@@ -134,12 +134,12 @@ final readonly class GenerateSeoTextTool implements AgentToolInterface
         }
 
         $voice = $this->resolveVoice($recipe);
-        $model = $this->models->defaultModel();
-        $usage = ['input_tokens' => 0, 'output_tokens' => 0];
+        $model = $this->models->contentModel($context->tenant);
+        $usage = ['input_tokens' => 0, 'output_tokens' => 0, 'cost_usd' => '0.000000'];
 
         $generated = $this->generate($context, $model, $grounding, $targetAttribute, $locale, $seo, $budget, $voice, null, $usage);
         if ('' === $generated) {
-            return ['error' => 'The model returned no text — retry or adjust the recipe.'];
+            return ['error' => 'The model did not return complete SEO text.', 'llm_usage' => $usage];
         }
 
         $violations = $this->seoRules->validate($generated, $seo, $budget);
@@ -172,10 +172,8 @@ final readonly class GenerateSeoTextTool implements AgentToolInterface
             ],
         );
 
-        $llmUsage = $usage + ['cost_usd' => $this->costs->costUsd($model, $usage['input_tokens'], $usage['output_tokens'], 0, 0)];
-
         if (!$proposal->isMaterialized()) {
-            return $proposal->toToolResult() + ['llm_usage' => $llmUsage];
+            return $proposal->toToolResult() + ['llm_usage' => $usage];
         }
 
         return [
@@ -190,7 +188,7 @@ final readonly class GenerateSeoTextTool implements AgentToolInterface
             'source_attributes' => $grounding->usedCodes,
             'recipe' => $recipe->getCode(),
             'seo_violations' => $violations,
-            'llm_usage' => $llmUsage,
+            'llm_usage' => $usage,
             'note' => [] === $violations
                 ? 'Proposal materialized for approval — nothing was written to the product.'
                 : 'Proposal materialized WITH unresolved SEO violations — point them out to the user.',
@@ -198,9 +196,9 @@ final readonly class GenerateSeoTextTool implements AgentToolInterface
     }
 
     /**
-     * @param array<string, mixed>                         $seo
-     * @param list<string>|null                            $violations
-     * @param array{input_tokens: int, output_tokens: int} $usage
+     * @param array<string, mixed>                                           $seo
+     * @param list<string>|null                                              $violations
+     * @param array{input_tokens: int, output_tokens: int, cost_usd: string} $usage
      */
     private function generate(
         AgentToolContext $context,
@@ -227,6 +225,11 @@ final readonly class GenerateSeoTextTool implements AgentToolInterface
         );
         $usage['input_tokens'] += $response->inputTokens;
         $usage['output_tokens'] += $response->outputTokens;
+        $usage['cost_usd'] = number_format((float) $usage['cost_usd'] + (float) $this->costs->responseCostUsd($model, $response), 6, '.', '');
+
+        if ($response->isIncomplete()) {
+            return '';
+        }
 
         $text = '';
         foreach ($response->contentBlocks as $block) {

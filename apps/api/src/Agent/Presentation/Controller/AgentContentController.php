@@ -67,15 +67,16 @@ final readonly class AgentContentController
     #[RequiresPermission(module: 'settings', action: 'ai_content.read')]
     public function costPreview(Request $request): JsonResponse
     {
-        $this->featureGuard->assertEnabled($this->tenant());
+        $tenant = $this->tenant();
+        $this->featureGuard->assertEnabled($tenant);
 
         /** @var array<string, mixed> $body */
         $body = json_decode($request->getContent(), true) ?? [];
 
         $count = $this->productCount($body);
-        [, $recipe] = $this->resolveMode($body);
+        [$toolName, $recipe] = $this->resolveMode($body);
 
-        $estimate = $this->estimator->estimate($count, $recipe);
+        $estimate = $this->estimator->estimate($count, $recipe, $tenant, 'generate_seo_text' === $toolName ? 2 : 1);
 
         return new JsonResponse($this->serializeEstimate($estimate));
     }
@@ -106,7 +107,7 @@ final readonly class AgentContentController
 
         // §8.5 day cap, part 2: would THIS run's estimate overshoot the
         // remaining budget? Refuse before spending a token.
-        $estimate = $this->estimator->estimate(\count($productIds), $recipe);
+        $estimate = $this->estimator->estimate(\count($productIds), $recipe, $tenant, 'generate_seo_text' === $toolName ? 2 : 1);
         $report = $this->costAggregator->report();
         $remaining = max(0.0, $report->dayCapUsd - (float) $report->costTodayUsd);
         if ((float) $estimate->estCostUsd > $remaining) {

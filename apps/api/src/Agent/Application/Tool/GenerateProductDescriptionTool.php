@@ -27,7 +27,7 @@ use const JSON_UNESCAPED_UNICODE;
  *   grounding (facts from the product's own attributes, P2-01)
  *   -> completeness gate (insufficient_grounding instead of invention,
  *      P2-02)
- *   -> a nested LLM call on the default (Sonnet-tier) model with the
+ *   -> a nested LLM call on the selected content model with the
  *      recipe + brand voice + the hard anti-hallucination contract
  *   -> length/format check against the recipe
  *   -> materialization into pending_changes (P3-01) — NOTHING is
@@ -165,7 +165,7 @@ final readonly class GenerateProductDescriptionTool implements AgentToolInterfac
         $voice = $this->resolveVoice($recipe);
         $toneHint = \is_string($arguments['tone_hint'] ?? null) && '' !== $arguments['tone_hint'] ? $arguments['tone_hint'] : null;
 
-        $model = $this->models->defaultModel();
+        $model = $this->models->contentModel($context->tenant);
         $response = $this->llm->create(
             $context->tenant,
             $model,
@@ -177,9 +177,14 @@ final readonly class GenerateProductDescriptionTool implements AgentToolInterfac
             tools: [],
             promptCaching: false,
         );
+        $usage = [
+            'input_tokens' => $response->inputTokens,
+            'output_tokens' => $response->outputTokens,
+            'cost_usd' => $this->costs->responseCostUsd($model, $response),
+        ];
         $generated = trim($this->responseText($response->contentBlocks));
-        if ('' === $generated) {
-            return ['error' => 'The model returned no text — retry or adjust the recipe.'];
+        if ($response->isIncomplete() || '' === $generated) {
+            return ['error' => 'The model did not return a complete description.', 'llm_usage' => $usage];
         }
 
         $warnings = [];
@@ -204,12 +209,6 @@ final readonly class GenerateProductDescriptionTool implements AgentToolInterfac
                 'model' => $model,
             ],
         );
-
-        $usage = [
-            'input_tokens' => $response->inputTokens,
-            'output_tokens' => $response->outputTokens,
-            'cost_usd' => $this->costs->costUsd($model, $response->inputTokens, $response->outputTokens, $response->cacheReadTokens, $response->cacheCreationTokens),
-        ];
 
         if (!$proposal->isMaterialized()) {
             return $proposal->toToolResult() + ['llm_usage' => $usage];

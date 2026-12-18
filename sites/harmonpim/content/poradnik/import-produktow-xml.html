@@ -155,3 +155,12 @@
 <p>Takie zastosowanie opisujemy na stronie <a href="/pim-dla-dystrybutorow/">Harmon PIM dla dystrybutorów i hurtowni</a>. Sposób przyjęcia konkretnego pliku i przekazania danych do sklepu wymaga sprawdzenia jego struktury oraz możliwości obu systemów.</p>
 <p>Jeśli przed każdym importem Twój zespół ręcznie poprawia te same pliki, porozmawiajmy o tym procesie. Na pierwszą rozmowę przygotuj przykładowy XML, nazwę platformy sklepowej i listę pól, które chcesz aktualizować. To punkt wyjścia do oceny, gdzie potrzebne jest uporządkowanie danych.</p>
 <p><a href="/kontakt/">Umów darmową prezentację</a>.</p>
+
+<h2>Próba odbiorowa w dwóch dostawach XML</h2>
+<p>Pobierz <a href="/assets/visibility/proba-importu-xml-46a2cdd4c903.xml">plik XML z dwiema dostawami</a>. Dane są syntetyczne. Plik jest scenariuszem odbioru do podglądu i mapowania, więc przed podaniem go importerowi wydziel każdą sekcję dostawy do osobnego pliku zgodnego z jego konfiguracją. <a href="https://www.w3.org/TR/xml/">Specyfikacja XML</a> opisuje składnię. Znaczenie pól w tej próbie ustalamy poniżej.</p>
+<ol>
+<li>W pierwszej dostawie przyjmij kody <code>00042</code> i <code>00073</code> jako tekst. Na karcie pierwszego produktu wpisz własny opis i zapisz go przed następną próbą.</li>
+<li>W aktualizacji zachowaj dopasowanie po pełnym kodzie. Dla <code>00042</code> stan powinien spaść do zera, a własny opis pozostać bez zmian. Nowa nazwa z pliku pozwala sprawdzić, czy importer nie dopasowuje kart po nazwie.</li>
+<li>Dla <code>00073</code> pole stanu nie występuje w drugiej dostawie. Przy regule „brak pola pozostawia dotychczasową wartość” po próbie stan wynosi 5.</li>
+</ol>
+<p>Po ponownym wczytaniu drugiej dostawy w katalogu nadal powinny być dwie karty. Porównaj stan i opis na każdej z nich oraz zapisz różnice. Jeśli drugi przebieg tworzy trzecią kartę, sprawdź regułę dopasowania przed przyjęciem pliku od dostawcy.</p>

@@ -20,12 +20,13 @@ konfiguracji edge PIM-a.
 
 ```bash
 cd sites/harmonpim
-npm run build
-./serwer/deploy.sh            # rsync dist/ na serwer + reload Caddy'ego
+./serwer/deploy.sh            # uzgodnienie treści, build, rsync i test SEO
 ./serwer/deploy.sh --config   # dodatkowo Caddyfile / compose / Dockerfile stacku strony
 ```
 
-Commit i tak zrób - po to strona tu jest. Szybka ścieżka publikuje, git daje historię.
+Skrypt korzysta z Pythona 3 oraz modułów `visibility/pipeline/` do pobrania
+i uzgodnienia opublikowanych materiałów automatu na serwerze. Wymaga dostępu SSH
+operatora do serwera. Po udanym uzgodnieniu i wdrożeniu zapisz zmiany źródłowe w Git.
 
 ## Czego CI z tym NIE robi
 

@@ -134,7 +134,7 @@ final readonly class TranslateValueTool implements AgentToolInterface
         }
 
         $voice = $this->resolveVoice($arguments['brand_voice_id'] ?? null);
-        $model = $this->models->defaultModel();
+        $model = $this->models->translationModel($context->tenant);
         $response = $this->llm->create(
             $context->tenant,
             $model,
@@ -146,6 +146,11 @@ final readonly class TranslateValueTool implements AgentToolInterface
             tools: [],
             promptCaching: false,
         );
+        $usage = [
+            'input_tokens' => $response->inputTokens,
+            'output_tokens' => $response->outputTokens,
+            'cost_usd' => $this->costs->responseCostUsd($model, $response),
+        ];
         $translated = '';
         foreach ($response->contentBlocks as $block) {
             if (($block['type'] ?? null) === 'text' && \is_string($block['text'] ?? null)) {
@@ -153,8 +158,8 @@ final readonly class TranslateValueTool implements AgentToolInterface
             }
         }
         $translated = trim($translated);
-        if ('' === $translated) {
-            return ['error' => 'The model returned no text — retry.'];
+        if ($response->isIncomplete() || '' === $translated) {
+            return ['error' => 'The model did not return a complete translation.', 'llm_usage' => $usage];
         }
 
         $batchId = \is_string($arguments['pending_change_batch_id'] ?? null) && Uuid::isValid($arguments['pending_change_batch_id'])
@@ -175,12 +180,6 @@ final readonly class TranslateValueTool implements AgentToolInterface
                 'model' => $model,
             ],
         );
-
-        $usage = [
-            'input_tokens' => $response->inputTokens,
-            'output_tokens' => $response->outputTokens,
-            'cost_usd' => $this->costs->costUsd($model, $response->inputTokens, $response->outputTokens, $response->cacheReadTokens, $response->cacheCreationTokens),
-        ];
 
         if (!$proposal->isMaterialized()) {
             return $proposal->toToolResult() + ['llm_usage' => $usage];

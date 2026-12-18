@@ -16,6 +16,7 @@ final readonly class SdkAnthropicClientBuilder implements AnthropicClientBuilder
         return new Client(
             apiKey: $apiKey,
             requestOptions: $requestOptions,
+            openTelemetry: false,
         );
     }
 }

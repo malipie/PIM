@@ -12,9 +12,9 @@ parameters:
     # change, not a code change. Retries are bounded (SDK honours
     # retry-after, exponential fallback); exhaustion -> run error.
     pim.agent.model.default: '%env(default:pim.agent.model.default.fallback:AGENT_MODEL_DEFAULT)%'
-    pim.agent.model.default.fallback: 'claude-sonnet-4-6'
+    pim.agent.model.default.fallback: !php/const App\Identity\Contracts\Byok\AgentModel::SONNET
     pim.agent.model.schema: '%env(default:pim.agent.model.schema.fallback:AGENT_MODEL_SCHEMA)%'
-    pim.agent.model.schema.fallback: 'claude-opus-4-8'
+    pim.agent.model.schema.fallback: !php/const App\Identity\Contracts\Byok\AgentModel::OPUS
     pim.agent.llm.max_retries: 4
     pim.agent.llm.timeout_seconds: 120.0
     # Interactive orchestration fails fast; long-running content generation
@@ -29,8 +29,8 @@ parameters:
 
     # AGENT-P1-03 (#1955) — in-run hard limits (PRD 10.4 / architecture
     # 8.5 subset enforced inside the loop; hourly/daily/monthly budgets
-    # + kill-switch land in P1-04) and per-MTok USD pricing per model
-    # tier (cost accounting on agent_runs).
+    # + kill-switch land in P1-04) and fallback USD pricing for custom
+    # model IDs configured through the environment.
     pim.agent.limits.tool_calls_per_run: 10
     pim.agent.limits.tokens_per_run: 100000
     pim.agent.pricing.default_input_per_mtok: 3.0

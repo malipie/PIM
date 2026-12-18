@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<produkty dane="syntetyczne">
+  <dostawa etap="pierwszy">
+    <produkt kod="00042"><nazwa>Kałamarz testowy</nazwa><stan>12</stan></produkt>
+    <produkt kod="00073"><nazwa>Pojemnik testowy</nazwa><stan>5</stan></produkt>
+  </dostawa>
+  <dostawa etap="aktualizacja">
+    <produkt kod="00042"><nazwa>Kałamarz testowy – opis dostawcy</nazwa><stan>0</stan></produkt>
+    <produkt kod="00073"><nazwa>Pojemnik testowy</nazwa></produkt>
+  </dostawa>
+</produkty>

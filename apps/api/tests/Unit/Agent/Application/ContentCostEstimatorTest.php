@@ -72,6 +72,20 @@ final class ContentCostEstimatorTest extends TestCase
         self::assertSame(number_format($expectedCost, 6, '.', ''), $estimate->estCostUsd);
     }
 
+    #[Test]
+    public function haikuPricesEachRequestIndividuallyEvenWhenTheBatchExceedsTheLongContextThreshold(): void
+    {
+        $models = new AgentModelSelector('claude-haiku-5-5', 'claude-opus-5-5');
+        $costs = new UsageCostCalculator($models, 3.0, 15.0, 5.0, 25.0);
+        $estimate = new ContentCostEstimator($models, $costs)->estimate(100, null);
+
+        self::assertGreaterThan(100_000, $estimate->estInputTokens);
+        self::assertSame('0.044720', $estimate->estCostUsd);
+        self::assertSame('0.044375', $costs->costUsd('claude-haiku-5-5', 50_000, 1_000, 25_001, 25_000));
+        self::assertSame('0.005750', $costs->costUsd('claude-sonnet-5-5', 1_000, 100, 2_500, 1_000));
+        self::assertSame('0.011500', $costs->costUsd('claude-opus-5-5', 1_000, 100, 2_500, 1_000));
+    }
+
     private function estimator(): ContentCostEstimator
     {
         $models = new AgentModelSelector('claude-sonnet-test', 'claude-opus-test');

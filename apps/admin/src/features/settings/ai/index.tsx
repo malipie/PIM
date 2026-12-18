@@ -31,13 +31,13 @@ const AGENT_COST_QUERY_KEY = ['settings', 'agent-cost'] as const;
 
 /**
  * Friendly labels for the selectable model overrides. Kept in sync with
- * AgentKeyController::SELECTABLE_MODELS; the API is the source of truth
+ * the backend model catalog; the API is the source of truth
  * for which ids are offered, this map only prettifies known ones.
  */
 const MODEL_LABELS: Record<string, string> = {
-  'claude-haiku-4-5': 'Haiku 4.5 — najtańszy',
-  'claude-sonnet-4-6': 'Sonnet 4.6 — zbalansowany',
-  'claude-opus-4-8': 'Opus 4.8 — najsilniejszy',
+  'claude-haiku-5-5': 'Haiku 5.5 — najtańszy',
+  'claude-sonnet-5-5': 'Sonnet 5.5 — do codziennej pracy',
+  'claude-opus-5-5': 'Opus 5.5 — do złożonych zadań',
 };
 
 /**
@@ -317,7 +317,7 @@ export function AiSettingsPage() {
                     >
                       <option value="">
                         {t('agent.settings.model_auto', {
-                          defaultValue: 'Automatycznie (Sonnet; schema-ops na Opus)',
+                          defaultValue: 'Automatycznie (zalecane)',
                         })}
                       </option>
                       {status.selectable_models.map((id) => (
@@ -329,7 +329,7 @@ export function AiSettingsPage() {
                     <span className="mt-1 block text-xs text-zinc-500">
                       {t('agent.settings.model_hint', {
                         defaultValue:
-                          'Puste = dobór automatyczny. Wybór modelu przypina wszystkie operacje do niego (np. Haiku do tanich testów). Zmiana modelu resetuje bufor promptu.',
+                          'W trybie automatycznym Sonnet obsługuje codzienną pracę i generowanie treści, Haiku tłumaczy, a Opus planuje zmiany schematu. Ręczny wybór stosuje jeden model do wszystkich zadań.',
                       })}
                     </span>
                   </label>
@@ -355,7 +355,7 @@ export function AiSettingsPage() {
                       <span className="mt-0.5 block text-xs text-zinc-500">
                         {t('agent.settings.caching_hint', {
                           defaultValue:
-                            'Agent wysyła stały fragment (instrukcje + definicje narzędzi) raz i przez 5 minut płaci za jego ponowne użycie ~10% ceny. Pierwsze wywołanie kosztuje ~25% więcej (zapis), kolejne w oknie są tańsze. Zalecane: włączone.',
+                            'Zapis stałego fragmentu kosztuje o 25% więcej. Jego ponowne użycie z bufora kosztuje 5–10% zwykłej ceny, zależnie od modelu.',
                         })}
                       </span>
                     </span>

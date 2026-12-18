@@ -123,13 +123,7 @@ final readonly class AgentLoopRunner
                 $run->addUsage(
                     $response->inputTokens,
                     $response->outputTokens,
-                    $this->costs->costUsd(
-                        $model,
-                        $response->inputTokens,
-                        $response->outputTokens,
-                        $response->cacheReadTokens,
-                        $response->cacheCreationTokens,
-                    ),
+                    $this->costs->responseCostUsd($model, $response),
                 );
                 $run->recordLlmCall(
                     $response->durationMs,
@@ -148,11 +142,22 @@ final readonly class AgentLoopRunner
                     'cache_read_tokens' => $response->cacheReadTokens,
                     'cache_creation_tokens' => $response->cacheCreationTokens,
                 ]);
-                $this->persistMessage($run, AgentMessage::ROLE_ASSISTANT, $response->contentBlocks);
+                $visibleBlocks = $response->visibleBlocks();
+                if ([] !== $visibleBlocks) {
+                    $this->persistMessage($run, AgentMessage::ROLE_ASSISTANT, $visibleBlocks);
+                }
                 $messages[] = ['role' => 'assistant', 'content' => $response->contentBlocks];
 
                 if ($run->getTokensInput() + $run->getTokensOutput() > $this->maxTokensPerRun) {
                     $run->markError(\sprintf('Token limit per run exceeded (%d).', $this->maxTokensPerRun));
+
+                    return;
+                }
+
+                if ($response->isIncomplete()) {
+                    $run->markError(AgentLlmResponse::STOP_REFUSAL === $response->stopReason
+                        ? 'The model refused this request.'
+                        : 'The model reached its response limit before finishing.');
 
                     return;
                 }

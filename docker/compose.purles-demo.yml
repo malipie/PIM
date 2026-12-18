@@ -1,0 +1,31 @@
+# Apply only to the dedicated Purlés Compose project.
+x-demo-environment: &demo-environment
+  MEILI_URL: http://purles-search:7700
+  MEILI_KEY: ${PIM_PURLES_MEILI_KEY:?Set an instance-specific Meilisearch key}
+  MAILER_DSN: 'null://null'
+
+services:
+  purles-search:
+    image: getmeili/meilisearch:v1.13
+    environment:
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: 'true'
+      MEILI_MASTER_KEY: ${PIM_PURLES_MEILI_KEY:?Set an instance-specific Meilisearch key}
+    volumes:
+      - purles_search:/meili_data
+    networks:
+      - internal
+    restart: unless-stopped
+
+  api:
+    environment: *demo-environment
+
+  worker:
+    environment: *demo-environment
+    command: [php, bin/console, 'messenger:consume', async, import, '--time-limit=3600', '--memory-limit=256M']
+
+  agent-worker:
+    environment: *demo-environment
+
+volumes:
+  purles_search:

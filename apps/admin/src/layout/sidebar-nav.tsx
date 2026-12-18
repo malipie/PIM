@@ -1,10 +1,8 @@
 import {
-  ArrowRight,
   Boxes,
   ChevronDown,
   ClipboardCheck,
   Cog,
-  FileLock2,
   FileText,
   Image,
   LayoutDashboard,
@@ -449,7 +447,6 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
                   ))}
               </div>
             ))}
-            <SettingsAuditCard />
           </div>
         )}
       </div>
@@ -599,43 +596,5 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
         <UserMenu />
       </div>
     </>
-  );
-}
-
-/**
- * Moved from `SettingsLayout` (NUI-01 #1420) — renders at the bottom of the
- * settings subtree. The audit-log link stays disabled until Phase 7 (#724).
- */
-function SettingsAuditCard() {
-  const { t } = useTranslation();
-  const tooltip = t('settings.audit_card_coming_soon_tooltip', {
-    defaultValue: 'Audit log UI lands in Phase 7 (#724).',
-  });
-
-  return (
-    <div className="mt-2 mr-1 rounded-2xl border border-zinc-200 bg-zinc-50 p-3">
-      <div className="mb-1 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
-        <FileLock2 className="size-3 text-zinc-500" aria-hidden />
-        {t('settings.audit_card_title', { defaultValue: 'Audyt zmian' })}
-      </div>
-      <p className="text-[11px] leading-snug text-zinc-700">
-        {t('settings.audit_card_body', {
-          defaultValue: 'Każda zmiana w Ustawieniach jest logowana z user_id, IP, old/new value.',
-        })}
-      </p>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            disabled
-            className="mt-1.5 inline-flex cursor-not-allowed items-center gap-1 text-[11px] font-medium text-zinc-500"
-          >
-            {t('settings.audit_card_link', { defaultValue: 'Zobacz audit log' })}
-            <ArrowRight className="size-3" aria-hidden />
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="right">{tooltip}</TooltipContent>
-      </Tooltip>
-    </div>
   );
 }

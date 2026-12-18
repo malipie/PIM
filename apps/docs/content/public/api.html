@@ -28,9 +28,41 @@
       .harmon-bar .back { color: #bd3a08; font-weight: 500; }
       .harmon-bar .back:hover { color: #e64700; }
 
+      .harmon-actions { display: flex; align-items: center; gap: 16px; }
+      .api-limits summary { cursor: pointer; color: #bd3a08; font-weight: 600; }
+      .api-limits-panel {
+        position: absolute; top: var(--harmon-bar); right: 12px;
+        box-sizing: border-box; width: min(680px, calc(100vw - 24px));
+        max-height: calc(100dvh - var(--harmon-bar) - 12px); overflow: auto;
+        padding: 20px; background: #fff; color: #243044;
+        border: 1px solid #e4e7ec; border-radius: 0 0 12px 12px;
+        box-shadow: 0 12px 32px rgb(15 23 42 / 12%);
+        font: 14px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      .api-limits-panel h2 { margin: 0 0 12px; font-size: 19px; font-weight: 650; }
+      .api-limits-panel p { margin: 0 0 12px; }
+      .api-limits-panel p:last-child { margin-bottom: 0; }
+      .api-limits-panel table { width: 100%; margin: 0 0 12px; border-collapse: collapse; }
+      .api-limits-panel th, .api-limits-panel td {
+        padding: 8px; border-bottom: 1px solid #e4e7ec; text-align: left; vertical-align: top;
+      }
+      .api-limits-panel th { font-weight: 600; }
+      .api-limits-panel code { font: 0.9em ui-monospace, monospace; overflow-wrap: anywhere; }
+
       /* Ciemny motyw Scalara ustawia .dark-mode na <html>. */
       html.dark-mode .harmon-bar { background: #0f0f11; border-bottom-color: #2a2a2e; }
       html.dark-mode .harmon-bar .back { color: #ff8f64; }
+      html.dark-mode .api-limits summary { color: #ff8f64; }
+      html.dark-mode .api-limits-panel { background: #18181b; color: #e4e4e7; border-color: #38383c; }
+      html.dark-mode .api-limits-panel th, html.dark-mode .api-limits-panel td { border-color: #38383c; }
+
+      @media (max-width: 480px) {
+        .harmon-bar { gap: 8px; padding: 0 10px; }
+        .harmon-bar img { height: 17px; }
+        .harmon-actions { gap: 10px; }
+        .api-limits-panel { padding: 12px; }
+        .api-limits-panel th, .api-limits-panel td { padding: 6px; }
+      }
 
       body { padding-top: var(--harmon-bar); }
       /* Scalar liczy wysokość swojego układu ze 100vh — bez tej korekty pasek
@@ -46,8 +78,41 @@
       <a href="https://harmonpim.pl" aria-label="harmon PIM — strona produktu">
         <img src="/docs/brand-logo.png" alt="harmon PIM" />
       </a>
-      <a class="back" href="/docs/">← Dokumentacja</a>
+      <nav class="harmon-actions" aria-label="Dokumentacja API">
+        <details class="api-limits" id="api-limits">
+          <summary>Limity zapytań</summary>
+          <section class="api-limits-panel" id="limity-zapytan" aria-labelledby="limity-zapytan-title">
+            <h2 id="limity-zapytan-title">Limity zapytań API</h2>
+            <p>Zapytania uwierzytelniane nagłówkiem <code>X-API-Key</code> podlegają limitowi 1000 zapytań na godzinę na każdy klucz API. Dla tokenów użytkownika (<code>Authorization: Token</code>) i JWT (<code>Authorization: Bearer</code>) obowiązują limity poszczególnych operacji. Dodatkowe limity operacji obowiązują niezależnie od sposobu uwierzytelnienia.</p>
+            <table>
+              <thead>
+                <tr><th scope="col">Operacja</th><th scope="col">Limit</th><th scope="col">Zakres</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Zapytania z kluczem API (<code>X-API-Key</code>)</td><td>1000/h</td><td>Na klucz API</td></tr>
+                <tr><td>Uruchomienie importu</td><td>20/h</td><td>Na instancję klienta</td></tr>
+                <tr><td>Ręczne uruchomienie backupu</td><td>1/h</td><td>Na instancję klienta</td></tr>
+                <tr><td>Pobranie feedu XML</td><td>120/h</td><td>Na feed</td></tr>
+                <tr><td>Pobranie katalogu PDF</td><td>120/h</td><td>Na katalog</td></tr>
+                <tr><td>Nieudane próby logowania</td><td>5/15 min</td><td>Na adres IP</td></tr>
+                <tr><td>Nieudane próby odświeżenia tokenu</td><td>30/h</td><td>Na adres IP</td></tr>
+              </tbody>
+            </table>
+            <p>Przekroczenie limitu powoduje odpowiedź <code>HTTP 429 Too Many Requests</code>. Nagłówek <code>Retry-After</code> określa czas w sekundach, po którym można ponowić zapytanie. Integracje powinny odczekać wskazany czas przed ponowieniem próby.</p>
+          </section>
+        </details>
+        <a class="back" href="/docs/">← Dokumentacja</a>
+      </nav>
     </header>
+    <script>
+      function openApiLimitsFromHash() {
+        if (window.location.hash === '#limity-zapytan') {
+          document.getElementById('api-limits').open = true;
+        }
+      }
+      openApiLimitsFromHash();
+      window.addEventListener('hashchange', openApiLimitsFromHash);
+    </script>
     <!-- Scalar API Reference — self-hosted standalone bundle (edge CSP blocks
          CDNs). The spec is the committed docs/api-spec snapshot: the CI
          "OpenAPI spec drift" gate keeps it byte-identical with the running

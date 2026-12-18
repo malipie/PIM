@@ -1,6 +1,6 @@
 # PIM edge Caddy — PRODUCTION site (single-origin, same topology as dev).
 #
-# Mounted over /etc/caddy/Caddyfile by docker-compose.prod.yml. Differences
+# Mounted over /etc/caddy/Caddyfile by docker-compose.site.yml. Differences
 # from the dev Caddyfile (docker/caddy/Caddyfile):
 #   - real domain from {$DOMAIN} with automatic Let's Encrypt TLS
 #     (no local_certs, no debug),
@@ -18,7 +18,8 @@
 #                          over the internal network, never the edge)
 #   /api/*               → FrankenPHP / Symfony / API Platform
 #   /docs/*              → static docs site
-#   /*                   → static admin SPA (index.html fallback for the router)
+#   known UI paths      → static admin SPA (noindex)
+#   other paths         → static assets or 404
 
 {
     email {$ACME_EMAIL}
@@ -38,22 +39,116 @@
     }
 }
 
-# `localhost` rides along for the container healthcheck (base compose probes
-# https://localhost/api with --no-check-certificate); Caddy issues an internal
-# self-signed cert for it while {$DOMAIN} gets a real ACME certificate.
-# ─── Trasy jednej instancji PIM (epik TNT, #2856; routing dynamiczny #2908) ──
-#
-# Snippet przyjmuje dwa argumenty, żeby ten sam komplet tras obsługiwał stack
-# współdzielony i instancję dowolnego tenanta:
-#   {args[0]} — host kontenera api      (np. `api` albo `pim-acme-api`)
-#   {args[1]} — host kontenera mercure  (np. `mercure` albo `pim-acme-mercure`)
-#
-# Bundel SPA i dokumentacja są WSPÓLNE (są origin-relative, więc ten sam
-# artefakt obsługuje każdą subdomenę) — dlatego nie są parametryzowane.
-#
-# Od #2908 dołożenie tenanta nie wymaga NICZEGO w tym pliku: blok wildkardowy
-# niżej wyprowadza upstream z hosta. Snippet zostaje, bo obsługuje jedno
-# i drugie — stack współdzielony i każdą instancję.
+# Keep these patterns in sync with the concrete paths in apps/admin/src/App.tsx.
+(pim_ui_paths) {
+    map {path} {pim_ui} {
+        ~(?i)^/(?:login|accept-invitation|forgot-password|password-reset|first-login-password|dashboard)?/*$ yes
+        ~(?i)^/agent/(?:inbox|history)/*$ yes
+        ~(?i)^/products(?:/[^/]+(?:/edit)?)?/*$ yes
+        ~(?i)^/objects/[^/]+(?:/[^/]+)?/*$ yes
+        ~(?i)^/modeling(?:/(?:object-types|attribute-groups|categories)(?:/[^/]+)?|/attributes(?:/[^/]+(?:/migrate-type|/values)?)?|/channels(?:/[^/]+(?:/edit)?)?|/locales)?/*$ yes
+        ~(?i)^/(?:attributes|object-types|categories)(?:/[^/]+)?/*$ yes
+        # /assets is also the Vite bundle directory. The UI takes an asset ID.
+        ~(?i)^/assets(?:/[^/.]+)?/*$ yes
+        ~(?i)^/attribute-groups/*$ yes
+        ~(?i)^/workflow(?:/settings|/definitions(?:/new|/[^/]+/edit)?)?/*$ yes
+        ~(?i)^/catalogs-pdf(?:/new|/[^/]+/edit)?/*$ yes
+        ~(?i)^/settings(?:/(?:menu|locales|api-tokens|security|billing|tenant|ai|sso)|/channels(?:/[^/]+(?:/edit)?)?|/users(?:/[^/]+)?|/(?:roles|workflow)(?:/new|/[^/]+/edit)?)?/*$ yes
+        ~(?i)^/admin/(?:tenants(?:/[^/]+)?|break-glass)/*$ yes
+        ~(?i)^/integrations(?:/exports(?:/sessions(?:/[^/]+)?|/profiles|/new)?|/imports(?:/[^/]+)?)?/*$ yes
+        ~(?i)^/integrations/api-configurator(?:/[^/]+(?:/edit)?|/profiles/(?:new|[^/]+/edit)|/connections/[^/]+(?:/edit|/mapping|/sync)?|/feeds/[^/]+(?:/edit)?)?/*$ yes
+        ~(?i)^/publications(?:/imports(?:/[^/]+)?)?/*$ yes
+        ~(?i)^/api-profiles(?:/[^/]+(?:/edit)?)?/*$ yes
+        default no
+    }
+
+    @pim_ui vars {pim_ui} yes
+}
+
+(pim_robots) {
+    handle /robots.txt {
+        header Content-Type "text/plain; charset=utf-8"
+        root * /srv/admin
+        file_server
+    }
+}
+
+(pim_index_policy) {
+    # Published documentation and client exports have their own policy.
+    @private_pim not path /docs* /api/docs* /api/feeds/pull/* /api/catalogs/pull/*
+    header @private_pim X-Robots-Tag noindex {
+        defer
+    }
+}
+
+(pim_ui_html) {
+    header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+    root * /srv/admin
+    rewrite * /index.html
+    file_server
+}
+
+# {args[0]} is the canonical origin.
+(pim_docs_routes) {
+    @docs_root path /docs /docs/index.html
+    redir @docs_root {args[0]}/docs/{http.request.uri.prefixed_query} permanent
+
+    handle_path /docs/* {
+        # VitePress needs its inline page-chunk map for client navigation.
+        header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+        root * /srv/docs
+
+        route {
+            # Old relative links in the published guides used repository paths.
+            map {path} {moved_doc} {
+                /multi-tenancy /developer/multi-tenancy
+                /rbac /developer/rbac
+                /api/jsonb-schemas /developer/jsonb-schemas
+                /guide/api/jsonb-schemas /developer/jsonb-schemas
+                default ""
+            }
+            @moved_doc not vars {moved_doc} ""
+            redir @moved_doc {args[0]}/docs{moved_doc}{http.request.uri.prefixed_query} permanent
+
+            # Scalar uses api.html. VitePress uses clean URLs for its guides.
+            @api_alias path /api /api/
+            redir @api_alias {args[0]}/docs/api.html{http.request.uri.prefixed_query} permanent
+            @doc_alias path_regexp doc_alias ^(/(?:guide|developer)/[^/]+|/selfhost|/licence)(?:\.html|/)$
+            handle @doc_alias {
+                @published_doc file {re.doc_alias.1}.html
+                redir @published_doc {args[0]}/docs{re.doc_alias.1}{http.request.uri.prefixed_query} permanent
+                error 404
+            }
+
+            error /404.html 404
+
+            @legacy_docs host {$DOMAIN}
+            handle @legacy_docs {
+                @docs_file file {path} {path}.html {path}/index.html
+                redir @docs_file {args[0]}{http.request.orig_uri} permanent
+                error 404
+            }
+
+            handle {
+                try_files {path} {path}.html {path}/index.html
+                file_server
+            }
+        }
+    }
+
+    handle_errors {
+        @docs404 expression {err.status_code} == 404 && path('/docs/*')
+        handle @docs404 {
+            root * /srv/docs
+            rewrite * /404.html
+            file_server {
+                status 404
+            }
+        }
+    }
+}
+
+# Shared API and Mercure hostnames come from the platform or tenant stack.
 (pim_routes) {
     import common_security_prod
 
@@ -67,7 +162,9 @@
         respond 404
     }
 
-    handle /api* {
+    # /api.<format> and /api/* reach the API. /api-profiles belongs to the SPA.
+    @api path /api /api.* /api/*
+    handle @api {
         header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
         # Edge backstop on request body size (IMP2-2.8): Caddy 150MB >
         # php.ini post_max_size 110MB > application limit 100MB, so the
@@ -79,50 +176,17 @@
         reverse_proxy {args[0]}:80
     }
 
-    # Documentation site (user guides + API reference) — static build
-    # published by the docs pipeline into /srv/docs.
-    #
-    # VitePress emits the page-chunk hash map as an INLINE script
-    # (window.__VP_HASH_MAP__). Under the strict policy the browser blocked
-    # it, the client router could not resolve the chunk for a clicked page
-    # and in-site navigation silently died — direct URLs worked (server-
-    # rendered HTML), every menu link did not. Hence 'unsafe-inline' scoped
-    # to this subtree only; the docs are static, take no user input and
-    # carry no session.
-    handle_path /docs* {
-        header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
-        root * /srv/docs
-        # {path}.html obsługuje czyste adresy z VitePressa (cleanUrls):
-        # /docs/selfhost serwuje selfhost.html. Bezpośrednie linki z .html
-        # dalej działają, bo pierwszy warunek trafia w plik.
-        try_files {path} {path}.html {path}/index.html
-        file_server
+    import pim_docs_routes https://{host}
+    import pim_robots
+    import pim_index_policy
+
+    redir /index.html /{http.request.uri.prefixed_query} permanent
+    handle @pim_ui {
+        import pim_ui_html
     }
 
-    # Brakująca podstrona dokumentacji spadała na /index.html i wracała jako
-    # 200 ze stroną główną — mylące dla czytelnika i dla wyszukiwarek. Docs
-    # nie ma już fallbacku w try_files, więc file_server zgłasza błąd 404,
-    # a ten blok podaje wygenerowane przez VitePress 404.html z właściwym
-    # kodem. `handle_errors` musi stać na poziomie site'u (Caddy nie pozwala
-    # zagnieździć go w handle_path). Zasięg ograniczony matcherem: SPA ma
-    # własny fallback i nigdy tu nie trafia, a /api zwraca odpowiedzi z
-    # backendu, które nie są błędami Caddy'ego.
-    handle_errors {
-        @docs404 expression {err.status_code} == 404 && path('/docs/*')
-        handle @docs404 {
-            root * /srv/docs
-            rewrite * /404.html
-            file_server {
-                status 404
-            }
-        }
-    }
-
-    # Admin SPA — built bundle, client-side router fallback to index.html.
     handle {
-        header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
         root * /srv/admin
-        try_files {path} /index.html
         file_server
     }
 }
@@ -140,7 +204,24 @@
 # o jednym kanonicznym adresie na instancję.
 {$DOMAIN} {
     import common_security_prod
-    redir https://harmon.{$DOMAIN}{uri} permanent
+    import pim_ui_paths
+    import pim_docs_routes https://harmon.{$DOMAIN}
+    import pim_robots
+    import pim_index_policy
+
+    @selfhost path /selfhost /selfhost/
+    redir @selfhost https://harmon.{$DOMAIN}/docs/selfhost{http.request.uri.prefixed_query} permanent
+    redir /index.html https://harmon.{$DOMAIN}/{http.request.uri.prefixed_query} permanent
+    @services path /api /api.* /api/* /.well-known/mercure*
+    redir @services https://harmon.{$DOMAIN}{uri} permanent
+    redir @pim_ui https://harmon.{$DOMAIN}{uri} permanent
+
+    handle {
+        root * /srv/admin
+        @asset file {path}
+        redir @asset https://harmon.{$DOMAIN}{uri} permanent
+        respond 404
+    }
 }
 
 # ─── Instancja platformowa: panel operatora ─────────────────────────────────
@@ -159,6 +240,7 @@
 # `unhealthy`, obsługując przy tym cały ruch bez zarzutu. Instancja platformowa
 # żyje tak długo jak edge, więc jest właściwym celem tej sondy.
 admin.{$DOMAIN}, localhost {
+    import pim_ui_paths
     import pim_routes pim-platform-api pim-platform-mercure
 }
 
@@ -234,8 +316,17 @@ admin.{$DOMAIN}, localhost {
     # Blok stoi PRZED importem, bo bloki `handle` wykluczają się wzajemnie
     # i wygrywa pierwszy pasujący — trasy `/api`, `/docs` i huba zostają
     # nietknięte, a podmieniony jest wyłącznie fallback SPA.
+    import pim_ui_paths
+
+    @selfhost {
+        host harmon.{$DOMAIN}
+        path /selfhost /selfhost/
+    }
+    redir @selfhost /docs/selfhost{http.request.uri.prefixed_query} permanent
+
     @spa_navigation {
-        not path /api* /docs* /.well-known/mercure*
+        not path /robots.txt
+        vars {pim_ui} yes
         header Accept *text/html*
     }
     handle @spa_navigation {
@@ -246,10 +337,7 @@ admin.{$DOMAIN}, localhost {
 
             @alive status 200
             handle_response @alive {
-                header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
-                root * /srv/admin
-                try_files {path} /index.html
-                file_server
+                import pim_ui_html
             }
         }
     }
@@ -275,22 +363,6 @@ admin.{$DOMAIN}, localhost {
     }
 }
 
-# Stary adres bez subdomeny — 301 na instancję `harmon`.
-#
-# Po przeniesieniu pierwszego klienta na `harmon.{$DOMAIN}` adres bez
-# subdomeny musi dalej działać: prowadzą do niego zakładki operatora ORAZ
-# linki w już wysłanych zaproszeniach i resetach hasła. Przekierowanie jest
-# trwałe i zachowuje ścieżkę oraz query.
-#
-# UWAGA: włączyć DOPIERO po wystawieniu certyfikatu dla harmon.{$DOMAIN}
-# i potwierdzeniu logowania pod nowym adresem — inaczej odcina jedyną
-# działającą drogę do panelu.
-#
-#   {$DOMAIN} {
-#       import common_security_prod
-#       redir https://harmon.{$DOMAIN}{uri} permanent
-#   }
-
 # ----------------------------------------------------------------------------
 # Strona marketingowa harmonpim.pl (cutover 2026-08-07).
 #
@@ -305,11 +377,77 @@ admin.{$DOMAIN}, localhost {
 # je nadpisal (dokladnie ten mechanizm zepsul nawigacje /docs, PR #2781).
 # Dokladamy wylacznie HSTS, ktorego backend nie ustawia, bo do teraz chodzil
 # po samym HTTP.
-harmonpim.pl {
-    header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
-    reverse_proxy harmon-www-www-1:80
+# Only candidate crawlers enter the RAM-backed Caddy access log.
+(marketing_crawl) {
+    map {http.request.header.User-Agent} {crawl_bot} {
+        ~(?i)\bGoogle-InspectionTool\b Google-InspectionTool
+        ~(?i)\bGooglebot-Image\b Googlebot-Image
+        ~(?i)\bMobile\b.*\bGooglebot\b Googlebot-Smartphone
+        ~(?i)\bGooglebot\b Googlebot-Desktop
+        ~(?i)\bbingbot\b Bingbot
+        ~(?i)\bOAI-SearchBot\b OAI-SearchBot
+        ~(?i)\bGPTBot\b GPTBot
+        ~(?i)\bChatGPT-User\b ChatGPT-User
+        ~(?i)\bClaudeBot\b ClaudeBot
+        ~(?i)\bPerplexityBot\b PerplexityBot
+        default ""
+    }
+    @no_crawl_bot vars {crawl_bot} ""
+    log_skip @no_crawl_bot
+    log_append bot {crawl_bot}
+    log_append source_ip {http.request.remote.host}
+    log_append host {host}
+    log_append path {http.request.uri.path}
+    log_append method {method}
+    log_append mime {http.response.header.Content-Type}
 }
 
-www.harmonpim.pl {
-    redir https://harmonpim.pl{uri} permanent
+harmonpim.pl, http://harmonpim.pl, http://www.harmonpim.pl, https://www.harmonpim.pl {
+    import marketing_crawl
+    log {
+        output file /dev/shm/harmon-crawl.json {
+            mode 0600
+            roll_size 1MiB
+            roll_keep 4
+            roll_keep_for 24h
+        }
+        format filter {
+            wrap json
+            fields {
+                msg delete
+                request delete
+                resp_headers delete
+                user_id delete
+                err_trace delete
+                err_id delete
+                bytes_read delete
+            }
+        }
+    }
+
+    route {
+        @canonical expression `{scheme} == "https" && {host} == "harmonpim.pl"`
+        handle @canonical {
+            header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+            reverse_proxy harmon-www-www-1:80 {
+                header_up -X-Harmon-Canonicalize
+            }
+        }
+
+        # Let the origin check actual files and combine host, scheme and path
+        # normalization in the same response. Other routes keep their method.
+        @normalize_path {
+            method GET HEAD
+            path_regexp ^/(?:[A-Za-z0-9._~-]+/)*index\.html$|^/[A-Za-z0-9_~-]+(?:/[A-Za-z0-9_~-]+)*$
+        }
+        handle @normalize_path {
+            reverse_proxy harmon-www-www-1:80 {
+                header_up X-Harmon-Canonicalize 1
+            }
+        }
+
+        @marketing_http protocol http
+        redir @marketing_http https://harmonpim.pl{uri} 308
+        redir https://harmonpim.pl{uri} permanent
+    }
 }

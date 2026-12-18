@@ -1,0 +1,27 @@
+<p>Są aktualizacje, które mogą poczekać na spokojniejszy moment. Ta do nich nie należała. 21 października 2026 roku twórcy PHP wydali poprawki dwóch krytycznych luk bezpieczeństwa, znanych jako PHP2Shell. W określonych warunkach pozwalały one uruchomić obcy kod na serwerze bez logowania. Obie otrzymały ocenę 9,2 na 10 w skali CVSS 4.0. <a href="https://www.php.net/archive/2026.php#2026-10-21-5">Komunikat zespołu PHP</a>.</p>
+<p>W Harmon od razu zabraliśmy się do pracy. <strong>Aktualizacja naszych środowisk jest już zakończona, a poprawki usuwające te podatności zostały wdrożone.</strong></p>
+<p>Co właściwie się wydarzyło i dlaczego ten temat wymagał tak szybkiej reakcji?</p>
+
+<h2>Dwie luki, które mogły otworzyć drzwi do serwera</h2>
+<p>PHP to technologia działająca za kulisami wielu stron, sklepów i aplikacji internetowych. Odpowiada za wykonywanie ich kodu na serwerze. Tym razem problem znaleziono właśnie w tym fundamencie.</p>
+<p>Obie podatności dotyczyły zarządzania pamięcią, choć każda działała nieco inaczej.</p>
+<p>Pierwsza, <strong>CVE-2026-109618</strong>, mogła ujawnić się, gdy podczas obsługi żądania zabrakło pamięci. PHP przerywało wtedy pracę w niefortunnym momencie, zostawiając nie do końca przygotowane dane wewnętrzne. Później mogło potraktować je jak prawidłowe. Napastnik, który odpowiednio wywołał i wykorzystał tę sytuację, mógł doprowadzić do wykonania własnego kodu. Dla Apache z modułem mod_php pokazano atak działający jeszcze przed uruchomieniem kodu samej aplikacji. <a href="https://github.com/php/php-src/security/advisories/GHSA-w8hw-w9fx-j79w">Opis pierwszej podatności</a>.</p>
+<p>Druga, <strong>CVE-2026-109619</strong>, polegała na korzystaniu z nieaktualnych odwołań do pamięci. Wyobraźmy sobie, że program odkłada dokument, zwalnia zajmowane przez niego miejsce, ale zostawia sobie karteczkę z jego lokalizacją. Przy kolejnym zadaniu sięga pod ten adres, choć zawartość mogła się już zmienić. W PHP taki błąd, przy spełnieniu odpowiednich warunków, również mógł umożliwić wykonanie kodu napastnika. <a href="https://github.com/php/php-src/security/advisories/GHSA-6wmf-4rv5-p3rp">Opis drugiej podatności</a>.</p>
+<p>Skuteczność ataku zależała od konfiguracji i zachowania aplikacji. Nie oznaczało to, że każdy serwer można było przejąć w identyczny sposób. Oznaczało jednak, że problemu nie dało się sprowadzić do słabego hasła czy błędu w formularzu.</p>
+
+<h2>Co napastnik mógł z tym zrobić?</h2>
+<p>Uruchomienie obcego kodu na serwerze to znacznie poważniejszy problem niż niedziałająca podstrona. Atakujący może wtedy działać z uprawnieniami procesu obsługującego aplikację. To, jak daleko sięgnie, zależy od dostępów tego procesu i zabezpieczeń środowiska.</p>
+<p>Badacze PHP2Shell opisali możliwość odczytu poufnych danych, zmiany zawartości witryny i uzyskania dostępu do wrażliwych informacji z pamięci, w tym tokenów oraz kluczy API. Takie klucze mogą otwierać dostęp do kolejnych usług, z którymi komunikuje się aplikacja. <a href="https://www.php2shell.com/">Ustalenia badaczy PHP2Shell</a>.</p>
+<p>Co to oznacza w języku codziennej pracy? W przypadku systemu zarządzającego katalogiem produktów możliwym skutkiem przejęcia aplikacji byłaby na przykład zmiana parametrów lub opisów, które później trafiają do sklepu i partnerów handlowych. Innym scenariuszem byłoby zatrzymanie pracy nad katalogiem albo zakłócenie wymiany danych.</p>
+<p>To przykłady potencjalnych konsekwencji, nie opis zdarzeń w Harmon. Pokazują jednak, dlaczego błąd głęboko w technologii może szybko stać się problemem zespołu sprzedaży, marketingu czy obsługi klienta. Ktoś musi później sprawdzić dane, poprawić błędy i przywrócić normalną pracę.</p>
+
+<h2>Poprawka jest dostępna. Trzeba ją jeszcze wdrożyć</h2>
+<p>Twórcy PHP usunęli podatności w wersjach <strong>8.2.35, 8.3.36, 8.4.27 i 8.5.12</strong>. Zalecili natychmiastową aktualizację, zaznaczając, że doraźne zmiany konfiguracji ograniczają tylko wybrane sposoby ataku. Nie zastępują poprawki. <a href="https://www.php.net/archive/2026.php#2026-10-21-5">Zalecenia PHP</a>.</p>
+<p>Samo pojawienie się nowej wersji nie zmienia jeszcze niczego na serwerze. Aktualizację trzeba wdrożyć w środowisku, z którego korzysta aplikacja. Aktualizacja sklepu, strony czy jej wtyczek nie oznacza automatycznie aktualizacji PHP działającego pod spodem. <a href="https://www.php2shell.com/">Wskazówki badaczy</a>.</p>
+<p>Dlatego tak ważny był czas. Im szybciej poprawka trafia na serwer, tym krócej pozostaje on narażony na wykorzystanie tych błędów.</p>
+
+<h2>Po naszej stronie: szybka reakcja i zakończona aktualizacja</h2>
+<p>Po informacji o zagrożeniu od razu przystąpiliśmy do prac. Poprawki są już wdrożone w środowiskach Harmon.</p>
+<p>Wiemy, że nasi klienci mają własną listę pilnych spraw: nowe produkty, dane od dostawców, materiały do publikacji i kolejne kanały sprzedaży. Śledzenie szczegółów zarządzania pamięcią w PHP raczej nie zajmuje na niej wysokiego miejsca.</p>
+<p>Od tego jest nasz zespół. Za Harmon stoją ludzie, którzy rozwijają produkt i reagują również wtedy, gdy ważna zmiana dzieje się głęboko pod jego interfejsem. Tym razem efektem tej pracy jest zakończona aktualizacja usuwająca obie opisane podatności.</p>
+<p>Takie wiadomości lubimy przekazywać: pojawił się pilny temat, zabraliśmy się do pracy, poprawki są już na miejscu.</p>

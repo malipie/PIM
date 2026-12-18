@@ -132,3 +132,25 @@ docker-compose.override.yml
 # Surowe outputy narzędzi (regenerowalne)
 scripts/load/results/
 apps/admin/playwright-report-browser-matrix/
+
+# Lokalne materiały operacyjne, marketingowe i dane klientów
+/.agents/
+/.local/
+/HARMON-*.md
+/recon-*.md
+/recon-*.json
+/artifacts/
+/audit-output/
+/outputs/
+/tools/import-butdam-suede-operational.py
+
+# Visibility zawiera lokalną automatyzację sprzedaży i jej dane. W repo PIM
+# wersjonujemy moduły potrzebne do wdrażania opublikowanej strony WWW.
+/visibility/*
+!/visibility/.gitignore
+!/visibility/pipeline/
+/visibility/pipeline/*
+!/visibility/pipeline/files.py
+!/visibility/pipeline/registry.py
+!/visibility/pipeline/mirror.py
+!/visibility/pipeline/sources.py

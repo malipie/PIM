@@ -285,10 +285,6 @@
     "nav_group_tenant": "Tenant",
     "owner_only_badge": "owner",
     "owner_only_tooltip": "Tylko Tenant Owner",
-    "audit_card_title": "Audyt zmian",
-    "audit_card_body": "Każda zmiana w Ustawieniach jest logowana z user_id, IP, old/new value.",
-    "audit_card_link": "Zobacz audit log",
-    "audit_card_coming_soon_tooltip": "Audit log UI dochodzi w Phase 7 (#724).",
     "nav": {
       "menu": "Ustawienia Menu",
       "locales": "Wersje językowe",

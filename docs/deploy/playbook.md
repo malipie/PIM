@@ -172,6 +172,21 @@ Do tego **dowód, że wdrożona zmiana jest żywa** — nie tylko że stack wsta
 - zmiana w konfiguracji/zasobie → `grep` po pliku **w kontenerze**, nie w repo na hoście,
 - nowy endpoint → `debug:router | grep`.
 
+### 7. Usuń paczkę wdrożeniową po udanym smoke
+
+Paczka z kroku 2 jest tylko nośnikiem kodu dla tego wdrożenia. Po przejściu smoke
+i potwierdzeniu, że zmiana jest żywa, usuń **dokładnie paczkę bieżącego SHA** po
+obu stronach. Nie wykonuj tego kroku przed smoke — w razie niepowodzenia pakiet
+może jeszcze ułatwić porównanie i ponowne rozpakowanie.
+
+```bash
+rm -f "/tmp/pim-$SHA.tar.gz"
+ssh $HOST "rm -f /tmp/pim-$SHA.tar.gz"
+```
+
+Rollback opiera się na zachowanych obrazach `pim-{api,worker}:rollback-*` oraz
+backupie, a nie na archiwum w `/tmp`; nie czyść tych dwóch mechanizmów w tym kroku.
+
 ## Czego się nie da zweryfikować i co wtedy zrobić
 
 Zachowanie za cudzym loginem. Jeśli poprawka dotyczy roli, do której konta nie masz hasła — **nie ustawiaj go**.
@@ -377,3 +392,22 @@ Czasy startu powinny pochodzić z tego samego wdrożenia.
 - Dopisz do `agent/current_status.md`: SHA, etykieta backupu, co poszło, co zweryfikowane, czego **nie**.
 - Jeśli coś zaskoczyło — dopisz do tego pliku (sekcja „Pułapki") i do `agent/lessons.md`.
 - Jeśli zamykasz issue — dowód z **żywego stacka** w komentarzu (`CLAUDE.md` § CLOSED MEANS CLOSED).
+
+### 13. Awaryjna aktualizacja samego PHP (2026-10-21)
+
+Przykład i dowody: [aktualizacja PHP 8.4.27](php-security-2026-10-21.md).
+W kontenerach PHP nie aktualizuje się razem z hostem. Przy poprawce runtime
+pobierz świeżą bazę (`--pull`), zachowaj wdrożony kod każdej instancji i sprawdź
+wersję FrankenPHP, wymagania Composera oraz wszystkie API i workery. Sam restart
+starego kontenera niczego nie poprawia. Przed odtworzeniem sprawdź dostępność
+obrazów rollback: uruchomiony kontener może mieć brakujące warstwy obrazu.
+
+### Odbiór routingu SEO po wdrożeniu
+
+Produkcyjny edge montuje `docker/caddy/Caddyfile.site` jako pojedynczy plik. Przesłanie kandydata pod osobną ścieżkę pozwala porównać go z działającą wersją. Wgraj też `sites/harmonpim/serwer/test-seo.py`, skrypt `scripts/pim-reload-site-edge.sh` oraz plik `apps/admin/dist/robots.txt` z buildu panelu. Na hoście uruchom:
+
+```bash
+bash /opt/pim/scripts/pim-reload-site-edge.sh /tmp/Caddyfile.site.candidate /srv/harmon-www/test-seo.py
+```
+
+Skrypt kopiuje plik i aktywny JSON, waliduje przy użyciu obrazu produkcyjnego, przeładowuje Caddy i cofnie konfigurację, jeśli test publicznych tras się nie powiedzie. Zachowuje inode pliku zamontowanego do kontenera. Zewnętrzną próbę uruchom tym samym `test-seo.py`. Wdrożenie WWW przez `sites/harmonpim/serwer/deploy.sh --config` osobno waliduje FrankenPHP i przeładowuje go sygnałem USR1 przy zmianie samego Caddyfile.

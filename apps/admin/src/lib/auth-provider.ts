@@ -1,4 +1,4 @@
-import type { AuthProvider } from '@refinedev/core';
+import type { AuthActionResponse, AuthProvider } from '@refinedev/core';
 
 import {
   clearAccessToken,
@@ -8,6 +8,7 @@ import {
   refreshAccessToken,
   setAccessToken,
 } from './http';
+import i18n, { defaultLoginLanguage } from './i18n';
 
 interface LoginPayload {
   email: string;
@@ -40,6 +41,14 @@ export interface MeIdentity {
   roles: string[];
   tenant: { id: string; code: string; name: string } | null;
   lastLoginAt: string | null;
+}
+
+async function completeLogin(token: string): Promise<AuthActionResponse> {
+  if (defaultLoginLanguage) {
+    await i18n.changeLanguage(defaultLoginLanguage);
+  }
+  setAccessToken(token);
+  return { success: true, redirectTo: '/dashboard' };
 }
 
 /**
@@ -76,8 +85,7 @@ export const authProvider: AuthProvider = {
           contentType: 'application/json',
           accept: 'application/json',
         });
-        setAccessToken(response.token);
-        return { success: true, redirectTo: '/dashboard' };
+        return await completeLogin(response.token);
       } catch {
         return { success: false, error: { name: 'MfaError', message: 'auth.mfa_invalid_code' } };
       }
@@ -102,8 +110,7 @@ export const authProvider: AuthProvider = {
         };
       }
       if (typeof response.token === 'string') {
-        setAccessToken(response.token);
-        return { success: true, redirectTo: '/dashboard' };
+        return await completeLogin(response.token);
       }
       return { success: false, error: { name: 'LoginError', message: 'auth.login_failed' } };
     } catch (error) {

@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Agent\Infrastructure\Anthropic;
 
+use App\Identity\Contracts\Byok\AgentModel;
+use App\Identity\Contracts\Byok\ByokConfigReaderInterface;
+use App\Shared\Domain\Tenant;
+
 /**
  * AGENT-P0-06 (#1949) — deterministic model choice per tool kind
  * (ADR-0024 b, PRD 10.1): schema-ops carry a bigger blast radius and
- * run on the Opus-tier model; everything else (read/write/action) runs
- * on the Sonnet-tier default.
+ * run on the Opus-tier model. Other agent turns and content generation
+ * use Sonnet. Grounded translations use Haiku.
  *
  * Model ids live in configuration (AGENT_MODEL_DEFAULT /
  * AGENT_MODEL_SCHEMA env vars), not hardcoded across call sites —
@@ -21,6 +25,7 @@ final readonly class AgentModelSelector
     public function __construct(
         private string $defaultModel,
         private string $schemaModel,
+        private ?ByokConfigReaderInterface $tenantConfig = null,
     ) {
     }
 
@@ -54,6 +59,16 @@ final readonly class AgentModelSelector
     public function defaultModel(): string
     {
         return $this->defaultModel;
+    }
+
+    public function contentModel(Tenant $tenant): string
+    {
+        return $this->tenantConfig?->modelOverride($tenant) ?? $this->defaultModel;
+    }
+
+    public function translationModel(Tenant $tenant): string
+    {
+        return $this->tenantConfig?->modelOverride($tenant) ?? AgentModel::HAIKU;
     }
 
     public function schemaModel(): string

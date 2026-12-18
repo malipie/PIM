@@ -7,12 +7,17 @@ namespace App\Agent\Infrastructure\Anthropic;
 use Anthropic\Lib\Streaming\MessageAccumulator;
 use Anthropic\Messages\Message;
 use Anthropic\Messages\RawContentBlockDeltaEvent;
+use Anthropic\Messages\RedactedThinkingBlock;
 use Anthropic\Messages\TextBlock;
 use Anthropic\Messages\TextDelta;
+use Anthropic\Messages\ThinkingBlock;
+use Anthropic\Messages\ThinkingConfigBetweenTools;
+use Anthropic\Messages\ThinkingConfigDisabled;
 use Anthropic\Messages\ToolUseBlock;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Llm\AgentLlmResponse;
 use App\Agent\Application\Llm\StreamingAgentLlmClientInterface;
+use App\Identity\Contracts\Byok\AgentModel;
 use App\Shared\Domain\Tenant;
 use LogicException;
 
@@ -25,6 +30,7 @@ use LogicException;
 final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, StreamingAgentLlmClientInterface
 {
     private const int BACKGROUND_MAX_TOKENS = 4096;
+    private const int OPUS_INTERACTIVE_MAX_TOKENS = 2048;
 
     public function __construct(
         private AnthropicClientFactory $clientFactory,
@@ -50,6 +56,8 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
             messages: $messageArgs,
             // @phpstan-ignore argument.type
             tools: $tools,
+            outputConfig: \in_array($model, AgentModel::SELECTABLE, true) ? ['effort' => 'low'] : null,
+            thinking: $this->thinking($model),
         );
 
         $durationMs = $this->elapsedMs($startedAt);
@@ -74,13 +82,17 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
 
         $stream = $client->messages->createStream(
             model: $model,
-            maxTokens: $this->interactiveMaxTokens,
+            maxTokens: AgentModel::OPUS === $model
+                ? max($this->interactiveMaxTokens, self::OPUS_INTERACTIVE_MAX_TOKENS)
+                : $this->interactiveMaxTokens,
             // @phpstan-ignore argument.type
             system: $systemArg,
             // @phpstan-ignore argument.type
             messages: $messageArgs,
             // @phpstan-ignore argument.type
             tools: $tools,
+            outputConfig: \in_array($model, AgentModel::SELECTABLE, true) ? ['effort' => 'low'] : null,
+            thinking: $this->thinking($model),
             requestOptions: [
                 'maxRetries' => $this->interactiveMaxRetries,
                 'timeout' => $this->interactiveTimeoutSeconds,
@@ -106,12 +118,25 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
         return $this->normalize($message, $durationMs, $firstTokenMs ?? $durationMs);
     }
 
+    private function thinking(string $model): ThinkingConfigBetweenTools|ThinkingConfigDisabled|null
+    {
+        return match ($model) {
+            AgentModel::HAIKU => ThinkingConfigDisabled::with(),
+            AgentModel::SONNET => ThinkingConfigBetweenTools::with(),
+            default => null,
+        };
+    }
+
     private function normalize(Message $message, int $durationMs, int $ttftMs): AgentLlmResponse
     {
         $blocks = [];
         foreach ($message->content as $block) {
             if ($block instanceof TextBlock) {
                 $blocks[] = ['type' => 'text', 'text' => $block->text];
+            } elseif ($block instanceof ThinkingBlock) {
+                $blocks[] = ['type' => 'thinking', 'thinking' => $block->thinking, 'signature' => $block->signature];
+            } elseif ($block instanceof RedactedThinkingBlock) {
+                $blocks[] = ['type' => 'redacted_thinking', 'data' => $block->data];
             } elseif ($block instanceof ToolUseBlock) {
                 // Stream accumulation can retain `input` as the raw JSON
                 // object. In that case Anthropic SDK deliberately unsets the

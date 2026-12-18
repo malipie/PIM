@@ -4,22 +4,17 @@ declare(strict_types=1);
 
 namespace App\Agent\Application\Run;
 
+use App\Agent\Application\Llm\AgentLlmResponse;
 use App\Agent\Infrastructure\Anthropic\AgentModelSelector;
+use App\Identity\Contracts\Byok\AgentModel;
 
 /**
- * AGENT-P1-03 (#1955) — per-call USD cost from token usage. Prices are
- * configuration (per MTok, matching the two model tiers of the
- * selector) so a pricing change never touches code. Cost feeds
- * agent_runs accounting and the 8.5 limits (P1-04).
+ * Per-call USD cost at Claude API list rates. Cost feeds agent_runs
+ * accounting and the tenant's daily/monthly limits.
  */
 final readonly class UsageCostCalculator
 {
-    /**
-     * Prompt-cache multipliers on the input rate (Anthropic pricing):
-     * a cache READ costs ~0.1x base input; a cache WRITE costs ~1.25x
-     * (5-minute TTL — the default the client uses).
-     */
-    private const float CACHE_READ_MULTIPLIER = 0.1;
+    // Explicit ephemeral breakpoints use the default five-minute TTL.
     private const float CACHE_WRITE_MULTIPLIER = 1.25;
 
     public function __construct(
@@ -32,27 +27,39 @@ final readonly class UsageCostCalculator
     }
 
     /**
-     * @param int $cacheReadTokens     tokens served from the cache (billed at ~0.1x input)
-     * @param int $cacheCreationTokens tokens written to the cache (billed at ~1.25x input)
+     * @param int $requests number of requests with this same per-request usage (for estimates)
      *
      * @return numeric-string USD with 6 decimals
      */
-    public function costUsd(string $model, int $inputTokens, int $outputTokens, int $cacheReadTokens = 0, int $cacheCreationTokens = 0): string
+    public function costUsd(string $model, int $inputTokens, int $outputTokens, int $cacheReadTokens = 0, int $cacheCreationTokens = 0, int $requests = 1): string
     {
-        // A per-tenant model override (e.g. Haiku) is billed at the
-        // default tier here — a conservative over-estimate for limits;
-        // exact per-model pricing is a follow-up if it ever matters.
-        [$in, $out] = $model === $this->models->schemaModel()
-            ? [$this->schemaInputPerMtok, $this->schemaOutputPerMtok]
-            : [$this->defaultInputPerMtok, $this->defaultOutputPerMtok];
+        // https://platform.claude.com/docs/en/about-claude/pricing
+        // Haiku's long-context rate applies to every token in that request.
+        $promptTokens = $inputTokens + $cacheReadTokens + $cacheCreationTokens;
+        [$in, $out, $cacheReadMultiplier] = match ($model) {
+            AgentModel::HAIKU => $promptTokens > 100_000 ? [0.50, 2.50, 0.10] : [0.10, 0.50, 0.10],
+            AgentModel::SONNET => [2.00, 10.00, 0.05],
+            AgentModel::OPUS => [4.00, 20.00, 0.05],
+            'claude-haiku-4-5', 'claude-haiku-4-5-20251001' => [1.00, 5.00, 0.10],
+            'claude-sonnet-4-6' => [3.00, 15.00, 0.10],
+            'claude-opus-4-8' => [5.00, 25.00, 0.10],
+            $this->models->schemaModel() => [$this->schemaInputPerMtok, $this->schemaOutputPerMtok, 0.10],
+            default => [$this->defaultInputPerMtok, $this->defaultOutputPerMtok, 0.10],
+        };
 
         $cost = (
             $inputTokens * $in
             + $outputTokens * $out
-            + $cacheReadTokens * $in * self::CACHE_READ_MULTIPLIER
+            + $cacheReadTokens * $in * $cacheReadMultiplier
             + $cacheCreationTokens * $in * self::CACHE_WRITE_MULTIPLIER
-        ) / 1_000_000;
+        ) * $requests / 1_000_000;
 
         return number_format($cost, 6, '.', '');
+    }
+
+    /** @return numeric-string */
+    public function responseCostUsd(string $model, AgentLlmResponse $response): string
+    {
+        return $this->costUsd($model, $response->inputTokens, $response->outputTokens, $response->cacheReadTokens, $response->cacheCreationTokens);
     }
 }

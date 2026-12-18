@@ -1,4 +1,12 @@
 import { defineConfig } from 'vitepress';
+import { publishedPages } from '../../scripts/published-pages.mjs';
+
+const publicPageBySource = new Map(Object.entries(publishedPages));
+const sourceByPublicPage = new Map(
+  Object.entries(publishedPages).map(([source, page]) => [page, source]),
+);
+const comparableFragment = (fragment: string) =>
+  fragment.normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 
 // Served under https://<domain>/docs/ by the prod Caddy (file_server on
 // /srv/docs). The base path makes every asset/link /docs-prefixed.
@@ -7,18 +15,59 @@ export default defineConfig({
   title: 'Harmon PIM',
   description: 'Dokumentacja użytkownika i API systemu Harmon PIM',
   base: '/docs/',
-  // Adresy bez .html (/docs/selfhost zamiast /docs/selfhost.html). Edge Caddy
-  // dokłada `try_files {path}.html`, więc bezpośrednie linki z .html też dalej
-  // działają — nic z wcześniej rozesłanych adresów się nie psuje.
+  // Edge serves these clean URLs from the corresponding .html files.
   cleanUrls: true,
   // The prod Caddy mounts apps/docs/dist as /srv/docs (docker-compose.prod.yml).
   outDir: '../dist',
   lastUpdated: false,
-  // Source docs link into repo files (../../apps/api/src/...) — valid inside
-  // the repository, dead on the published site. Decyzja operatora
-  // 2026-08-06): publish with relative source links unresolved rather than
-  // fork the content; revisit when docs get a dedicated editing pass.
-  ignoreDeadLinks: true,
+  markdown: {
+    config(md) {
+      md.core.ruler.after('anchor', 'published-repository-links', (state) => {
+        const source = sourceByPublicPage.get(state.env.relativePath);
+        if (!source) return;
+
+        const sourceUrl = new URL(source, 'https://repository.invalid/');
+        const headingIds = state.tokens
+          .filter((token) => token.type === 'heading_open')
+          .map((token) => token.attrGet('id'))
+          .filter((id): id is string => id !== null);
+        for (const block of state.tokens) {
+          if (!block.children) continue;
+          let keepLink = true;
+          block.children = block.children.filter((token) => {
+            if (token.type === 'link_open') {
+              const href = token.attrGet('href');
+              keepLink = true;
+              if (!href) return true;
+              if (href.startsWith('#')) {
+                // Repository and VitePress headings can use different fragments.
+                const fragment = decodeURI(href.slice(1));
+                if (!headingIds.includes(fragment)) {
+                  const key = comparableFragment(fragment);
+                  const matches = headingIds.filter((id) => comparableFragment(id) === key);
+                  if (matches.length === 1) token.attrSet('href', '#' + matches[0]);
+                }
+                return true;
+              }
+              if (/^(?:[/?]|[a-z][a-z\d+.-]*:)/i.test(href)) return true;
+
+              // Resolve relative links before moving the Markdown into the public tree.
+              const url = new URL(href, sourceUrl);
+              const page = publicPageBySource.get(decodeURI(url.pathname).slice(1));
+              if (page) {
+                token.attrSet('href', `/${page}${url.search}${url.hash}`);
+              } else {
+                // Keep repository-only references readable without a dead public link.
+                keepLink = false;
+              }
+              return keepLink;
+            }
+            return token.type !== 'link_close' || keepLink;
+          });
+        }
+      });
+    },
+  },
   head: [['link', { rel: 'icon', href: '/docs/favicon.svg' }]],
   themeConfig: {
     // Logotyp zamiast napisu — ten sam plik co w panelu, żeby oba interfejsy

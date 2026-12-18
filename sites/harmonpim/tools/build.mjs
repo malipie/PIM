@@ -12,7 +12,8 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const DIST = path.join(ROOT, "dist");
 const SITE = "https://harmonpim.pl"; // ← domena produkcyjna (jedno miejsce do zmiany)
 const SITE_NAME = "Harmon PIM";
-const LOGIN_URL = "https://app.harmonpim.pl/"; // przyciski „Zaloguj się" (nowa karta)
+const APP = "https://harmon.app.harmonpim.pl";
+const LOGIN_URL = APP + "/"; // przyciski „Zaloguj się" (nowa karta)
 
 const guides = await loadGuides(ROOT);
 const publishedGuides = guides.filter((article) => article.status === "published");
@@ -45,10 +46,10 @@ const LINK_MAP = {
 
 // Zasoby: podstrona /zasoby/ nie istnieje - linki prowadzą do dokumentacji w aplikacji
 const DOCS_LINKS = {
-  "Zasoby.dc.html#selfhost": "https://app.harmonpim.pl/docs/selfhost",
-  "Zasoby.dc.html#dokumentacja": "https://app.harmonpim.pl/docs/guide/feeds.html",
-  "Zasoby.dc.html#api": "https://app.harmonpim.pl/docs/api.html#description/introduction",
-  "Zasoby.dc.html#licencja": "https://app.harmonpim.pl/docs/licence",
+  "Zasoby.dc.html#selfhost": APP + "/docs/selfhost",
+  "Zasoby.dc.html#dokumentacja": APP + "/docs/guide/feeds",
+  "Zasoby.dc.html#api": APP + "/docs/api.html#description/introduction",
+  "Zasoby.dc.html#licencja": APP + "/docs/licence",
 };
 
 // Wymiary oryginałów (do width/height na <img>)
@@ -342,7 +343,7 @@ function transformBody($, $root, { isModal = false, pageIsFirstImgEager = true }
       const nowy = rewriteHref(attribs.href);
       $el.attr("href", nowy);
       // dokumentacja w aplikacji - nowa karta
-      if (nowy.startsWith("https://app.harmonpim.pl/docs/")) {
+      if (nowy.startsWith(APP + "/docs/")) {
         $el.attr("target", "_blank").attr("rel", "noopener");
       }
     }
