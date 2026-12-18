@@ -8,6 +8,7 @@
     "require": {
         "anthropic-ai/sdk": "^1.21",
         "api-platform/doctrine-orm": "~4.3.23",
+        "api-platform/openapi": "~4.3.23",
         "api-platform/symfony": "~4.3.23",
         "damienharper/auditor-bundle": "^6.3.2",
         "doctrine/dbal": "^4.4.4",
