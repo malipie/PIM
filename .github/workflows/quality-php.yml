@@ -337,11 +337,13 @@ jobs:
         # `unit,architecture` moved into the `static` job — it needed no
         # database and was almost entirely setup overhead.
         suite:
-          - "integration"
+          - "integration-agent-catalog"
+          - "integration-rest"
           - "api-catalog"
           - "api-heavy"
           - "api-identity"
           - "api-export"
+          - "api-agent-integrations"
           - "api-rest"
     services:
       postgres:
