@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Agent\Infrastructure\Anthropic;
 
+use Anthropic\Core\Exceptions\AuthenticationException;
+use Anthropic\Core\Exceptions\PermissionDeniedException;
 use Anthropic\Lib\Streaming\MessageAccumulator;
 use Anthropic\Messages\Message;
 use Anthropic\Messages\RawContentBlockDeltaEvent;
@@ -18,6 +20,7 @@ use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Llm\AgentLlmResponse;
 use App\Agent\Application\Llm\StreamingAgentLlmClientInterface;
+use App\Agent\Domain\Exception\AgentUnavailableException;
 use App\Agent\Infrastructure\Billing\UsageLedger;
 use App\Identity\Contracts\Byok\AgentModel;
 use App\Shared\Domain\Tenant;
@@ -45,28 +48,33 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
 
     public function create(Tenant $tenant, string $model, string $system, array $messages, array $tools, bool $promptCaching = true, ?UsageAttribution $attribution = null): AgentLlmResponse
     {
+        $funding = $this->clientFactory->funding($tenant);
         $client = $this->clientFactory->forTenant($tenant);
         $startedAt = microtime(true);
         [$systemArg, $messageArgs] = $this->cacheArguments($system, $messages, $promptCaching);
 
-        $message = $client->messages->create(
-            model: $model,
-            maxTokens: self::BACKGROUND_MAX_TOKENS,
-            // @phpstan-ignore argument.type
-            system: $systemArg,
-            // Wire-shape arrays; the SDK normalizes them (camelCase keys).
-            // @phpstan-ignore argument.type
-            messages: $messageArgs,
-            // @phpstan-ignore argument.type
-            tools: $tools,
-            outputConfig: \in_array($model, AgentModel::SELECTABLE, true) ? ['effort' => 'low'] : null,
-            thinking: $this->thinking($model),
-        );
+        try {
+            $message = $client->messages->create(
+                model: $model,
+                maxTokens: self::BACKGROUND_MAX_TOKENS,
+                // @phpstan-ignore argument.type
+                system: $systemArg,
+                // Wire-shape arrays; the SDK normalizes them (camelCase keys).
+                // @phpstan-ignore argument.type
+                messages: $messageArgs,
+                // @phpstan-ignore argument.type
+                tools: $tools,
+                outputConfig: \in_array($model, AgentModel::SELECTABLE, true) ? ['effort' => 'low'] : null,
+                thinking: $this->thinking($model),
+            );
+        } catch (AuthenticationException|PermissionDeniedException) {
+            throw AgentUnavailableException::invalidProviderCredential();
+        }
 
         $durationMs = $this->elapsedMs($startedAt);
 
         $response = $this->normalize($message, $durationMs, $durationMs);
-        $this->ledger?->record($tenant, $model, $response, $attribution);
+        $this->ledger?->record($tenant, $model, $response, $attribution, $funding);
 
         return $response;
     }
@@ -81,39 +89,44 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
         callable $onTextDelta,
         ?UsageAttribution $attribution = null,
     ): AgentLlmResponse {
+        $funding = $this->clientFactory->funding($tenant);
         $client = $this->clientFactory->forTenant($tenant);
         [$systemArg, $messageArgs] = $this->cacheArguments($system, $messages, $promptCaching);
         $startedAt = microtime(true);
         $firstTokenMs = null;
         $accumulator = MessageAccumulator::forMessages();
 
-        $stream = $client->messages->createStream(
-            model: $model,
-            maxTokens: AgentModel::OPUS === $model
-                ? max($this->interactiveMaxTokens, self::OPUS_INTERACTIVE_MAX_TOKENS)
-                : $this->interactiveMaxTokens,
-            // @phpstan-ignore argument.type
-            system: $systemArg,
-            // @phpstan-ignore argument.type
-            messages: $messageArgs,
-            // @phpstan-ignore argument.type
-            tools: $tools,
-            outputConfig: \in_array($model, AgentModel::SELECTABLE, true) ? ['effort' => 'low'] : null,
-            thinking: $this->thinking($model),
-            requestOptions: [
-                'maxRetries' => $this->interactiveMaxRetries,
-                'timeout' => $this->interactiveTimeoutSeconds,
-            ],
-        );
+        try {
+            $stream = $client->messages->createStream(
+                model: $model,
+                maxTokens: AgentModel::OPUS === $model
+                    ? max($this->interactiveMaxTokens, self::OPUS_INTERACTIVE_MAX_TOKENS)
+                    : $this->interactiveMaxTokens,
+                // @phpstan-ignore argument.type
+                system: $systemArg,
+                // @phpstan-ignore argument.type
+                messages: $messageArgs,
+                // @phpstan-ignore argument.type
+                tools: $tools,
+                outputConfig: \in_array($model, AgentModel::SELECTABLE, true) ? ['effort' => 'low'] : null,
+                thinking: $this->thinking($model),
+                requestOptions: [
+                    'maxRetries' => $this->interactiveMaxRetries,
+                    'timeout' => $this->interactiveTimeoutSeconds,
+                ],
+            );
 
-        foreach ($stream as $event) {
-            $accumulator->accumulate($event);
-            if (!$event instanceof RawContentBlockDeltaEvent || !$event->delta instanceof TextDelta || '' === $event->delta->text) {
-                continue;
+            foreach ($stream as $event) {
+                $accumulator->accumulate($event);
+                if (!$event instanceof RawContentBlockDeltaEvent || !$event->delta instanceof TextDelta || '' === $event->delta->text) {
+                    continue;
+                }
+
+                $firstTokenMs ??= $this->elapsedMs($startedAt);
+                $onTextDelta($event->delta->text);
             }
-
-            $firstTokenMs ??= $this->elapsedMs($startedAt);
-            $onTextDelta($event->delta->text);
+        } catch (AuthenticationException|PermissionDeniedException) {
+            throw AgentUnavailableException::invalidProviderCredential();
         }
 
         $durationMs = $this->elapsedMs($startedAt);
@@ -123,7 +136,7 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
         }
 
         $response = $this->normalize($message, $durationMs, $firstTokenMs ?? $durationMs);
-        $this->ledger?->record($tenant, $model, $response, $attribution);
+        $this->ledger?->record($tenant, $model, $response, $attribution, $funding);
 
         return $response;
     }

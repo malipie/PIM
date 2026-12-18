@@ -106,9 +106,7 @@ export function AiSettingsPage() {
         body: { api_key: key },
       });
       setDraftKey('');
-      toast.success(
-        t('agent.settings.saved', { defaultValue: 'Klucz zapisany — agent włączony.' }),
-      );
+      toast.success(t('agent.settings.saved', { defaultValue: 'Klucz BYOK zapisany.' }));
       await reload();
     } catch (error) {
       toast.error(httpErrorDetail(error) ?? String(error));
@@ -121,9 +119,7 @@ export function AiSettingsPage() {
     setBusy(true);
     try {
       await jsonFetch('/api/settings/agent-key', { ...JSON_OPTS, method: 'DELETE' });
-      toast.success(
-        t('agent.settings.disabled', { defaultValue: 'Agent wyłączony dla tego tenanta.' }),
-      );
+      toast.success(t('agent.settings.disabled', { defaultValue: 'Klucz BYOK wyłączony.' }));
       await reload();
     } catch (error) {
       toast.error(httpErrorDetail(error) ?? String(error));
@@ -154,7 +150,7 @@ export function AiSettingsPage() {
         <p className="text-sm text-zinc-500">
           {t('agent.settings.subtitle', {
             defaultValue:
-              'Agent działa na Twoim kluczu Anthropic (BYOK). Bez aktywnego klucza agent jest wyłączony.',
+              'Agent korzysta z puli Harmon Cloud lub z własnego klucza Anthropic (BYOK), zależnie od konfiguracji konta.',
           })}
         </p>
       </div>
@@ -192,7 +188,9 @@ export function AiSettingsPage() {
                   className="flex items-center gap-2 text-sm font-semibold"
                 >
                   <KeyRound className="size-4 text-zinc-500" aria-hidden />
-                  {t('agent.settings.key_heading', { defaultValue: 'Klucz Anthropic' })}
+                  {t('agent.settings.key_heading', {
+                    defaultValue: 'Własny klucz Anthropic (BYOK)',
+                  })}
                 </h2>
 
                 <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
@@ -201,13 +199,13 @@ export function AiSettingsPage() {
                   </dt>
                   <dd data-testid="agent-key-state">
                     {status.enabled
-                      ? t('agent.settings.state_on', { defaultValue: 'Aktywny — agent włączony' })
+                      ? t('agent.settings.state_on', { defaultValue: 'Aktywny klucz BYOK' })
                       : status.configured
                         ? t('agent.settings.state_disabled', {
                             defaultValue: 'Wyłączony (soft-off)',
                           })
                         : t('agent.settings.state_missing', {
-                            defaultValue: 'Brak klucza — agent wymaga klucza',
+                            defaultValue: 'Brak własnego klucza',
                           })}
                   </dd>
                   {status.key_prefix !== null && (
@@ -274,7 +272,7 @@ export function AiSettingsPage() {
                       onClick={() => void disable()}
                       data-testid="agent-key-disable"
                     >
-                      {t('agent.settings.disable', { defaultValue: 'Wyłącz agenta' })}
+                      {t('agent.settings.disable', { defaultValue: 'Wyłącz klucz BYOK' })}
                     </Button>
                   )}
                 </form>

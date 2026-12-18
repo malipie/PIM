@@ -263,7 +263,7 @@ export interface AgentQuickActionDto {
 
 export interface AgentCapabilities {
   enabled: boolean;
-  reason: 'feature_disabled' | 'missing_byok_key' | 'no_permission' | null;
+  reason: 'feature_disabled' | 'missing_byok_key' | 'cloud_unavailable' | 'no_permission' | null;
   actions: AgentQuickActionDto[];
 }
 
