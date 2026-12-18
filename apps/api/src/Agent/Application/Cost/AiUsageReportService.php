@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Agent\Application\Cost;
 
 use App\Agent\Application\Limits\AiTokenWindow;
+use App\Agent\Infrastructure\Billing\AiTokenPackages;
 use App\Agent\Infrastructure\Billing\AiTokenQuotaService;
+use App\Agent\Infrastructure\Billing\CloudGlobalBudget;
 use App\Shared\Domain\Tenant;
 use App\Shared\Infrastructure\Doctrine\RlsTenantGuard;
 use DateTimeImmutable;
@@ -26,10 +28,12 @@ final readonly class AiUsageReportService
         private CloudAiFunding $cloud,
         private AiQuotaAlertService $alerts,
         private LoggerInterface $logger,
+        private AiTokenPackages $packages,
+        private CloudGlobalBudget $global,
     ) {
     }
 
-    /** @return array{funding: string, funding_available: ?bool, plan: string, windows: array<string, array<string, mixed>>, per_user: list<array<string, mixed>>, per_operation: list<array<string, mixed>>, history: list<array<string, mixed>>} */
+    /** @return array{funding: string, funding_available: ?bool, plan: string, windows: array<string, array<string, mixed>>, per_user: list<array<string, mixed>>, per_operation: list<array<string, mixed>>, history: list<array<string, mixed>>, packages: list<array<string, mixed>>, package_requests: list<array<string, mixed>>} */
     public function report(Tenant $tenant): array
     {
         new RlsTenantGuard($this->connection)->reassert($tenant);
@@ -70,7 +74,24 @@ final readonly class AiUsageReportService
              WHERE e.tenant_id = :tenant ORDER BY e.recorded_at DESC, e.id DESC LIMIT 50
             SQL, ['tenant' => $parameters['tenant']]);
 
+        $packages = [];
+        $requests = [];
+        if ('cloud' === $funding) {
+            foreach ($this->packages->balances($tenant, $now) as $id => $package) {
+                $packages[] = ['id' => $id, 'source' => $package['source'], 'tokens' => $package['tokens'], 'expires_at' => $package['expires_at'], 'expired' => new DateTimeImmutable($package['expires_at']) <= $now, 'consumed_tokens' => UsageTariff::wholeTokens($package['consumed']), 'reserved_tokens' => UsageTariff::wholeTokens($package['reserved']), 'remaining_tokens' => intdiv($package['remaining'], UsageTariff::TOKEN_SCALE)];
+            }
+            try {
+                foreach ($this->global->packageRequests($tenant->getCode()) as $id => $row) {
+                    $requests[] = ['id' => $id, 'tokens' => $row['tokens'] ?? 0, 'status' => $row['status'] ?? '', 'created_at' => $row['created_at'] ?? null];
+                }
+            } catch (Throwable) {
+                $this->logger->warning('AI package requests temporarily unavailable.');
+            }
+        }
+
         return [
+            'packages' => $packages,
+            'package_requests' => $requests,
             'funding' => $funding,
             'funding_available' => 'cloud' === $funding ? $this->cloud->available($tenant) : null,
             'plan' => $this->quotas->plan($tenant),

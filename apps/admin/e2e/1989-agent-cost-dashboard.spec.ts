@@ -95,3 +95,59 @@ test('BYOK shows usage without a Harmon allowance', async ({ page }) => {
   await expect(page.getByTestId('ai-window-day')).toContainText('45');
   await expect(page.getByTestId('agent-cap-pct')).toHaveCount(0);
 });
+
+test('Cloud customer requests and cancels additional tokens with no currency fields', async ({
+  page,
+}) => {
+  await loginAsAdmin(page);
+  let request: { id: string; tokens: number; status: string; created_at: string } | null = null;
+  const report = () => ({
+    funding: 'cloud',
+    funding_available: true,
+    plan: 'starter',
+    windows: {
+      month: windowUsage(9000000, 9000000, 0),
+      day: windowUsage(900000, 100000, 0),
+      week: windowUsage(2250000, 400000, 0),
+    },
+    per_user: [],
+    per_operation: [],
+    history: [],
+    packages: [
+      {
+        id: 'promo',
+        source: 'promotion',
+        tokens: 1000000,
+        remaining_tokens: 800000,
+        consumed_tokens: 200000,
+        reserved_tokens: 0,
+        expires_at: '2099-01-01T00:00:00Z',
+      },
+    ],
+    package_requests: request ? [request] : [],
+  });
+  await page.route('**/api/agent/cost', (route) => route.fulfill({ json: report() }));
+  await page.route('**/api/agent/token-packages/**', async (route) => {
+    if (route.request().url().endsWith('/request')) {
+      const body = route.request().postDataJSON();
+      request = {
+        id: body.id,
+        tokens: body.tokens,
+        status: 'requested',
+        created_at: new Date().toISOString(),
+      };
+    } else if (request) request.status = 'cancelled';
+    await route.fulfill({ json: { updated: true } });
+  });
+  await page.goto('/settings/ai');
+  const panel = page.getByTestId('ai-token-packages');
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText(/800[,.\s]?000/);
+  await panel.getByRole('combobox').selectOption('5000000');
+  await panel.getByRole('button', { name: /zgłoś zakup|request purchase/i }).click();
+  await expect(panel).toContainText(/oczekuje na potwierdzenie|awaiting payment/i);
+  await expect.poll(() => request?.tokens).toBe(5000000);
+  await panel.getByRole('button', { name: /anuluj zgłoszenie|cancel request/i }).click();
+  await expect(panel).toContainText(/anulowano|cancelled/i);
+  await expect(panel).not.toContainText(/USD|PLN|\$/);
+});

@@ -266,11 +266,31 @@ export interface AiTokenWindow {
   percent: number | null;
 }
 
+export interface AiTokenPackage {
+  id: string;
+  source: 'paid' | 'promotion' | 'correction';
+  tokens: number;
+  expires_at: string;
+  expired?: boolean;
+  consumed_tokens: number;
+  reserved_tokens: number;
+  remaining_tokens: number;
+}
+
+export interface AiTokenPackageRequest {
+  id: string;
+  tokens: number;
+  status: 'requested' | 'confirmed' | 'cancelled';
+  created_at: string;
+}
+
 export interface AgentCostReport {
   funding: 'cloud' | 'byok';
   funding_available?: boolean | null;
   plan: 'starter' | 'pro' | 'enterprise';
   windows: Record<'month' | 'day' | 'week', AiTokenWindow>;
+  packages?: AiTokenPackage[];
+  package_requests?: AiTokenPackageRequest[];
   per_user: Array<{
     user_id: string | null;
     user_email: string | null;

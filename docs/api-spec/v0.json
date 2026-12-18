@@ -11044,6 +11044,32 @@
                 "x-cortex-permission": "platform.tenants.manage"
             }
         },
+        "/api/admin/tenants/ai-billing/package-grant": {
+            "post": {
+                "operationId": "api_admin_tenants_ai_billing_package_grant_post",
+                "tags": [
+                    "admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "summary": "Api admin tenants ai billing package grant",
+                "description": "Custom controller route.",
+                "parameters": [],
+                "security": [
+                    {
+                        "JWT": []
+                    }
+                ],
+                "x-pim-source": "custom-route",
+                "x-cortex-permission": "platform.tenants.manage"
+            }
+        },
         "/api/admin/tenants/ai-billing/revenue": {
             "post": {
                 "operationId": "api_admin_tenants_ai_billing_revenue_post",
@@ -11842,6 +11868,71 @@
                 ],
                 "x-pim-source": "custom-route",
                 "x-cortex-permission": "agent.approve_pending"
+            }
+        },
+        "/api/agent/token-packages/request": {
+            "post": {
+                "operationId": "api_agent_token_packages_request_post",
+                "tags": [
+                    "agent"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "summary": "Api agent token packages request",
+                "description": "Custom controller route.",
+                "parameters": [],
+                "security": [
+                    {
+                        "JWT": []
+                    }
+                ],
+                "x-pim-source": "custom-route",
+                "x-cortex-permission": "settings.tenant.manage"
+            }
+        },
+        "/api/agent/token-packages/{id}/cancel": {
+            "post": {
+                "operationId": "api_agent_token_packages_id_cancel_post",
+                "tags": [
+                    "agent"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "summary": "Api agent token packages id cancel",
+                "description": "Custom controller route.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "",
+                        "required": true,
+                        "deprecated": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "style": "simple",
+                        "explode": false
+                    }
+                ],
+                "security": [
+                    {
+                        "JWT": []
+                    }
+                ],
+                "x-pim-source": "custom-route",
+                "x-cortex-permission": "settings.tenant.manage"
             }
         },
         "/api/api-tokens": {

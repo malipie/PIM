@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { httpErrorDetail } from '@/lib/http';
 import { getPlatformAiBilling, updatePlatformAiBilling } from './api';
+import { PackageGrants } from './package-grants';
 
 const inputClass = 'mt-1 w-full rounded-md border border-zinc-200 px-2.5 py-2 text-sm';
 const numberFormat = (n: number) => n.toLocaleString();
@@ -221,6 +222,7 @@ export function AdminAiBillingPage() {
               Tenant
               <select
                 className={inputClass}
+                data-testid="platform-ai-tenant-select"
                 value={tenant}
                 onChange={(e) => setTenant(e.target.value)}
               >
@@ -346,6 +348,16 @@ export function AdminAiBillingPage() {
                   </Button>
                 </form>
               </div>
+            )}
+            {selected && (
+              <PackageGrants
+                key={tenant}
+                tenant={tenant}
+                requests={selected.package_requests ?? []}
+                grants={selected.package_grants ?? []}
+                busy={busy}
+                onGrant={(body) => mutate('package-grant', body)}
+              />
             )}
           </section>
           <section

@@ -78,3 +78,59 @@ test('tenant owner is blocked from the platform AI panel', async ({ page }) => {
   await page.goto('/admin/tenants/ai-billing');
   await expect(page.getByTestId('platform-ai-billing')).toHaveCount(0);
 });
+
+test('operator must explicitly confirm verified payment before granting a requested package', async ({
+  page,
+}) => {
+  await loginAsAdmin(page, 'platform-operator@cortex.localhost');
+  const requestId = 'c7eaab51-f82e-4301-8c03-515bef2cf00f';
+  let captured: unknown;
+  await page.route('**/api/admin/tenants/ai-billing**', async (route) => {
+    if (route.request().method() === 'POST') {
+      captured = route.request().postDataJSON();
+      await route.fulfill({ json: { updated: true } });
+    } else {
+      await route.fulfill({
+        json: {
+          ...report,
+          tenants: report.tenants.map((tenant) => ({
+            ...tenant,
+            package_requests: [
+              {
+                id: requestId,
+                tokens: 1000000,
+                status: 'requested',
+                created_at: '2026-12-18T00:00:00Z',
+              },
+            ],
+            package_grants: [],
+          })),
+        },
+      });
+    }
+  });
+  await page.goto('/admin/tenants/ai-billing');
+  await page.getByTestId('platform-ai-tenant-select').selectOption('demo');
+  const panel = page.getByTestId('platform-ai-packages');
+  await panel.getByRole('combobox').first().selectOption('paid');
+  await panel.getByRole('combobox').last().selectOption(requestId);
+  await panel
+    .getByLabel(/identyfikator operacji|operation \/ payment reference/i)
+    .fill('confirmed-payment-1');
+  await panel.locator('input[type=date]').fill('2099-01-01');
+  await panel.getByLabel(/uzasadnienie|reason/i).fill('Verified payment');
+  const submit = panel.getByRole('button', { name: /przyznaj pakiet|grant package/i });
+  await expect(submit).toBeDisabled();
+  await panel.getByRole('checkbox').check();
+  await submit.click();
+  await expect
+    .poll(() => captured)
+    .toMatchObject({
+      tenant: 'demo',
+      source: 'paid',
+      request_id: requestId,
+      tokens: 1000000,
+      payment_verified: true,
+      reference: 'confirmed-payment-1',
+    });
+});

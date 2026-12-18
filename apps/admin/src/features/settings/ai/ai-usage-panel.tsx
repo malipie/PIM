@@ -1,17 +1,29 @@
 import { Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AgentCostReport, AiTokenWindow } from '@/features/agent/api';
+import { AiTokenPackages } from './ai-token-packages';
 
-function WindowUsage({ name, window }: { name: string; window: AiTokenWindow }) {
+function WindowUsage({
+  name,
+  window,
+  subscription = false,
+}: {
+  name: string;
+  window: AiTokenWindow;
+  subscription?: boolean;
+}) {
   const { t } = useTranslation();
   const tokens = (number: number) => number.toLocaleString();
+  const label = subscription
+    ? t('agent.settings.packages.subscription')
+    : t(`agent.settings.window_${name}`);
   return (
     <div
       className="space-y-2 rounded-lg border border-zinc-200 p-3"
       data-testid={`ai-window-${name}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-medium">{t(`agent.settings.window_${name}`)}</p>
+        <p className="text-sm font-medium">{label}</p>
         <span
           className="text-sm tabular-nums"
           data-testid={name === 'day' ? 'agent-cost-today' : undefined}
@@ -26,7 +38,7 @@ function WindowUsage({ name, window }: { name: string; window: AiTokenWindow }) 
             className="h-2 w-full accent-purple-600"
             value={window.percent}
             max={100}
-            aria-label={t(`agent.settings.window_${name}`)}
+            aria-label={label}
           />
           <div className="flex flex-wrap justify-between gap-1 text-xs text-zinc-600">
             <span data-testid="agent-cap-pct">{window.percent}%</span>
@@ -87,10 +99,15 @@ export function AiUsagePanel({ report }: { report: AgentCostReport }) {
         </p>
       )}
       <div className="space-y-2">
-        <WindowUsage name="month" window={report.windows.month} />
+        <WindowUsage
+          name="month"
+          window={report.windows.month}
+          subscription={report.funding === 'cloud'}
+        />
         <WindowUsage name="day" window={report.windows.day} />
         <WindowUsage name="week" window={report.windows.week} />
       </div>
+      {report.funding === 'cloud' && <AiTokenPackages report={report} />}
       <details className="space-y-2 border-t border-zinc-100 pt-3">
         <summary className="cursor-pointer text-sm font-medium">
           {t('agent.settings.usage_by_user', {

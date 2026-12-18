@@ -26,3 +26,9 @@ Przychód za dany miesiąc jest opcjonalną konfiguracją operatora w USD. Wynik
 Każda odpowiedź jest zapisywana lokalnie. Worker `scheduler_ai_billing` co pięć minut ponawia oczekujące raporty i rozliczenia. W razie niepewnego wyniku żądania rezerwacja pozostaje zachowana do potwierdzenia usage dostawcy.
 
 Dane finansowe są dostępne wyłącznie w panelu platformy. API tenantów używa tokenów AI.
+
+## Dodatkowe pakiety
+
+Klient może zgłosić zakup 1, 5 lub 10 mln tokenów w ustawieniach AI. Operator sprawdza płatność w używanym systemie fakturowania, wybiera oczekujące zgłoszenie w panelu rozliczeń platformy, wpisuje unikalny identyfikator potwierdzonej płatności, datę ważności (początek dnia UTC), uzasadnienie i potwierdza weryfikację. Dopiero ta operacja przydziela tokeny. Ponowienie z tym samym identyfikatorem i tymi samymi danymi jest idempotentne. Zgłoszenie można anulować przed potwierdzeniem. Promocje i dodatnie korekty przydziela się ręcznie z własnym identyfikatorem i uzasadnieniem. Historia przydziałów jest zachowana w centralnym rejestrze i audycie.
+
+Dodatkowa pula zwiększa dostępne tokeny w miesiącu, a limity ruchome i wspólny globalny limit pozostają obowiązujące. Dane płatności, uzasadnienia i identyfikatory operacji operatora pozostają w panelu platformy.

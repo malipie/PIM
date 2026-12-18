@@ -128,6 +128,37 @@ final readonly class PlatformAiBillingController
         return new JsonResponse(['updated' => true]);
     }
 
+    #[Route('/package-grant', name: 'pim_platform_ai_package_grant', methods: ['POST'])]
+    #[RequiresPermission(module: 'platform.tenants', action: 'manage')]
+    public function grantPackage(Request $request): JsonResponse
+    {
+        $body = $request->toArray();
+        $tenant = $this->tenant($body['tenant'] ?? null);
+        $source = $body['source'] ?? null;
+        $reference = $body['reference'] ?? null;
+        $reason = $body['reason'] ?? null;
+        $expires = $body['expires_at'] ?? null;
+        $requestId = $body['request_id'] ?? null;
+        if ('paid' === $source && true !== ($body['payment_verified'] ?? false)) {
+            throw new BadRequestHttpException('Confirm that the payment was verified.');
+        }
+        if (!\is_string($source) || !\is_string($reference) || strlen($reference) > 160 || !\is_string($reason) || strlen($reason) > 500 || !\is_string($expires) || 1 !== preg_match('/^\d{4}-\d{2}-\d{2}$/D', $expires) || (null !== $requestId && !\is_string($requestId))) {
+            throw new BadRequestHttpException('Source, reference, reason and expiration date (YYYY-MM-DD) are required.');
+        }
+        $expiration = DateTimeImmutable::createFromFormat('!Y-m-d', $expires, new DateTimeZone('UTC'));
+        if (false === $expiration || $expires !== $expiration->format('Y-m-d')) {
+            throw new BadRequestHttpException('Invalid expiration date.');
+        }
+        try {
+            $this->global->syncTenantPlan($tenant->getCode(), $tenant->getPlan(), $tenant->isActive(), $this->actor(), $tenant->getId()->toRfc4122());
+            $this->global->grantPackage($tenant->getCode(), $source, trim($reference), self::tokens($body['tokens'] ?? null), $expiration, $this->actor(), trim($reason), $requestId);
+        } catch (InvalidArgumentException $exception) {
+            throw new BadRequestHttpException($exception->getMessage());
+        }
+
+        return new JsonResponse(['updated' => true]);
+    }
+
     private function actor(): string
     {
         return $this->directory->operatorId()->toRfc4122();

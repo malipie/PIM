@@ -19,7 +19,7 @@ use Symfony\Component\Uid\Uuid;
 /** The same fixed-point usage windows for reporting and request admission. */
 final readonly class AiTokenQuotaService
 {
-    public function __construct(private Connection $connection, private ?CloudGlobalBudget $global = null)
+    public function __construct(private Connection $connection, private ?CloudGlobalBudget $global = null, private ?AiTokenPackages $packages = null)
     {
     }
 
@@ -139,10 +139,14 @@ final readonly class AiTokenQuotaService
             'now' => $now->format('Y-m-d H:i:s'),
         ]);
 
+        $allocation = $this->packages?->monthAllocation($tenant, $month, $now) ?? ['consumed' => 0, 'reserved' => 0];
+        $extra = array_sum(array_column($this->packages?->balances($tenant, $now) ?? [], 'remaining'));
+
         return new AiTokenBudget(
-            new AiTokenWindow($limits->monthly, self::integer($row['month_used'] ?? null), $month->modify('+1 month'), self::integer($reserved['month_reserved'] ?? null)),
+            new AiTokenWindow($limits->monthly, max(0, self::integer($row['month_used'] ?? null) - $allocation['consumed']), $month->modify('+1 month'), max(0, self::integer($reserved['month_reserved'] ?? null) - $allocation['reserved'])),
             new AiTokenWindow($limits->daily, self::integer($row['day_used'] ?? null), self::earliest(self::renewal($row['day_first'] ?? null, '+24 hours'), self::renewal($reserved['day_first'] ?? null, '+24 hours')), self::integer($reserved['day_reserved'] ?? null)),
             new AiTokenWindow($limits->weekly, self::integer($row['week_used'] ?? null), self::earliest(self::renewal($row['week_first'] ?? null, '+7 days'), self::renewal($reserved['week_first'] ?? null, '+7 days')), self::integer($reserved['week_reserved'] ?? null)),
+            $extra,
         );
     }
 

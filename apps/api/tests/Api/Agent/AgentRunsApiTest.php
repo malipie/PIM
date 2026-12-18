@@ -134,6 +134,15 @@ final class AgentRunsApiTest extends ApiTestCase
     }
 
     #[Test]
+    public function byokTenantCannotRequestCloudPackagesOrGrantThem(): void
+    {
+        $client = $this->authenticatedClient();
+        $body = ['id' => Uuid::v7()->toRfc4122(), 'tokens' => 1000000];
+        self::assertSame(403, $client->request('POST', '/api/agent/token-packages/request', ['json' => $body])->getStatusCode());
+        self::assertSame(403, $client->request('POST', '/api/admin/tenants/ai-billing/package-grant', ['json' => $body])->getStatusCode());
+    }
+
+    #[Test]
     public function blankIntentIsA400(): void
     {
         $this->seedByokKey();

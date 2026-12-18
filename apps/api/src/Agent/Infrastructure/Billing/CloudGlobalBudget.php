@@ -17,6 +17,7 @@ use Symfony\Component\Cache\Adapter\RedisAdapter;
 use Symfony\Component\Uid\Uuid;
 use Throwable;
 
+use const DATE_ATOM;
 use const JSON_THROW_ON_ERROR;
 
 /** A durable shared Redis registry serializes the platform cap across databases. */
@@ -280,6 +281,132 @@ final class CloudGlobalBudget
         }
 
         return $reserved;
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    public function packageRequests(string $tenant): array
+    {
+        return $this->packageRows('package_requests:'.$this->packageScope($tenant));
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    public function packageGrants(string $tenant): array
+    {
+        return $this->packageRows('package_grants:'.$this->packageScope($tenant));
+    }
+
+    public function requestPackage(string $tenant, string $id, int $tokens, string $actor): void
+    {
+        if (!\in_array($tokens, [1_000_000, 5_000_000, 10_000_000], true)) {
+            throw new InvalidArgumentException('Choose an available token package.');
+        }
+        $this->packageWrite(<<<'LUA'
+            local old = redis.call('HGET', KEYS[1], ARGV[1])
+            if old then
+                local request = cjson.decode(old)
+                if request.tokens == tonumber(ARGV[2]) and request.actor == ARGV[3] then return 1 end
+                return 0
+            end
+            redis.call('HSET', KEYS[1], ARGV[1], cjson.encode({id=ARGV[1], tokens=tonumber(ARGV[2]), actor=ARGV[3], status='requested', created_at=ARGV[4]}))
+            redis.call('XADD', KEYS[2], '*', 'action', 'package_requested', 'actor', ARGV[3], 'tenant', ARGV[5], 'details', ARGV[1])
+            return 1
+            LUA, ['package_requests:'.$this->packageScope($tenant), 'audit'], [$id, (string) $tokens, $actor, self::nowIso(), $tenant]);
+    }
+
+    public function cancelPackage(string $tenant, string $id, string $actor): void
+    {
+        $this->packageWrite(<<<'LUA'
+            local old = redis.call('HGET', KEYS[1], ARGV[1])
+            if not old then return 0 end
+            local request = cjson.decode(old)
+            if request.status == 'cancelled' then return 1 end
+            if request.status ~= 'requested' then return 0 end
+            request.status = 'cancelled'
+            redis.call('HSET', KEYS[1], ARGV[1], cjson.encode(request))
+            redis.call('XADD', KEYS[2], '*', 'action', 'package_cancelled', 'actor', ARGV[2], 'tenant', ARGV[3], 'details', ARGV[1])
+            return 1
+            LUA, ['package_requests:'.$this->packageScope($tenant), 'audit'], [$id, $actor, $tenant]);
+    }
+
+    public function grantPackage(string $tenant, string $source, string $reference, int $tokens, DateTimeImmutable $expires, string $actor, string $reason, ?string $requestId): void
+    {
+        if (!\in_array($source, ['paid', 'promotion', 'correction'], true) || '' === trim($reference) || '' === trim($reason) || $tokens <= 0 || $tokens > 1_000_000_000 || ('paid' === $source && null === $requestId) || ('paid' !== $source && null !== $requestId)) {
+            throw new InvalidArgumentException('A valid package, operation reference and reason are required.');
+        }
+        $scope = $this->packageScope($tenant);
+        $id = hash('sha256', 'paid' === $source ? 'paid:'.$reference : $scope.':'.$source.':'.$reference);
+        $payload = json_encode(['id' => $id, 'tenant' => $tenant, 'registry_scope' => $scope, 'source' => $source, 'reference' => $reference, 'tokens' => $tokens, 'expires_at' => $expires->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM), 'actor' => $actor, 'reason' => $reason, 'request_id' => $requestId], JSON_THROW_ON_ERROR);
+        $this->packageWrite(<<<'LUA'
+            local existing = redis.call('HGET', KEYS[1], ARGV[1])
+            if existing then if existing == ARGV[2] then return 1 end return 0 end
+            if ARGV[6] ~= '1' then return 0 end
+            local grant = cjson.decode(ARGV[2])
+            if grant.source == 'paid' then
+                local raw = redis.call('HGET', KEYS[3], grant.request_id)
+                if not raw then return 0 end
+                local request = cjson.decode(raw)
+                if request.status ~= 'requested' or request.tokens ~= grant.tokens then return 0 end
+                request.status = 'confirmed'
+                request.grant_id = grant.id
+                redis.call('HSET', KEYS[3], grant.request_id, cjson.encode(request))
+            end
+            redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
+            grant.created_at = ARGV[3]
+            redis.call('HSET', KEYS[2], ARGV[1], cjson.encode(grant))
+            redis.call('XADD', KEYS[4], '*', 'action', 'package_granted', 'actor', ARGV[4], 'tenant', ARGV[5], 'details', ARGV[2])
+            return 1
+            LUA, ['package_references', 'package_grants:'.$scope, 'package_requests:'.$scope, 'audit'], [$id, $payload, self::nowIso(), $actor, $tenant, $expires > new DateTimeImmutable() ? '1' : '0']);
+    }
+
+    private function packageScope(string $tenant): string
+    {
+        $registryId = $this->allocation($tenant)['registry_id'] ?? null;
+
+        return null === $registryId ? $tenant : $tenant.':'.$registryId;
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private function packageRows(string $key): array
+    {
+        if (!$this->configured()) {
+            return [];
+        }
+        $rows = [];
+        foreach ($this->readHash($key) as $id => $raw) {
+            /** @var array<string, mixed>|null $row */
+            $row = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+            if (!\is_array($row)) {
+                throw AgentUnavailableException::cloudBudgetUnavailable();
+            }
+            $rows[$id] = $row;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param list<string> $keys
+     * @param list<string> $arguments
+     */
+    private function packageWrite(string $script, array $keys, array $arguments): void
+    {
+        $keys = array_map(fn (string $suffix): string => $this->namespace.$suffix, $keys);
+        try {
+            $result = $this->connection()->eval($script, [...$keys, ...$arguments], \count($keys));
+        } catch (Throwable) {
+            throw AgentUnavailableException::cloudBudgetUnavailable();
+        }
+        if (0 === $result) {
+            throw new InvalidArgumentException('Package operation conflicts with an existing operation or request.');
+        }
+        if (1 !== $result) {
+            throw AgentUnavailableException::cloudBudgetUnavailable();
+        }
+    }
+
+    private static function nowIso(): string
+    {
+        return new DateTimeImmutable('now', new DateTimeZone('UTC'))->format(DATE_ATOM);
     }
 
     public function setRevenue(string $tenant, string $month, int $picoUsd, string $actor, string $reason): void

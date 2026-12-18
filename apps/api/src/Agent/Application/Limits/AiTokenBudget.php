@@ -13,6 +13,7 @@ final readonly class AiTokenBudget
         public AiTokenWindow $month,
         public AiTokenWindow $day,
         public AiTokenWindow $week,
+        public int $additionalAvailableMicrotokens = 0,
     ) {
     }
 
@@ -20,7 +21,7 @@ final readonly class AiTokenBudget
     {
         $renewals = [];
         foreach ([$this->month, $this->day, $this->week] as $window) {
-            if ($window->availableMicrotokens() < $requiredMicrotokens && null !== $window->renewsAt) {
+            if ($window->availableMicrotokens() + ($window === $this->month ? $this->additionalAvailableMicrotokens : 0) < $requiredMicrotokens && null !== $window->renewsAt) {
                 $renewals[] = $window->renewsAt;
             }
         }
@@ -30,6 +31,6 @@ final readonly class AiTokenBudget
 
     public function availableMicrotokens(): int
     {
-        return min($this->month->availableMicrotokens(), $this->day->availableMicrotokens(), $this->week->availableMicrotokens());
+        return min($this->month->availableMicrotokens() + $this->additionalAvailableMicrotokens, $this->day->availableMicrotokens(), $this->week->availableMicrotokens());
     }
 }

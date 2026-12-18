@@ -55,6 +55,8 @@ final readonly class PlatformAiReportService
                 'revenue_usd' => null !== $income ? self::usd($income) : null,
                 'profit_usd' => null !== $income ? self::usd($income - $cost) : null,
                 'reserved_tokens' => UsageTariff::wholeTokens($reserved[$code] ?? 0),
+                'package_requests' => array_values($this->global->packageRequests($code)),
+                'package_grants' => array_values($this->global->packageGrants($code)),
             ];
         }
         $total = $budget['consumed_microtokens'] + $budget['reserved_microtokens'];
