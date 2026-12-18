@@ -502,6 +502,11 @@ for (const page of PAGES) {
   $x.find("[data-guide-articles]").html(guides.map(guideCard).join("\n"));
   if (page.article) {
     const $toc = $x.find("[data-article-toc]");
+    $x.find(".article-body table").each((_, el) => {
+      if (!$(el).closest(".article-table-scroll").length) {
+        $(el).wrap('<div class="article-table-scroll" role="region" tabindex="0" aria-label="Tabela do przewijania"></div>');
+      }
+    });
     $x.find(".article-body h2").each((i, el) => {
       const id = $(el).attr("id") || "sekcja-" + (i + 1);
       $(el).attr("id", id);

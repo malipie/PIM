@@ -39,6 +39,11 @@ for (const [route,$] of docs) {
     if (!href.startsWith('/') && !href.startsWith('#')) continue;
     const url=new URL(href,BASE+route);
     const target=docs.get(url.pathname);
+    if(url.origin===BASE && url.pathname.startsWith('/assets/')) {
+      const response=await fetch(url);
+      check(response.ok && !response.headers.get('content-type')?.includes('text/html'),'Missing downloadable asset '+href+' on '+route);
+      continue;
+    }
     check(!!target,'Unknown local route '+href+' on '+route);
     if(target && url.hash) check(target('[id]').toArray().some((node)=>target(node).attr('id')===decodeURIComponent(url.hash.slice(1))),'Missing anchor '+href+' on '+route);
   }
