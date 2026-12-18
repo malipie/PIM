@@ -34,6 +34,11 @@ final class AgentUnavailableException extends RuntimeException implements HttpEx
         return new self('Harmon Cloud AI is unavailable for this tenant. Contact Harmon to check the AI entitlement.');
     }
 
+    public static function cloudBudgetUnavailable(): self
+    {
+        return new self('Harmon Cloud AI budget service is currently unavailable. Try again later.');
+    }
+
     public static function invalidProviderCredential(): self
     {
         return new self('Anthropic rejected the configured AI credential. Contact the account administrator.');

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Agent\Infrastructure\Anthropic;
 
 use Anthropic\Core\Exceptions\AuthenticationException;
+use Anthropic\Core\Exceptions\BadRequestException;
 use Anthropic\Core\Exceptions\PermissionDeniedException;
+use Anthropic\Core\Exceptions\RateLimitException;
 use Anthropic\Lib\Streaming\MessageAccumulator;
 use Anthropic\Messages\Message;
 use Anthropic\Messages\RawContentBlockDeltaEvent;
@@ -17,14 +19,18 @@ use Anthropic\Messages\ThinkingConfigBetweenTools;
 use Anthropic\Messages\ThinkingConfigDisabled;
 use Anthropic\Messages\ToolUseBlock;
 use App\Agent\Application\Cost\UsageAttribution;
+use App\Agent\Application\Limits\AiRequestBudgetEstimator;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Llm\AgentLlmResponse;
 use App\Agent\Application\Llm\StreamingAgentLlmClientInterface;
 use App\Agent\Domain\Exception\AgentUnavailableException;
+use App\Agent\Infrastructure\Billing\AiTokenReservationService;
 use App\Agent\Infrastructure\Billing\UsageLedger;
 use App\Identity\Contracts\Byok\AgentModel;
 use App\Shared\Domain\Tenant;
 use LogicException;
+use Symfony\Component\Uid\Uuid;
+use Throwable;
 
 /**
  * AGENT-P1-03 (#1955) — the only network-facing piece of the loop:
@@ -43,6 +49,7 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
         private int $interactiveMaxRetries,
         private float $interactiveTimeoutSeconds,
         private ?UsageLedger $ledger = null,
+        private ?AiTokenReservationService $reservations = null,
     ) {
     }
 
@@ -53,6 +60,7 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
         $startedAt = microtime(true);
         [$systemArg, $messageArgs] = $this->cacheArguments($system, $messages, $promptCaching);
 
+        $reservation = $this->reserve($tenant, $model, $systemArg, $messageArgs, $tools, self::BACKGROUND_MAX_TOKENS, $funding, $attribution);
         try {
             $message = $client->messages->create(
                 model: $model,
@@ -66,15 +74,23 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
                 tools: $tools,
                 outputConfig: \in_array($model, AgentModel::SELECTABLE, true) ? ['effort' => 'low'] : null,
                 thinking: $this->thinking($model),
+                requestOptions: null !== $this->reservations ? ['maxRetries' => 0] : null,
             );
         } catch (AuthenticationException|PermissionDeniedException) {
+            $this->failReservation($tenant, $reservation, true);
             throw AgentUnavailableException::invalidProviderCredential();
+        } catch (BadRequestException|RateLimitException $failure) {
+            $this->failReservation($tenant, $reservation, true);
+            throw $failure;
+        } catch (Throwable $failure) {
+            $this->failReservation($tenant, $reservation, false);
+            throw $failure;
         }
 
         $durationMs = $this->elapsedMs($startedAt);
 
         $response = $this->normalize($message, $durationMs, $durationMs);
-        $this->ledger?->record($tenant, $model, $response, $attribution, $funding);
+        $this->settle($tenant, $reservation, $model, $response, $attribution, $funding);
 
         return $response;
     }
@@ -95,13 +111,13 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
         $startedAt = microtime(true);
         $firstTokenMs = null;
         $accumulator = MessageAccumulator::forMessages();
+        $maxOutput = AgentModel::OPUS === $model ? max($this->interactiveMaxTokens, self::OPUS_INTERACTIVE_MAX_TOKENS) : $this->interactiveMaxTokens;
+        $reservation = $this->reserve($tenant, $model, $systemArg, $messageArgs, $tools, $maxOutput, $funding, $attribution);
 
         try {
             $stream = $client->messages->createStream(
                 model: $model,
-                maxTokens: AgentModel::OPUS === $model
-                    ? max($this->interactiveMaxTokens, self::OPUS_INTERACTIVE_MAX_TOKENS)
-                    : $this->interactiveMaxTokens,
+                maxTokens: $maxOutput,
                 // @phpstan-ignore argument.type
                 system: $systemArg,
                 // @phpstan-ignore argument.type
@@ -111,7 +127,7 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
                 outputConfig: \in_array($model, AgentModel::SELECTABLE, true) ? ['effort' => 'low'] : null,
                 thinking: $this->thinking($model),
                 requestOptions: [
-                    'maxRetries' => $this->interactiveMaxRetries,
+                    'maxRetries' => null !== $this->reservations || 'cloud' === $funding ? 0 : $this->interactiveMaxRetries,
                     'timeout' => $this->interactiveTimeoutSeconds,
                 ],
             );
@@ -126,7 +142,14 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
                 $onTextDelta($event->delta->text);
             }
         } catch (AuthenticationException|PermissionDeniedException) {
+            $this->failReservation($tenant, $reservation, true);
             throw AgentUnavailableException::invalidProviderCredential();
+        } catch (BadRequestException|RateLimitException $failure) {
+            $this->failReservation($tenant, $reservation, true);
+            throw $failure;
+        } catch (Throwable $failure) {
+            $this->failReservation($tenant, $reservation, false);
+            throw $failure;
         }
 
         $durationMs = $this->elapsedMs($startedAt);
@@ -136,9 +159,35 @@ final readonly class SdkAgentLlmClient implements AgentLlmClientInterface, Strea
         }
 
         $response = $this->normalize($message, $durationMs, $firstTokenMs ?? $durationMs);
-        $this->ledger?->record($tenant, $model, $response, $attribution, $funding);
+        $this->settle($tenant, $reservation, $model, $response, $attribution, $funding);
 
         return $response;
+    }
+
+    /**
+     * @param string|list<array<string, mixed>> $system
+     * @param list<array<string, mixed>>        $messages
+     * @param list<array<string, mixed>>        $tools
+     */
+    private function reserve(Tenant $tenant, string $model, string|array $system, array $messages, array $tools, int $maxOutput, string $funding, ?UsageAttribution $attribution): ?Uuid
+    {
+        return $this->reservations?->reserve($tenant, $model, new AiRequestBudgetEstimator()->inputBound($system, $messages, $tools, $maxOutput), $maxOutput, $funding, $attribution);
+    }
+
+    private function settle(Tenant $tenant, ?Uuid $reservation, string $model, AgentLlmResponse $response, ?UsageAttribution $attribution, string $funding): void
+    {
+        if (null !== $reservation) {
+            $this->reservations?->settle($tenant, $reservation, $model, $response, $attribution, $funding);
+        } else {
+            $this->ledger?->record($tenant, $model, $response, $attribution, $funding);
+        }
+    }
+
+    private function failReservation(Tenant $tenant, ?Uuid $reservation, bool $confirmedUncharged): void
+    {
+        if (null !== $reservation) {
+            $this->reservations?->fail($tenant, $reservation, $confirmedUncharged);
+        }
     }
 
     private function thinking(string $model): ThinkingConfigBetweenTools|ThinkingConfigDisabled|null

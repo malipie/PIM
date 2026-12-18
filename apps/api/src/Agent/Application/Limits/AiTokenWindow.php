@@ -13,11 +13,12 @@ final readonly class AiTokenWindow
         public int $limit,
         public int $consumedMicrotokens,
         public ?DateTimeImmutable $renewsAt,
+        public int $reservedMicrotokens = 0,
     ) {
     }
 
     public function availableMicrotokens(): int
     {
-        return max(0, $this->limit * UsageTariff::TOKEN_SCALE - $this->consumedMicrotokens);
+        return max(0, $this->limit * UsageTariff::TOKEN_SCALE - $this->consumedMicrotokens - $this->reservedMicrotokens);
     }
 }

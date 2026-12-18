@@ -6,6 +6,7 @@ namespace App\Agent\Application\Cost;
 
 use App\Agent\Domain\Exception\AgentUnavailableException;
 use App\Agent\Infrastructure\Billing\AiTokenQuotaService;
+use App\Agent\Infrastructure\Billing\CloudGlobalBudget;
 use App\Shared\Domain\Tenant;
 use SensitiveParameter;
 
@@ -18,6 +19,7 @@ final readonly class CloudAiFunding
         private bool $enabled,
         #[SensitiveParameter]
         private string $apiKey,
+        private ?CloudGlobalBudget $global = null,
     ) {
     }
 
@@ -32,7 +34,20 @@ final readonly class CloudAiFunding
             && $this->enabled
             && $tenant->isActive()
             && str_starts_with($this->apiKey, 'sk-ant-')
-            && $this->quotas->limits($tenant)->monthly > 0;
+            && $this->quotas->limits($tenant)->monthly > 0
+            && $this->platformEnabled();
+    }
+
+    private function platformEnabled(): bool
+    {
+        if (null === $this->global) {
+            return true;
+        }
+        try {
+            return $this->global->snapshot()['enabled'];
+        } catch (AgentUnavailableException) {
+            return false;
+        }
     }
 
     public function key(Tenant $tenant): string

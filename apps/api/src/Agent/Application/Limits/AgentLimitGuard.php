@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Agent\Application\Limits;
 
+use App\Agent\Application\Cost\CloudAiFunding;
 use App\Agent\Domain\Entity\AgentRun;
 use App\Agent\Domain\Entity\AgentToolCall;
 use App\Agent\Domain\Exception\AgentLimitExceededException;
+use App\Agent\Infrastructure\Billing\AiTokenQuotaService;
 use App\Shared\Domain\Tenant;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -41,6 +43,8 @@ final readonly class AgentLimitGuard
         private int $tokensPerDayPerUser,
         private float $costPerDayPerTenantUsd,
         private float $costPerMonthPerTenantUsd,
+        private ?CloudAiFunding $cloud = null,
+        private ?AiTokenQuotaService $quotas = null,
     ) {
     }
 
@@ -58,6 +62,15 @@ final readonly class AgentLimitGuard
         $dayStart = $now->setTime(0, 0);
         if ($this->userTokensSince($userId, $dayStart) >= $this->tokensPerDayPerUser) {
             throw AgentLimitExceededException::tokensPerDay($this->tokensPerDayPerUser);
+        }
+
+        if (true === $this->cloud?->selected($tenant)) {
+            $budget = $this->quotas?->snapshot($tenant);
+            if (null !== $budget && 0 === $budget->availableMicrotokens()) {
+                throw AgentLimitExceededException::budget($budget->retryAtFor(1));
+            }
+
+            return;
         }
 
         if ($this->tenantCostSince($dayStart) >= $this->costPerDayPerTenantUsd) {
