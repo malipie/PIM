@@ -116,6 +116,29 @@
     "agent_inbox_pending": "{{count}} proposals pending"
   },
   "admin": {
+    "ai_billing": {
+      "saved": "Saved.",
+      "back": "Instance list",
+      "title": "Platform AI billing",
+      "month": "Period",
+      "unconfigured": "The shared AI registry is unconfigured. Set AGENT_CLOUD_BUDGET_DSN in the platform instance environment.",
+      "cap": "Harmon shared monthly budget",
+      "threshold": "Shared allowance usage: {{percent}}%.",
+      "monthly_tokens": "Monthly limit (tokens)",
+      "enabled": "Funding enabled",
+      "allocations": "Tenant allowances and revenue",
+      "cloud_cost": "Cloud cost",
+      "revenue": "Revenue",
+      "profit": "Profit",
+      "choose": "Select instance",
+      "allocation": "Entitlement and custom allowance",
+      "reason": "Reason",
+      "model_report": "Usage by tenant, plan, funding and model",
+      "funding": "Funding source",
+      "tariffs": "Provider tariffs (USD per million tokens)",
+      "version": "Version",
+      "audit": "Change history and platform alerts"
+    },
     "tenants": {
       "title": "Tenants (Super Admin)",
       "intro": "Cross-tenant list of every tenant on the platform. Metadata only (name, plan, users, locales, creation date). Every read stamps `cross_tenant_access=true` on the audit log.",

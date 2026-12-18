@@ -380,6 +380,7 @@ services:
       - "async"
       - "import"
       - "scheduler_maintenance"
+      - "scheduler_ai_billing"
       - "--time-limit=3600"
       - "--memory-limit=256M"
       - "-vv"

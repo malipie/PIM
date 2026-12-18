@@ -4,6 +4,7 @@
         <indexes>
             <index name="idx_agent_usage_tenant_time" columns="tenant_id,recorded_at"/>
             <index name="idx_agent_usage_tenant_run" columns="tenant_id,run_id"/>
+            <index name="idx_agent_usage_platform_sync" columns="tenant_id,platform_sync_pending,recorded_at"/>
         </indexes>
         <unique-constraints>
             <unique-constraint name="uniq_agent_usage_provider" columns="tenant_id,provider_message_id"/>
@@ -27,5 +28,7 @@
         <field name="billingMicrotokens" type="bigint" column="billing_microtokens"/>
         <field name="costPicoUsd" type="bigint" column="cost_pico_usd"/>
         <field name="recordedAt" type="datetime_immutable" column="recorded_at"/>
+        <field name="planSnapshot" type="string" column="plan_snapshot" length="16"><options><option name="default">starter</option></options></field>
+        <field name="platformSyncPending" type="boolean" column="platform_sync_pending"><options><option name="default">true</option></options></field>
     </entity>
 </doctrine-mapping>

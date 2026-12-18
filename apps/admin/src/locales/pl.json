@@ -118,6 +118,29 @@
     "agent_inbox_pending": "{{count}} propozycji oczekuje"
   },
   "admin": {
+    "ai_billing": {
+      "saved": "Zapisano.",
+      "back": "Lista instancji",
+      "title": "Rozliczenia AI platformy",
+      "month": "Okres",
+      "unconfigured": "Wspólny rejestr AI nie został skonfigurowany. Ustaw AGENT_CLOUD_BUDGET_DSN w środowisku instancji platformowej.",
+      "cap": "Wspólny budżet miesięczny Harmon",
+      "threshold": "Wykorzystanie wspólnej puli: {{percent}}%.",
+      "monthly_tokens": "Limit miesięczny (tokeny)",
+      "enabled": "Finansowanie aktywne",
+      "allocations": "Pule i przychody tenantów",
+      "cloud_cost": "Koszt Cloud",
+      "revenue": "Przychód",
+      "profit": "Wynik",
+      "choose": "Wybierz instancję",
+      "allocation": "Uprawnienie i indywidualna pula",
+      "reason": "Uzasadnienie",
+      "model_report": "Zużycie wg klienta, planu, źródła i modelu",
+      "funding": "Źródło",
+      "tariffs": "Taryfy dostawcy (USD za milion tokenów)",
+      "version": "Wersja",
+      "audit": "Historia zmian i alerty platformy"
+    },
     "tenants": {
       "title": "Tenants (Super Admin)",
       "intro": "Cross-tenant lista wszystkich tenantów na platformie. Tylko metadata (nazwa, plan, użytkownicy, lokalizacje, data utworzenia). Każde wejście stamps `cross_tenant_access=true` w audit log.",

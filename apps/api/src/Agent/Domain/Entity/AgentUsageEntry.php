@@ -33,6 +33,8 @@ class AgentUsageEntry implements TenantScoped
         public readonly int $billingMicrotokens,
         public readonly int $costPicoUsd,
         public readonly DateTimeImmutable $recordedAt,
+        public readonly string $planSnapshot = 'starter',
+        public bool $platformSyncPending = true,
     ) {
     }
 

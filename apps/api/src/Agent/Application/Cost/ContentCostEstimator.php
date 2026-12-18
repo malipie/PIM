@@ -35,6 +35,7 @@ final readonly class ContentCostEstimator
     public function __construct(
         private AgentModelSelector $models,
         private UsageCostCalculator $costs,
+        private ?CloudAiFunding $cloud = null,
     ) {
     }
 
@@ -59,8 +60,10 @@ final readonly class ContentCostEstimator
             $outputPerProduct = (int) ceil($outputPerProduct * 1.3);
         }
 
-        $cost = $this->costs->costUsd($model, $inputPerProduct, $outputPerProduct, requests: $count * $requestsPerProduct);
-        $billingMicrotokens = $this->costs->tariff($model, $inputPerProduct)->billingMicrotokens(new AgentLlmResponse('end_turn', [], $inputPerProduct, $outputPerProduct)) * $count * $requestsPerProduct;
+        $tariff = $this->costs->tariff($model, $inputPerProduct, null !== $tenant && true === $this->cloud?->selected($tenant));
+        $expected = new AgentLlmResponse('end_turn', [], $inputPerProduct, $outputPerProduct);
+        $cost = number_format($tariff->picoUsd($expected) * $count * $requestsPerProduct / 1_000_000_000_000, 6, '.', '');
+        $billingMicrotokens = $tariff->billingMicrotokens($expected) * $count * $requestsPerProduct;
         $inputPerProduct *= $requestsPerProduct;
         $outputPerProduct *= $requestsPerProduct;
 

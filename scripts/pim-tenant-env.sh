@@ -121,6 +121,7 @@ minio_user="$(read_shared MINIO_ROOT_USER)"
 minio_password="$(read_shared MINIO_ROOT_PASSWORD)"
 mailer_dsn="$(read_shared MAILER_DSN)"
 mailer_from="$(read_shared MAILER_FROM)"
+ai_budget_dsn="$(read_shared AGENT_CLOUD_BUDGET_DSN)"
 # Obraz aplikacji jest wspólny dla wszystkich instancji — pochodzi z wdrożenia,
 # nie z tego skryptu (instancja go nie buduje).
 api_image="$(read_shared PIM_API_IMAGE)"
@@ -171,6 +172,12 @@ APP_DB_PASSWORD=${app_db_password}
 MERCURE_JWT_SECRET=${mercure_secret}
 JWT_PASSPHRASE=${jwt_passphrase}
 APP_BYOK_KEY_V1=${byok_key}
+
+# Cloud AI funding is explicitly assigned by the operator.
+AGENT_CLOUD_ENABLED=0
+AGENT_CLOUD_TENANT_CODE=
+AGENT_CLOUD_API_KEY=
+AGENT_CLOUD_BUDGET_DSN=${ai_budget_dsn}
 
 MEILI_URL=http://meilisearch:7700
 MEILI_MASTER_KEY=${meili_key}

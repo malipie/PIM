@@ -15,6 +15,7 @@ use App\Identity\Domain\Entity\User;
 use App\Identity\Domain\Rbac\RbacMatrix;
 use App\Identity\Infrastructure\Provisioning\ProvisioningQueue;
 use App\Identity\Infrastructure\Provisioning\ProvisioningReconciler;
+use App\Shared\Contracts\Event\TenantPlanChanged;
 use App\Shared\Domain\Repository\TenantRepositoryInterface;
 use App\Shared\Domain\Tenant;
 use App\Shared\Domain\TenantSubdomain;
@@ -24,6 +25,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * RBAC-P5-021 (#711) — write endpoints for the Super Admin operator
@@ -87,6 +89,7 @@ final readonly class SuperAdminTenantWriteController
         private InvitationService $invitations,
         private ProvisioningQueue $provisioning,
         private ProvisioningReconciler $reconciler,
+        private ?EventDispatcherInterface $events = null,
     ) {
     }
 
@@ -478,6 +481,7 @@ final readonly class SuperAdminTenantWriteController
             return $result;
         }
 
+        $this->events?->dispatch(new TenantPlanChanged($result['tenant']->getCode(), $result['tenant']->getPlan(), $result['tenant']->isActive(), $caller->getId()->toRfc4122()));
         $body = $this->builder->buildOne($result['tenant']);
         if (null === $result['job_id']) {
             return new JsonResponse($body);

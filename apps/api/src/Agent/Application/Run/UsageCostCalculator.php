@@ -7,6 +7,7 @@ namespace App\Agent\Application\Run;
 use App\Agent\Application\Cost\UsageTariff;
 use App\Agent\Application\Llm\AgentLlmResponse;
 use App\Agent\Infrastructure\Anthropic\AgentModelSelector;
+use App\Agent\Infrastructure\Billing\CloudGlobalBudget;
 use App\Identity\Contracts\Byok\AgentModel;
 
 /**
@@ -21,6 +22,7 @@ final readonly class UsageCostCalculator
         private float $defaultOutputPerMtok,
         private float $schemaInputPerMtok,
         private float $schemaOutputPerMtok,
+        private ?CloudGlobalBudget $global = null,
     ) {
     }
 
@@ -37,8 +39,14 @@ final readonly class UsageCostCalculator
         return number_format($tariff->picoUsd($response) * $requests / 1_000_000_000_000, 6, '.', '');
     }
 
-    public function tariff(string $model, int $promptTokens): UsageTariff
+    public function tariff(string $model, int $promptTokens, bool $cloud = false): UsageTariff
     {
+        if ($cloud && null !== $this->global) {
+            $custom = $this->global->tariff($model, $promptTokens > 100_000 ? 'long' : 'default');
+            if (null !== $custom) {
+                return $custom;
+            }
+        }
         // https://platform.claude.com/docs/en/about-claude/pricing
         // Haiku's long-context rate applies to every token in that request.
         [$in, $out, $cacheReadMultiplier] = match ($model) {

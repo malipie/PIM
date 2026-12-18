@@ -73,7 +73,7 @@ final readonly class AiUsageReportService
         return [
             'funding' => $funding,
             'funding_available' => 'cloud' === $funding ? $this->cloud->available($tenant) : null,
-            'plan' => $tenant->getPlan(),
+            'plan' => $this->quotas->plan($tenant),
             'windows' => $windows,
             'per_user' => array_map(self::publicRow(...), $users),
             'per_operation' => array_map(self::publicRow(...), $operations),

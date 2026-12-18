@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Agent\Infrastructure\Billing;
 
 use App\Agent\Application\Cost\UsageTariff;
+use App\Agent\Application\Limits\AiTokenLimits;
 use App\Agent\Domain\Exception\AgentLimitExceededException;
 use App\Agent\Domain\Exception\AgentUnavailableException;
 use DateTimeImmutable;
@@ -16,12 +17,19 @@ use Symfony\Component\Cache\Adapter\RedisAdapter;
 use Symfony\Component\Uid\Uuid;
 use Throwable;
 
+use const JSON_THROW_ON_ERROR;
+
 /** A durable shared Redis registry serializes the platform cap across databases. */
 final class CloudGlobalBudget
 {
     private const string RESERVE = <<<'LUA'
         local cap = tonumber(redis.call('HGET', KEYS[1], 'monthly_microtokens'))
         if not cap or redis.call('HGET', KEYS[1], 'enabled') ~= '1' then return -1 end
+        if cap <= 0 then return 0 end
+        local entitlement = redis.call('HGET', KEYS[9], ARGV[2])
+        if not entitlement then return -1 end
+        entitlement = cjson.decode(entitlement)
+        if not entitlement.enabled or not entitlement.active then return -1 end
         local state = redis.call('HGET', KEYS[4], ARGV[1])
         if state then
             if state == 'active' and redis.call('HGET', KEYS[3], ARGV[1]) == ARGV[2] and redis.call('HGET', KEYS[2], ARGV[1]) == ARGV[3] then return 1 end
@@ -34,6 +42,14 @@ final class CloudGlobalBudget
         redis.call('HSET', KEYS[3], ARGV[1], ARGV[2])
         redis.call('HSET', KEYS[4], ARGV[1], 'active')
         redis.call('INCRBY', KEYS[5], ARGV[3])
+        local percent = (consumed + outstanding + tonumber(ARGV[3])) * 100 / cap
+        local level = 0
+        if percent >= 95 then level = 95 elseif percent >= 80 then level = 80 elseif percent >= 50 then level = 50 end
+        local previous = tonumber(redis.call('HGET', KEYS[7], ARGV[4]) or '0')
+        if level > previous then
+            redis.call('HSET', KEYS[7], ARGV[4], level)
+            redis.call('XADD', KEYS[8], '*', 'action', 'platform_threshold', 'actor', 'system', 'details', cjson.encode({month=ARGV[4], threshold=level}))
+        end
         return 1
         LUA;
 
@@ -83,13 +99,233 @@ final class CloudGlobalBudget
         $this->finish($tenantCode, $id, 'released', 0, '');
     }
 
-    public function configure(int $monthlyTokens, bool $enabled): void
+    public function configure(int $monthlyTokens, bool $enabled, string $actor = 'system'): void
     {
         if ($monthlyTokens < 0 || $monthlyTokens > 1_000_000_000) {
             throw new InvalidArgumentException('Platform monthly limit must be between zero and one billion tokens.');
         }
+        $this->registryWrite(<<<'LUA'
+            redis.call('HSET', KEYS[1], 'monthly_microtokens', ARGV[1], 'enabled', ARGV[2])
+            redis.call('XADD', KEYS[2], '*', 'action', 'global_config', 'actor', ARGV[3], 'details', ARGV[4])
+            return 1
+            LUA, ['config', 'audit'], [(string) ($monthlyTokens * UsageTariff::TOKEN_SCALE), $enabled ? '1' : '0', $actor, json_encode(['monthly_tokens' => $monthlyTokens, 'enabled' => $enabled], JSON_THROW_ON_ERROR)]);
+    }
+
+    public function configured(): bool
+    {
+        return '' !== trim($this->dsn);
+    }
+
+    /** @return array{plan: string, enabled: bool, active: bool, monthly: ?int, daily: ?int, weekly: ?int}|null */
+    public function allocation(string $tenant): ?array
+    {
+        if (!$this->configured()) {
+            return null;
+        }
         try {
-            if (!$this->connection()->hMset($this->namespace.'config', ['monthly_microtokens' => (string) ($monthlyTokens * UsageTariff::TOKEN_SCALE), 'enabled' => $enabled ? '1' : '0'])) {
+            $raw = $this->connection()->hGet($this->namespace.'allocations', $tenant);
+        } catch (Throwable) {
+            throw AgentUnavailableException::cloudBudgetUnavailable();
+        }
+        if (!\is_string($raw)) {
+            return null;
+        }
+        $row = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+        if (!\is_array($row) || !\is_string($row['plan'] ?? null) || !\is_bool($row['enabled'] ?? null) || !\is_bool($row['active'] ?? null)) {
+            throw AgentUnavailableException::cloudBudgetUnavailable();
+        }
+
+        return [
+            'plan' => $row['plan'], 'enabled' => $row['enabled'], 'active' => $row['active'],
+            'monthly' => \is_int($row['monthly'] ?? null) ? $row['monthly'] : null,
+            'daily' => \is_int($row['daily'] ?? null) ? $row['daily'] : null,
+            'weekly' => \is_int($row['weekly'] ?? null) ? $row['weekly'] : null,
+        ];
+    }
+
+    public function setAllocation(string $tenant, string $plan, bool $active, bool $enabled, ?AiTokenLimits $limits, string $actor, string $reason): void
+    {
+        $payload = json_encode(['plan' => $plan, 'active' => $active, 'enabled' => $enabled, 'monthly' => $limits?->monthly, 'daily' => $limits?->daily, 'weekly' => $limits?->weekly], JSON_THROW_ON_ERROR);
+        $this->registryWrite(<<<'LUA'
+            redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
+            redis.call('XADD', KEYS[2], '*', 'action', 'tenant_allocation', 'actor', ARGV[3], 'tenant', ARGV[1], 'details', ARGV[2], 'reason', ARGV[4])
+            return 1
+            LUA, ['allocations', 'audit'], [$tenant, $payload, $actor, $reason]);
+    }
+
+    public function syncTenantPlan(string $tenant, string $plan, bool $active, string $actor): void
+    {
+        if (!$this->configured()) {
+            return;
+        }
+        $this->registryWrite(<<<'LUA'
+            local existing = redis.call('HGET', KEYS[1], ARGV[1])
+            if not existing then return 1 end
+            local allocation = cjson.decode(existing)
+            if allocation.plan == ARGV[2] and allocation.active == (ARGV[3] == '1') then return 1 end
+            allocation.plan = ARGV[2]
+            allocation.active = ARGV[3] == '1'
+            local payload = cjson.encode(allocation)
+            redis.call('HSET', KEYS[1], ARGV[1], payload)
+            redis.call('XADD', KEYS[2], '*', 'action', 'tenant_plan_sync', 'actor', ARGV[4], 'tenant', ARGV[1], 'details', payload)
+            return 1
+            LUA, ['allocations', 'audit'], [$tenant, $plan, $active ? '1' : '0', $actor]);
+    }
+
+    public function setTariff(string $model, string $tier, UsageTariff $tariff, string $actor): void
+    {
+        $key = $model.'|'.$tier;
+        $payload = json_encode($tariff->snapshot(), JSON_THROW_ON_ERROR);
+        $this->registryWrite(<<<'LUA'
+            local history = redis.call('HGET', KEYS[2], ARGV[2])
+            if history and history ~= ARGV[3] then return 0 end
+            redis.call('HSET', KEYS[2], ARGV[2], ARGV[3])
+            redis.call('HSET', KEYS[1], ARGV[1], ARGV[3])
+            redis.call('XADD', KEYS[3], '*', 'action', 'tariff_change', 'actor', ARGV[4], 'model', ARGV[1], 'details', ARGV[3])
+            return 1
+            LUA, ['tariffs', 'tariff_history', 'audit'], [$key, $key.'|'.$tariff->version, $payload, $actor]);
+    }
+
+    public function tariff(string $model, string $tier): ?UsageTariff
+    {
+        if (!$this->configured()) {
+            return null;
+        }
+        try {
+            $raw = $this->connection()->hGet($this->namespace.'tariffs', $model.'|'.$tier);
+            if (!\is_string($raw)) {
+                return null;
+            }
+            $snapshot = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+            if (!\is_array($snapshot)) {
+                throw AgentUnavailableException::cloudBudgetUnavailable();
+            }
+
+            /* @var array<string, mixed> $snapshot */
+            return UsageTariff::fromSnapshot($snapshot);
+        } catch (Throwable) {
+            throw AgentUnavailableException::cloudBudgetUnavailable();
+        }
+    }
+
+    /** @return array<string, string> */
+    public function tariffs(): array
+    {
+        return $this->readHash('tariffs');
+    }
+
+    /**
+     * @param array{tenant: string, plan: string, funding: string, model: string} $labels
+     * @param array<string, int>                                                  $metrics
+     */
+    public function publishUsage(string $id, string $month, array $labels, array $metrics): void
+    {
+        $label = json_encode($labels, JSON_THROW_ON_ERROR);
+        $arguments = [$label];
+        foreach ($metrics as $name => $count) {
+            $arguments[] = $name;
+            $arguments[] = (string) $count;
+        }
+        $this->registryWrite(<<<'LUA'
+            if redis.call('EXISTS', KEYS[2]) == 1 then return 1 end
+            for i = 2, #ARGV, 2 do redis.call('HINCRBY', KEYS[1], ARGV[1] .. '|' .. ARGV[i], ARGV[i+1]) end
+            redis.call('SET', KEYS[2], '1', 'EX', 34560000)
+            return 1
+            LUA, ['report:'.$month, 'usage_seen:'.$id], $arguments);
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function reportMonth(string $month): array
+    {
+        $rows = [];
+        foreach ($this->readHash('report:'.$month) as $key => $value) {
+            $separator = strrpos($key, '|');
+            if (false === $separator) {
+                continue;
+            }
+            $label = substr($key, 0, $separator);
+            $metric = substr($key, $separator + 1);
+            $decoded = json_decode($label, true);
+            if (!\is_array($decoded)) {
+                continue;
+            }
+            /* @var array<string, mixed> $decoded */
+            $rows[$label] ??= $decoded;
+            $rows[$label][$metric] = self::integer($value);
+        }
+
+        return array_values($rows);
+    }
+
+    /** @return array<string, int> */
+    public function reservedByTenant(): array
+    {
+        $reserved = [];
+        $owners = $this->readHash('owners');
+        foreach ($this->readHash('holds') as $id => $amount) {
+            if (isset($owners[$id])) {
+                $tenant = $owners[$id];
+                $reserved[$tenant] = ($reserved[$tenant] ?? 0) + self::integer($amount);
+            }
+        }
+
+        return $reserved;
+    }
+
+    public function setRevenue(string $tenant, string $month, int $picoUsd, string $actor, string $reason): void
+    {
+        $this->registryWrite(<<<'LUA'
+            redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
+            redis.call('XADD', KEYS[2], '*', 'action', 'revenue_config', 'actor', ARGV[3], 'tenant', ARGV[1], 'details', ARGV[4], 'reason', ARGV[5])
+            return 1
+            LUA, ['revenue:'.$month, 'audit'], [$tenant, (string) $picoUsd, $actor, json_encode(['month' => $month, 'revenue_pico_usd' => $picoUsd], JSON_THROW_ON_ERROR), $reason]);
+    }
+
+    /** @return array<string, string> */
+    public function revenue(string $month): array
+    {
+        return $this->readHash('revenue:'.$month);
+    }
+
+    /** @return array<string, mixed> */
+    public function audit(): array
+    {
+        try {
+            $rows = $this->connection()->xrevrange($this->namespace.'audit', '+', '-', 100);
+            /** @var array<string, mixed> $result */
+            $result = \is_array($rows) ? $rows : [];
+
+            return $result;
+        } catch (Throwable) {
+            throw AgentUnavailableException::cloudBudgetUnavailable();
+        }
+    }
+
+    /** @return array<string, string> */
+    private function readHash(string $suffix): array
+    {
+        try {
+            $data = $this->connection()->hGetAll($this->namespace.$suffix);
+            $result = [];
+            foreach (is_array($data) ? $data : [] as $key => $value) {
+                $result[(string) $key] = $value;
+            }
+
+            return $result;
+        } catch (Throwable) {
+            throw AgentUnavailableException::cloudBudgetUnavailable();
+        }
+    }
+
+    /**
+     * @param list<string> $keys
+     * @param list<string> $args
+     */
+    private function registryWrite(string $script, array $keys, array $args): void
+    {
+        $keys = array_map(fn (string $suffix): string => $this->namespace.$suffix, $keys);
+        try {
+            if (1 !== $this->connection()->eval($script, [...$keys, ...$args], \count($keys))) {
                 throw AgentUnavailableException::cloudBudgetUnavailable();
             }
         } catch (Throwable) {
@@ -133,7 +369,7 @@ final class CloudGlobalBudget
     /** @param list<string> $arguments */
     private function evaluate(string $script, array $arguments): int
     {
-        $keys = array_map(fn (string $suffix): string => $this->namespace.$suffix, ['config', 'holds', 'owners', 'states', 'outstanding', 'consumed']);
+        $keys = array_map(fn (string $suffix): string => $this->namespace.$suffix, ['config', 'holds', 'owners', 'states', 'outstanding', 'consumed', 'alert_levels', 'audit', 'allocations']);
         try {
             $result = $this->connection()->eval($script, [...$keys, ...$arguments], \count($keys));
             if (!\is_int($result)) {

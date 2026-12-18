@@ -127,6 +127,13 @@ final class AgentRunsApiTest extends ApiTestCase
     }
 
     #[Test]
+    public function tenantOwnerCannotReadPlatformBillingReport(): void
+    {
+        $response = $this->authenticatedClient()->request('GET', '/api/admin/tenants/ai-billing');
+        self::assertSame(403, $response->getStatusCode());
+    }
+
+    #[Test]
     public function blankIntentIsA400(): void
     {
         $this->seedByokKey();

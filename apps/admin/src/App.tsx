@@ -319,6 +319,10 @@ const AdminTenantShowPage = lazyPage(
   () => import('@/features/admin/tenants'),
   'AdminTenantShowPage',
 );
+const AdminAiBillingPage = lazyPage(
+  () => import('@/features/admin/ai-billing'),
+  'AdminAiBillingPage',
+);
 const AdminBreakGlassPage = lazyPage(
   () => import('@/features/admin/break-glass'),
   'AdminBreakGlassPage',
@@ -750,6 +754,14 @@ function App() {
                     element={
                       <PermissionRoute code="platform.tenants.manage">
                         <AdminTenantsListPage />
+                      </PermissionRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/tenants/ai-billing"
+                    element={
+                      <PermissionRoute code="platform.tenants.manage">
+                        <AdminAiBillingPage />
                       </PermissionRoute>
                     }
                   />
