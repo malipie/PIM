@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { httpErrorDetail } from '@/lib/http';
 import { getPlatformAiBilling, updatePlatformAiBilling } from './api';
 import { PackageGrants } from './package-grants';
+import { PlatformBillingAudit } from './platform-billing-audit';
 
 const inputClass = 'mt-1 w-full rounded-md border border-zinc-200 px-2.5 py-2 text-sm';
 const numberFormat = (n: number) => n.toLocaleString();
@@ -488,21 +489,7 @@ export function AdminAiBillingPage() {
               </div>
             </form>
           </section>
-          <details className="rounded-xl border bg-white p-4">
-            <summary className="cursor-pointer font-semibold">
-              {t('admin.ai_billing.audit', { defaultValue: 'Historia zmian i alerty platformy' })}
-            </summary>
-            <ul className="mt-3 max-h-80 overflow-auto space-y-2 text-sm">
-              {Object.entries(report.audit).map(([id, row]) => (
-                <li key={id} className="border-b pb-2">
-                  <strong>{row.action}</strong> · {row.tenant ?? row.model ?? ''}
-                  <p className="break-all text-xs text-zinc-600">
-                    {row.actor} · {row.details} {row.reason}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </details>
+          <PlatformBillingAudit audit={report.audit} />
         </>
       )}
     </div>
