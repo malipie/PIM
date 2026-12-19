@@ -23,7 +23,7 @@ interface MultiSelectProps {
 
 /**
  * Lightweight popover multi-select. Renders selected entries as removable
- * chips inside the trigger and a search-filtered checkbox list in the
+ * chips alongside the trigger and a search-filtered checkbox list in the
  * popover. Used by the product detail page for `multiselect` attributes
  * (Tagi etc.) where operators were previously typing option codes by hand.
  *
@@ -78,80 +78,85 @@ export function MultiSelect({
     }
   };
 
-  const removeChip = (optionValue: string, event: React.MouseEvent): void => {
-    event.stopPropagation();
-    onChange(value.filter((v) => v !== optionValue));
-  };
-
-  // The trigger has to host real <button> chips for "remove" actions, so
-  // it cannot itself be a <button> (no nested interactives). Use a div
-  // with role=button + keyboard handlers so a11y is preserved.
-  const handleTriggerKey = (event: React.KeyboardEvent<HTMLDivElement>): void => {
-    if (disabled) return;
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      setOpen((prev) => !prev);
-    } else if (event.key === 'Escape' && open) {
-      event.preventDefault();
-      setOpen(false);
-    }
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const popupId = React.useId();
+  const close = (): void => {
+    setOpen(false);
+    triggerRef.current?.focus();
   };
 
   return (
     <div ref={wrapperRef} className={cn('relative inline-block w-full', className)}>
-      {/* biome-ignore lint/a11y/useSemanticElements: chips inside contain real <button>s for "remove", so the trigger cannot itself be a <button>. */}
       <div
-        role="button"
-        tabIndex={disabled ? -1 : 0}
-        onClick={() => !disabled && setOpen((prev) => !prev)}
-        onKeyDown={handleTriggerKey}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-disabled={disabled}
         className={cn(
-          'flex min-h-9 w-full flex-wrap items-center gap-1 rounded-md border border-input bg-background px-2 py-1.5 text-sm shadow-sm transition-colors',
-          'hover:bg-accent/40',
-          'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-          disabled && 'cursor-not-allowed opacity-50',
+          'relative flex min-h-9 w-full flex-wrap items-center gap-1 rounded-md border border-input bg-background px-2 py-1.5 text-sm shadow-sm transition-colors',
+          disabled ? 'cursor-not-allowed opacity-50' : 'hover:bg-accent/40',
         )}
       >
-        {selected.length === 0 ? (
-          <span className="px-1 text-muted-foreground">{placeholder}</span>
-        ) : (
-          selected.map((option) => (
-            <span
-              key={option.value}
-              className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs"
-            >
-              {option.color ? (
-                <span
-                  aria-hidden
-                  className="size-2 rounded-full"
-                  style={{ backgroundColor: option.color }}
-                />
-              ) : null}
-              <span>{option.label}</span>
-              {!disabled && (
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  aria-label={`Usuń ${option.label}`}
-                  onClick={(event) => removeChip(option.value, event)}
-                  className="ml-0.5 inline-flex size-3.5 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-                >
-                  <X className="size-3" />
-                </button>
-              )}
-            </span>
-          ))
-        )}
-        <span aria-hidden className="ml-auto text-muted-foreground">
-          ▾
-        </span>
+        <button
+          ref={triggerRef}
+          type="button"
+          disabled={disabled}
+          onClick={() => setOpen((prev) => !prev)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && open) {
+              event.preventDefault();
+              close();
+            }
+          }}
+          aria-label={
+            selected.length
+              ? `${placeholder} ${selected.map((option) => option.label).join(', ')}`
+              : placeholder
+          }
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-controls={open ? popupId : undefined}
+          className="absolute inset-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed"
+        />
+        <div className="pointer-events-none relative flex w-full flex-wrap items-center gap-1">
+          {selected.length === 0 ? (
+            <span className="px-1 text-muted-foreground">{placeholder}</span>
+          ) : (
+            selected.map((option) => (
+              <span
+                key={option.value}
+                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs"
+              >
+                {option.color ? (
+                  <span
+                    aria-hidden
+                    className="size-2 rounded-full"
+                    style={{ backgroundColor: option.color }}
+                  />
+                ) : null}
+                <span>{option.label}</span>
+                {!disabled && (
+                  <button
+                    type="button"
+                    aria-label={`Usuń ${option.label}`}
+                    onClick={() => onChange(value.filter((v) => v !== option.value))}
+                    className="pointer-events-auto ml-0.5 inline-flex size-3.5 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    <X className="size-3" />
+                  </button>
+                )}
+              </span>
+            ))
+          )}
+          <span aria-hidden className="ml-auto text-muted-foreground">
+            ▾
+          </span>
+        </div>
       </div>
 
       {open && (
-        <div className="absolute z-50 mt-1 w-full rounded-md border border-input bg-popover shadow-md">
+        <div
+          id={popupId}
+          role="dialog"
+          aria-label={placeholder}
+          className="absolute z-50 mt-1 w-full rounded-md border border-input bg-popover shadow-md"
+        >
           <div className="border-b border-input p-2">
             <input
               ref={(node) => {
@@ -161,6 +166,13 @@ export function MultiSelect({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.preventDefault();
+                  close();
+                }
+              }}
               className="w-full rounded-md border border-transparent bg-transparent px-2 py-1 text-sm focus:border-input focus:outline-none"
             />
           </div>

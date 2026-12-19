@@ -3,56 +3,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { httpErrorDetail, jsonFetch } from '@/lib/http';
-
-const PATH = '/api/admin/tenants/ai-billing';
-const OPTIONS = { contentType: 'application/json', accept: 'application/json' } as const;
-interface BillingReport {
-  configured: boolean;
-  month: string;
-  budget: {
-    enabled: boolean;
-    limit_tokens: number;
-    consumed_tokens: number;
-    reserved_tokens: number;
-    remaining_tokens: number;
-    percent: number;
-  } | null;
-  rows: Array<{
-    tenant: string;
-    plan: string;
-    funding: string;
-    model: string;
-    calls: number;
-    billing_tokens: number;
-    provider_cost_usd: string;
-    input_tokens: number;
-    output_tokens: number;
-    cache_read_tokens: number;
-    cache_creation_tokens: number;
-  }>;
-  tenants: Array<{
-    code: string;
-    name: string;
-    plan: string;
-    active: boolean;
-    allocation: {
-      enabled: boolean;
-      monthly: number | null;
-      daily: number | null;
-      weekly: number | null;
-    } | null;
-    cloud_cost_usd: string;
-    revenue_usd: string | null;
-    profit_usd: string | null;
-    reserved_tokens: number;
-  }>;
-  tariffs: Record<
-    string,
-    { version: string; input: number; output: number; cache_read: number; cache_creation: number }
-  >;
-  audit: Record<string, Record<string, string>>;
-}
+import { httpErrorDetail } from '@/lib/http';
+import { getPlatformAiBilling, updatePlatformAiBilling } from './api';
 
 const inputClass = 'mt-1 w-full rounded-md border border-zinc-200 px-2.5 py-2 text-sm';
 const numberFormat = (n: number) => n.toLocaleString();
@@ -83,7 +35,7 @@ export function AdminAiBillingPage() {
   const [message, setMessage] = useState<string | null>(null);
   const query = useQuery({
     queryKey: ['platform-ai-billing', month],
-    queryFn: () => jsonFetch<BillingReport>(PATH, { ...OPTIONS, query: { month } }),
+    queryFn: () => getPlatformAiBilling(month),
   });
   const report = query.data;
   const budget = report?.budget;
@@ -107,7 +59,7 @@ export function AdminAiBillingPage() {
     setError(null);
     setMessage(null);
     try {
-      await jsonFetch(`${PATH}/${path}`, { ...OPTIONS, method: 'POST', body });
+      await updatePlatformAiBilling(path, body);
       await query.refetch();
       setMessage(t('admin.ai_billing.saved', { defaultValue: 'Zapisano.' }));
     } catch (failure) {
