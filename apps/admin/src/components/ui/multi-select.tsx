@@ -95,6 +95,7 @@ export function MultiSelect({
       >
         <button
           ref={triggerRef}
+          data-testid="multi-select-trigger"
           type="button"
           disabled={disabled}
           onClick={() => setOpen((prev) => !prev)}

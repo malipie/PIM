@@ -135,7 +135,7 @@ test('product detail renders Combobox/MultiSelect for select-like attributes', a
   const tagiLabel = page.getByText(/^(Tagi SM|Tags SM)$/).first();
   await tagiLabel.scrollIntoViewIfNeeded();
   const tagiRow = tagiLabel.locator('xpath=ancestor::div[contains(@class, "grid-cols")][1]');
-  const tagiTrigger = tagiRow.locator('button[aria-haspopup="dialog"]');
+  const tagiTrigger = tagiRow.getByTestId('multi-select-trigger');
   await expect(tagiTrigger).toBeVisible();
   await tagiTrigger.click();
   await page.getByRole('button', { name: /^(Nowość|New)$/ }).click();

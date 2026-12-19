@@ -185,9 +185,8 @@ test('UniversalCreatePage relation attribute renders picker and persists targets
         await expect(pickTab).toHaveAttribute('aria-selected', 'true');
       }
 
-      // RelationCreateField renders a MultiSelect — its trigger is the
-      // only element on the page that exposes `aria-haspopup="dialog"`.
-      const multiSelectTrigger = page.locator('button[aria-haspopup="dialog"]').first();
+      // RelationCreateField renders a MultiSelect with a dedicated trigger.
+      const multiSelectTrigger = page.getByTestId('multi-select-trigger');
       await expect(multiSelectTrigger).toBeVisible();
       await multiSelectTrigger.click();
 
