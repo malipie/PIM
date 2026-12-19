@@ -88,9 +88,12 @@ final class ApiKeyAuthApiTest extends ApiConfiguratorApiTestCase
         $token = $response->toArray();
         self::assertSame(2, $token['rate_limit_per_hour']);
         $list = $client->request('GET', '/api/api-tokens')->toArray();
+        self::assertIsArray($list['member']);
+        self::assertIsArray($list['member'][0]);
         self::assertSame(2, $list['member'][0]['rate_limit_per_hour']);
         $client->request('POST', '/api/api-tokens', ['json' => ['name' => 'invalid-limit', 'rate_limit_per_hour' => 0]]);
         self::assertResponseStatusCodeSame(400);
+        self::assertIsString($token['plaintext']);
         $headers = ['Authorization' => 'Token '.$token['plaintext']];
         $client->request('GET', '/api/auth/me', ['headers' => $headers]);
         self::assertResponseIsSuccessful();
