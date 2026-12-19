@@ -301,6 +301,16 @@
       "recent_col_audit": "Audit ID",
       "outcome_success": "Success",
       "outcome_denied": "Denied"
+    },
+    "api_limits": {
+      "title": "API limits",
+      "choose": "Choose an instance",
+      "inherit": "Leave a field empty to inherit the plan allowance. The value beside the label is the effective hourly limit.",
+      "tenant": "Shared tenant allowance",
+      "user": "User (JWT and tokens)",
+      "machine": "Key, token and profile",
+      "expensive": "Expensive operations",
+      "unavailable": "API limit registry is unavailable or the shared registry is not configured."
     }
   },
   "settings": {
@@ -469,7 +479,9 @@
         "acknowledge": "I have stored the token in a secure place.",
         "error_validation": "Form validation rejected the payload.",
         "error_forbidden": "You do not have permission to create tokens.",
-        "error_generic": "Could not create the token."
+        "error_generic": "Could not create the token.",
+        "hourly_limit": "Requests per hour",
+        "hourly_limit_help": "Plan, user and instance limits also apply."
       },
       "scope_own": "My tokens",
       "scope_tenant": "All (tenant)",

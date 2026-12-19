@@ -19,6 +19,8 @@ interface ApiKeyPrincipal extends UserInterface
 
     public function keyId(): Uuid;
 
+    public function rateLimitPerHour(): int;
+
     /**
      * Profile codes this key may scope to (per ADR-0016).
      *

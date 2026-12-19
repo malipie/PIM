@@ -35,6 +35,9 @@
         <field name="revokedAt" type="datetime_immutable" column="revoked_at" nullable="true"/>
         <field name="lastUsedAt" type="datetime_immutable" column="last_used_at" nullable="true"/>
         <field name="lastUsedIp" type="string" length="45" column="last_used_ip" nullable="true"/>
+        <field name="rateLimitPerHour" type="integer" column="rate_limit_per_hour">
+            <options><option name="default">1000</option></options>
+        </field>
         <field name="createdAt" type="datetime_immutable" column="created_at"/>
 
     </entity>

@@ -246,6 +246,9 @@ function TokenRow({
       ) : null}
       <TableCell>
         <div className="flex flex-wrap gap-1">
+          <span className="text-xs text-muted-foreground">
+            {(token.rate_limit_per_hour ?? 1000).toLocaleString()}/h
+          </span>
           {token.scopes.length === 0 ? (
             <span className="text-xs text-muted-foreground">
               {t('settings.api_tokens.no_scopes')}

@@ -315,6 +315,10 @@ const AdminTenantShowPage = lazyPage(
   () => import('@/features/admin/tenants'),
   'AdminTenantShowPage',
 );
+const AdminApiLimitsPage = lazyPage(
+  () => import('@/features/admin/api-limits'),
+  'AdminApiLimitsPage',
+);
 const AdminAiBillingPage = lazyPage(
   () => import('@/features/admin/ai-billing'),
   'AdminAiBillingPage',
@@ -750,6 +754,14 @@ function App() {
                     element={
                       <PermissionRoute code="platform.tenants.manage">
                         <AdminTenantsListPage />
+                      </PermissionRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/tenants/api-limits"
+                    element={
+                      <PermissionRoute code="platform.tenants.manage">
+                        <AdminApiLimitsPage />
                       </PermissionRoute>
                     }
                   />

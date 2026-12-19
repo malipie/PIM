@@ -7,7 +7,6 @@ namespace App\Shared\Infrastructure\RateLimit;
 use App\Shared\Application\Auth\ApiKeyPrincipal;
 use App\Shared\Application\TenantContext;
 use App\Shared\Application\UserIdentityAware;
-use RuntimeException;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,7 +38,7 @@ final readonly class ApiRequestLimitListener
         }
         try {
             $retry = $this->limiter->consume($this->policy->buckets($tenant, $principal, $request));
-        } catch (RuntimeException) {
+        } catch (ApiRateLimitStorageUnavailable) {
             $this->reject($event, Response::HTTP_SERVICE_UNAVAILABLE, 'API rate-limit storage temporarily unavailable.', 5);
 
             return;

@@ -113,6 +113,7 @@ final class RbacApiTokenAuthenticator extends AbstractAuthenticator
         // can POST vs read-only).
         $request->attributes->set('_api_token_id', $apiToken->getId()->toRfc4122());
         $request->attributes->set('_api_token_scopes', $apiToken->getScopes());
+        $request->attributes->set('_api_token_hourly_limit', $apiToken->getRateLimitPerHour());
         $request->attributes->set('_api_token_last4', $apiToken->getTokenLast4());
 
         return new SelfValidatingPassport(new UserBadge(

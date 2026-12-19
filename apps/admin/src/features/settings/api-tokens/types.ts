@@ -10,6 +10,7 @@ export interface ApiTokenListItem {
   name: string;
   token_last4: string;
   scopes: string[];
+  rate_limit_per_hour?: number;
   owner_id: string;
   owner_email: string | null;
   last_used_at: string | null;

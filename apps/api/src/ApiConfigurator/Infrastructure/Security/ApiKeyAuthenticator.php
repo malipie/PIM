@@ -111,6 +111,7 @@ final class ApiKeyAuthenticator extends AbstractAuthenticator
             tenantId: $managedTenant->getId(),
             keyPrefix: $keyPrefix,
             scopes: $apiKey->getScopes(),
+            hourlyLimit: $apiKey->getRateLimitPerHour(),
         );
 
         return new SelfValidatingPassport(new UserBadge(

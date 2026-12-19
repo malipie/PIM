@@ -142,6 +142,12 @@ export function AdminTenantsListPage() {
         >
           {t('admin.ai_billing.title', { defaultValue: 'Rozliczenia AI platformy' })}
         </Link>
+        <Link
+          to="/admin/tenants/api-limits"
+          className="rounded-md border px-3 py-2 text-sm font-medium"
+        >
+          {t('admin.api_limits.title')}
+        </Link>
         <GatedButton
           permission="platform.tenants.manage"
           size="sm"

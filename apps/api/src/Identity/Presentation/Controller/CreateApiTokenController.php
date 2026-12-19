@@ -114,6 +114,11 @@ final readonly class CreateApiTokenController
             $expiresAt = new DateTimeImmutable(\sprintf('+%d days', $ttlDays));
         }
 
+        $hourlyLimit = $payload['rate_limit_per_hour'] ?? 1000;
+        if (!\is_int($hourlyLimit) || $hourlyLimit < 1 || $hourlyLimit > 100000) {
+            return $this->problem(Response::HTTP_BAD_REQUEST, 'Bad Request', '`rate_limit_per_hour` must be between 1 and 100000.');
+        }
+
         $tenant = $caller->getTenant();
         $tenantShort = substr($tenant->getCode(), 0, 8);
         $plaintext = RbacApiTokenAuthenticator::generatePlaintext($tenantShort);
@@ -128,6 +133,7 @@ final readonly class CreateApiTokenController
             tokenLast4: $last4,
             scopes: $scopes,
             expiresAt: $expiresAt,
+            rateLimitPerHour: $hourlyLimit,
         );
         $this->tokens->save($token);
 
@@ -137,6 +143,7 @@ final readonly class CreateApiTokenController
                 'name' => $token->getName(),
                 'token_last4' => $token->getTokenLast4(),
                 'scopes' => $token->getScopes(),
+                'rate_limit_per_hour' => $token->getRateLimitPerHour(),
                 'expires_at' => $token->getExpiresAt()?->format(DateTimeInterface::ATOM),
                 'created_at' => $token->getCreatedAt()->format(DateTimeInterface::ATOM),
                 'plaintext' => $plaintext,

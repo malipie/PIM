@@ -74,6 +74,7 @@ x-tenant-env: &tenant_env
   # To JEST instancja platformowa — trasy panelu operatora tu istnieją.
   # Jedyne miejsce w całym wdrożeniu, gdzie ta wartość ma brzmieć `platform`.
   PIM_INSTANCE_ROLE: platform
+  API_LIMITS_REDIS_DSN: ${API_LIMITS_REDIS_DSN:-}
   AGENT_CLOUD_BUDGET_DSN: ${AGENT_CLOUD_BUDGET_DSN:-}
   TENANT_CODE: ${TENANT_CODE:-platform}
   APP_ENV: prod
@@ -199,6 +200,37 @@ services:
       edge:
         aliases:
           - pim-platform-ai-billing
+
+  # Wspólny, trwały rejestr limitów żądań API. Uruchamiany przez operatora
+  # po konfiguracji hasła. Sieć edge jest prywatną siecią usług Dockera.
+  api-limits:
+    image: redis:7-alpine
+    profiles: ["api-limits"]
+    restart: unless-stopped
+    environment:
+      API_LIMITS_REDIS_PASSWORD: ${API_LIMITS_REDIS_PASSWORD:-}
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        test -n "$$API_LIMITS_REDIS_PASSWORD" || { echo "API limits Redis requires an operator password" >&2; exit 1; }
+        exec docker-entrypoint.sh redis-server --requirepass "$$API_LIMITS_REDIS_PASSWORD" --appendonly yes --appendfsync everysec --maxmemory 256mb --maxmemory-policy noeviction
+    volumes:
+      - api_limits_data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "0.5"
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$API_LIMITS_REDIS_PASSWORD" redis-cli ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      edge:
+        aliases:
+          - pim-platform-api-limits
 
   # ─── Mercure: hub SSE tenanta ──────────────────────────────────────────────
   #
@@ -361,6 +393,7 @@ networks:
 volumes:
   provisioner_spool:
   ai_billing_data:
+  api_limits_data:
   postgres_data:
   redis_data:
   mercure_data:
