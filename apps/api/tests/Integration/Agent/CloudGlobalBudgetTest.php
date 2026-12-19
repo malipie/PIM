@@ -24,6 +24,8 @@ final class CloudGlobalBudgetTest extends TestCase
         $first = new CloudGlobalBudget($dsn, $namespace);
         $second = new CloudGlobalBudget($dsn, $namespace);
         $first->configure(1000, true);
+        $first->setAllocation('tenant-one', 'starter', true, true, null, 'test', 'Fixture');
+        $first->setAllocation('tenant-two', 'pro', true, true, null, 'test', 'Fixture');
         $one = Uuid::v7();
         $two = Uuid::v7();
         $first->reserve('tenant-one', $one, 700 * UsageTariff::TOKEN_SCALE);

@@ -76,7 +76,7 @@ test('map a master category to a channel node from the channel mapping tab', asy
 
   // 4. Map the first master category to the node via the dialog.
   await page.locator('[data-testid^="chc-map-"]').first().click();
-  const dialog = page.getByRole('dialog');
+  const dialog = page.getByRole('dialog').first();
   await expect(dialog).toBeVisible();
 
   await dialog.getByRole('button', { name: /select channel nodes|wybierz węzły kanału/i }).click();

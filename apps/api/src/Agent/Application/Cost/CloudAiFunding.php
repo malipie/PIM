@@ -35,16 +35,18 @@ final readonly class CloudAiFunding
             && $tenant->isActive()
             && str_starts_with($this->apiKey, 'sk-ant-')
             && $this->quotas->limits($tenant)->monthly > 0
-            && $this->platformEnabled();
+            && $this->platformEnabled($tenant);
     }
 
-    private function platformEnabled(): bool
+    private function platformEnabled(Tenant $tenant): bool
     {
         if (null === $this->global) {
             return true;
         }
         try {
-            return $this->global->snapshot()['enabled'];
+            $allocation = $this->global->allocation($tenant->getCode());
+
+            return null !== $allocation && $allocation['enabled'] && $allocation['active'] && $this->global->snapshot()['enabled'];
         } catch (AgentUnavailableException) {
             return false;
         }

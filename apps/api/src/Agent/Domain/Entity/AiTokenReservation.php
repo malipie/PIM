@@ -15,6 +15,7 @@ class AiTokenReservation implements TenantScoped
 {
     private ?Tenant $tenant = null;
 
+    /** @param array<string, mixed>|null $pricingSnapshot */
     public function __construct(
         public readonly Uuid $id,
         public readonly ?Uuid $userId,
@@ -30,6 +31,7 @@ class AiTokenReservation implements TenantScoped
         public ?string $resolution = null,
         public bool $globalSyncPending = false,
         public ?string $reconciliationReason = null,
+        public readonly ?array $pricingSnapshot = null,
     ) {
     }
 

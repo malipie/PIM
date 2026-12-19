@@ -100,20 +100,27 @@ services:
     App\Agent\Infrastructure\Billing\AiTokenQuotaService:
         arguments:
             $connection: '@pim.agent.ledger_connection'
+            $global: '@App\Agent\Infrastructure\Billing\CloudGlobalBudget'
 
     App\Agent\Infrastructure\Billing\CloudGlobalBudget:
         arguments:
             $dsn: '%env(AGENT_CLOUD_BUDGET_DSN)%'
+
+    App\Agent\Infrastructure\Billing\PlatformUsagePublisher:
+        arguments:
+            $connection: '@pim.agent.ledger_connection'
 
     App\Agent\Infrastructure\Billing\AiTokenReservationService:
         arguments:
             $connection: '@pim.agent.ledger_connection'
             $global: '@App\Agent\Infrastructure\Billing\CloudGlobalBudget'
             $alerts: '@App\Agent\Application\Cost\AiQuotaAlertService'
+            $publisher: '@App\Agent\Infrastructure\Billing\PlatformUsagePublisher'
 
     App\Agent\Infrastructure\Billing\UsageLedger:
         arguments:
             $connection: '@pim.agent.ledger_connection'
+            $quotas: '@App\Agent\Infrastructure\Billing\AiTokenQuotaService'
 
     App\Agent\Infrastructure\Anthropic\SdkAgentLlmClient:
         arguments:

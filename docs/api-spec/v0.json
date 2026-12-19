@@ -10966,6 +10966,136 @@
                 "x-cortex-permission": "platform.tenants.manage"
             }
         },
+        "/api/admin/tenants/ai-billing": {
+            "get": {
+                "operationId": "api_admin_tenants_ai_billing_get",
+                "tags": [
+                    "admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "summary": "Api admin tenants ai billing",
+                "description": "Custom controller route.",
+                "parameters": [],
+                "security": [
+                    {
+                        "JWT": []
+                    }
+                ],
+                "x-pim-source": "custom-route",
+                "x-cortex-permission": "platform.tenants.manage"
+            }
+        },
+        "/api/admin/tenants/ai-billing/allocation": {
+            "post": {
+                "operationId": "api_admin_tenants_ai_billing_allocation_post",
+                "tags": [
+                    "admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "summary": "Api admin tenants ai billing allocation",
+                "description": "Custom controller route.",
+                "parameters": [],
+                "security": [
+                    {
+                        "JWT": []
+                    }
+                ],
+                "x-pim-source": "custom-route",
+                "x-cortex-permission": "platform.tenants.manage"
+            }
+        },
+        "/api/admin/tenants/ai-billing/config": {
+            "post": {
+                "operationId": "api_admin_tenants_ai_billing_config_post",
+                "tags": [
+                    "admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "summary": "Api admin tenants ai billing config",
+                "description": "Custom controller route.",
+                "parameters": [],
+                "security": [
+                    {
+                        "JWT": []
+                    }
+                ],
+                "x-pim-source": "custom-route",
+                "x-cortex-permission": "platform.tenants.manage"
+            }
+        },
+        "/api/admin/tenants/ai-billing/revenue": {
+            "post": {
+                "operationId": "api_admin_tenants_ai_billing_revenue_post",
+                "tags": [
+                    "admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "summary": "Api admin tenants ai billing revenue",
+                "description": "Custom controller route.",
+                "parameters": [],
+                "security": [
+                    {
+                        "JWT": []
+                    }
+                ],
+                "x-pim-source": "custom-route",
+                "x-cortex-permission": "platform.tenants.manage"
+            }
+        },
+        "/api/admin/tenants/ai-billing/tariff": {
+            "post": {
+                "operationId": "api_admin_tenants_ai_billing_tariff_post",
+                "tags": [
+                    "admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "summary": "Api admin tenants ai billing tariff",
+                "description": "Custom controller route.",
+                "parameters": [],
+                "security": [
+                    {
+                        "JWT": []
+                    }
+                ],
+                "x-pim-source": "custom-route",
+                "x-cortex-permission": "platform.tenants.manage"
+            }
+        },
         "/api/admin/tenants/provisioning/{jobId}": {
             "get": {
                 "operationId": "api_admin_tenants_provisioning_jobid_get",

@@ -74,6 +74,7 @@ x-tenant-env: &tenant_env
   # To JEST instancja platformowa — trasy panelu operatora tu istnieją.
   # Jedyne miejsce w całym wdrożeniu, gdzie ta wartość ma brzmieć `platform`.
   PIM_INSTANCE_ROLE: platform
+  AGENT_CLOUD_BUDGET_DSN: ${AGENT_CLOUD_BUDGET_DSN:-}
   TENANT_CODE: ${TENANT_CODE:-platform}
   APP_ENV: prod
   APP_DEBUG: "0"
@@ -167,6 +168,37 @@ services:
       retries: 5
     networks:
       - internal
+
+  # Wspólny, trwały rejestr limitu finansowania AI. Uruchamiany przez operatora
+  # po konfiguracji hasła. Sieć edge jest prywatną siecią usług Dockera.
+  ai-billing:
+    image: redis:7-alpine
+    profiles: ["ai-billing"]
+    restart: unless-stopped
+    environment:
+      AI_BILLING_REDIS_PASSWORD: ${AI_BILLING_REDIS_PASSWORD:-}
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        test -n "$$AI_BILLING_REDIS_PASSWORD" || { echo "AI billing Redis requires an operator password" >&2; exit 1; }
+        exec docker-entrypoint.sh redis-server --requirepass "$$AI_BILLING_REDIS_PASSWORD" --appendonly yes --appendfsync always --maxmemory 256mb --maxmemory-policy noeviction
+    volumes:
+      - ai_billing_data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "0.5"
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$AI_BILLING_REDIS_PASSWORD" redis-cli ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      edge:
+        aliases:
+          - pim-platform-ai-billing
 
   # ─── Mercure: hub SSE tenanta ──────────────────────────────────────────────
   #
@@ -328,6 +360,7 @@ networks:
 
 volumes:
   provisioner_spool:
+  ai_billing_data:
   postgres_data:
   redis_data:
   mercure_data:

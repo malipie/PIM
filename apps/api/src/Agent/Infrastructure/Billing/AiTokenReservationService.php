@@ -6,6 +6,7 @@ namespace App\Agent\Infrastructure\Billing;
 
 use App\Agent\Application\Cost\AiQuotaAlertService;
 use App\Agent\Application\Cost\UsageAttribution;
+use App\Agent\Application\Cost\UsageTariff;
 use App\Agent\Application\Llm\AgentLlmResponse;
 use App\Agent\Application\Run\UsageCostCalculator;
 use App\Agent\Domain\Exception\AgentLimitExceededException;
@@ -19,6 +20,8 @@ use LogicException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Uid\Uuid;
 use Throwable;
+
+use const JSON_THROW_ON_ERROR;
 
 /** All reservations and settlement for a tenant serialize on one database lock. */
 final readonly class AiTokenReservationService
@@ -35,16 +38,22 @@ final readonly class AiTokenReservationService
         private ?CloudGlobalBudget $global = null,
         private ?LoggerInterface $logger = null,
         private ?AiQuotaAlertService $alerts = null,
+        private ?PlatformUsagePublisher $publisher = null,
     ) {
     }
 
     public function reserve(Tenant $tenant, string $model, int $inputBound, int $maxOutput, string $funding, ?UsageAttribution $attribution): Uuid
     {
-        $tariff = $this->costs->tariff($model, $inputBound);
-        // Every input token may be a prompt-cache write at the worst rate.
-        $maximum = $tariff->billingMicrotokens(new AgentLlmResponse('end_turn', [], 0, $maxOutput, cacheCreationTokens: $inputBound));
+        $standard = $this->costs->tariff($model, 0, 'cloud' === $funding);
+        $long = $this->costs->tariff($model, 100_001, 'cloud' === $funding);
+        $pricing = json_encode(['default' => $standard->snapshot(), 'long' => $long->snapshot(), 'plan' => $this->quotas->plan($tenant)], JSON_THROW_ON_ERROR);
+        // Reserve the highest possible input category and context tier.
+        $maximum = $standard->maximumBillingMicrotokens($inputBound, $maxOutput);
+        if ($inputBound > 100_000) {
+            $maximum = max($maximum, $long->maximumBillingMicrotokens($inputBound, $maxOutput));
+        }
         $id = Uuid::v7();
-        $this->connection->transactional(function () use ($tenant, $model, $inputBound, $maxOutput, $funding, $attribution, $maximum, $id): void {
+        $this->connection->transactional(function () use ($tenant, $model, $inputBound, $maxOutput, $funding, $attribution, $maximum, $id, $pricing): void {
             $this->lock($tenant);
             $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
             $tenantId = $tenant->getId()->toRfc4122();
@@ -79,6 +88,7 @@ final readonly class AiTokenReservationService
                 'created_at' => $now->format('Y-m-d H:i:s'),
                 'expires_at' => $now->modify('+15 minutes')->format('Y-m-d H:i:s'),
                 'state' => 'active',
+                'pricing_snapshot' => $pricing,
             ]);
         });
 
@@ -103,14 +113,15 @@ final readonly class AiTokenReservationService
             $this->lock($tenant);
             $parameters = ['tenant' => $tenant->getId()->toRfc4122(), 'id' => $id->toRfc4122()];
             // tenant-safe: explicit tenant_id and RLS. The provider receipt and reservation transition are atomic.
-            $reservation = $this->connection->fetchAssociative('SELECT state, model, funding FROM agent_token_reservations WHERE tenant_id = :tenant AND id = :id', $parameters);
+            $reservation = $this->connection->fetchAssociative('SELECT state, model, funding, pricing_snapshot FROM agent_token_reservations WHERE tenant_id = :tenant AND id = :id', $parameters);
             if (false === $reservation || $reservation['model'] !== $model || $reservation['funding'] !== $funding) {
                 throw new LogicException('AI reservation does not match the provider response.');
             }
             if ('settled' === $reservation['state']) {
                 return;
             }
-            $inserted = $this->ledger->record($tenant, $model, $response, $attribution, $funding, $recordedAt);
+            $tariff = $this->receiptTariff($model, $response, $reservation['pricing_snapshot']);
+            $inserted = $this->ledger->record($tenant, $model, $response, $attribution, $funding, $recordedAt, $tariff, $this->receiptPlan($reservation['pricing_snapshot']));
             $this->connection->executeStatement('UPDATE agent_token_reservations SET state = :state, resolution = :provider, global_sync_pending = :pending, reconciliation_reason = :reason WHERE tenant_id = :tenant AND id = :id', $parameters + ['state' => $inserted ? 'settled' : 'released', 'provider' => $inserted ? $response->providerMessageId : 'Duplicate provider response', 'reason' => $reason, 'pending' => 'cloud' === $funding && null !== $this->global ? 'true' : 'false']);
         });
         if ('cloud' === $funding) {
@@ -123,6 +134,7 @@ final readonly class AiTokenReservationService
                 $this->logger?->warning('AI allowance alert evaluation deferred.');
             }
         }
+        $this->publisher?->syncTenant($tenant);
     }
 
     public function fail(Tenant $tenant, Uuid $id, bool $confirmedUncharged): void
@@ -234,6 +246,35 @@ final readonly class AiTokenReservationService
 
             return false;
         }
+    }
+
+    private function receiptPlan(mixed $raw): ?string
+    {
+        if (\is_string($raw)) {
+            $snapshot = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+            if (\is_array($snapshot) && \is_string($snapshot['plan'] ?? null)) {
+                return $snapshot['plan'];
+            }
+        }
+
+        return null;
+    }
+
+    private function receiptTariff(string $model, AgentLlmResponse $receipt, mixed $raw): UsageTariff
+    {
+        $prompt = $receipt->inputTokens + $receipt->cacheReadTokens + $receipt->cacheCreationTokens;
+        if (\is_string($raw)) {
+            $pricing = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+            $tier = $prompt > 100_000 ? 'long' : 'default';
+            if (\is_array($pricing) && \is_array($pricing[$tier] ?? null)) {
+                /** @var array<string, mixed> $snapshot */
+                $snapshot = $pricing[$tier];
+
+                return UsageTariff::fromSnapshot($snapshot);
+            }
+        }
+
+        return $this->costs->tariff($model, $prompt);
     }
 
     private function lock(Tenant $tenant): void

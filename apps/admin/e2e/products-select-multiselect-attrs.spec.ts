@@ -131,17 +131,17 @@ test('product detail renders Combobox/MultiSelect for select-like attributes', a
   await page.getByRole('button', { name: /^(Czerwony|Red)$/ }).click();
   await expect(kolorTrigger).toContainText(/Czerwony|Red/);
 
-  // Multiselect (Tagi): trigger is a div role=button hosting chips.
+  // Multiselect (Tagi): trigger is a native button alongside removable chips.
   const tagiLabel = page.getByText(/^(Tagi SM|Tags SM)$/).first();
   await tagiLabel.scrollIntoViewIfNeeded();
   const tagiRow = tagiLabel.locator('xpath=ancestor::div[contains(@class, "grid-cols")][1]');
-  const tagiTrigger = tagiRow.locator('[role="button"][aria-haspopup="listbox"]');
+  const tagiTrigger = tagiRow.getByTestId('multi-select-trigger');
   await expect(tagiTrigger).toBeVisible();
   await tagiTrigger.click();
   await page.getByRole('button', { name: /^(Nowość|New)$/ }).click();
-  // Close popover by clicking the trigger again; chip stays inside.
+  // Close popover by clicking the trigger again; chip stays alongside the trigger.
   await tagiTrigger.click();
-  await expect(tagiTrigger).toContainText(/Nowość|New/);
+  await expect(tagiRow.getByText(/^(Nowość|New)$/)).toBeVisible();
 
   // Save → backend persists `{attributes: {color: "red", tags: ["new"]}}`.
   const patchResponse = page.waitForResponse(

@@ -136,6 +136,12 @@ export function AdminTenantsListPage() {
           </div>
           <p className="max-w-2xl text-sm text-muted-foreground">{t('admin.tenants.intro')}</p>
         </div>
+        <Link
+          to="/admin/tenants/ai-billing"
+          className="rounded-md border px-3 py-2 text-sm font-medium"
+        >
+          {t('admin.ai_billing.title', { defaultValue: 'Rozliczenia AI platformy' })}
+        </Link>
         <GatedButton
           permission="platform.tenants.manage"
           size="sm"

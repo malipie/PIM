@@ -185,9 +185,8 @@ test('UniversalCreatePage relation attribute renders picker and persists targets
         await expect(pickTab).toHaveAttribute('aria-selected', 'true');
       }
 
-      // RelationCreateField renders a MultiSelect — its trigger is the
-      // only element on the page that exposes `aria-haspopup="listbox"`.
-      const multiSelectTrigger = page.locator('[aria-haspopup="listbox"]').first();
+      // RelationCreateField renders a MultiSelect with a dedicated trigger.
+      const multiSelectTrigger = page.getByTestId('multi-select-trigger');
       await expect(multiSelectTrigger).toBeVisible();
       await multiSelectTrigger.click();
 
@@ -197,9 +196,11 @@ test('UniversalCreatePage relation attribute renders picker and persists targets
       await expect(targetOption).toBeVisible();
       await targetOption.click();
 
-      // Trigger should now show a chip with the target code; assert
+      // The field should now show a chip with the target code; assert
       // before moving on so a silent click failure is caught early.
-      await expect(multiSelectTrigger.getByText(targetCode)).toBeVisible();
+      await expect(
+        multiSelectTrigger.locator('..').getByText(targetCode, { exact: true }),
+      ).toBeVisible();
 
       // Click the page background to close the popover; Escape would
       // race the popover close with the next focus and occasionally

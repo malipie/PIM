@@ -7,6 +7,7 @@ namespace App\Agent\Infrastructure\Billing;
 use App\Agent\Application\Limits\AiTokenBudget;
 use App\Agent\Application\Limits\AiTokenLimits;
 use App\Agent\Application\Limits\AiTokenWindow;
+use App\Agent\Domain\Exception\AgentUnavailableException;
 use App\Shared\Domain\Tenant;
 use App\Shared\Infrastructure\Doctrine\RlsTenantGuard;
 use DateTimeImmutable;
@@ -18,12 +19,44 @@ use Symfony\Component\Uid\Uuid;
 /** The same fixed-point usage windows for reporting and request admission. */
 final readonly class AiTokenQuotaService
 {
-    public function __construct(private Connection $connection)
+    public function __construct(private Connection $connection, private ?CloudGlobalBudget $global = null)
     {
+    }
+
+    public function plan(Tenant $tenant): string
+    {
+        $allocation = $this->allocation($tenant);
+        if (null !== $allocation) {
+            return $allocation['plan'];
+        }
+        new RlsTenantGuard($this->connection)->reassert($tenant);
+        // tenant-safe: read current local subscription by explicit tenant id.
+        $plan = $this->connection->fetchOne('SELECT plan FROM tenants WHERE id = :tenant', ['tenant' => $tenant->getId()->toRfc4122()]);
+
+        return \is_string($plan) ? $plan : $tenant->getPlan();
+    }
+
+    /** @return array{plan: string, enabled: bool, active: bool, monthly: ?int, daily: ?int, weekly: ?int, registry_id: ?string}|null */
+    private function allocation(Tenant $tenant): ?array
+    {
+        try {
+            return $this->global?->allocation($tenant->getCode());
+        } catch (AgentUnavailableException) {
+            // Cloud admission separately requires the central service to be available.
+            return null;
+        }
     }
 
     public function limits(Tenant $tenant): AiTokenLimits
     {
+        $allocation = $this->allocation($tenant);
+        if (null !== $allocation) {
+            if (null !== $allocation['monthly'] && null !== $allocation['daily'] && null !== $allocation['weekly']) {
+                return new AiTokenLimits($allocation['monthly'], $allocation['daily'], $allocation['weekly']);
+            }
+
+            return AiTokenLimits::forPlan($allocation['plan']);
+        }
         new RlsTenantGuard($this->connection)->reassert($tenant);
         // tenant-safe: explicit tenant_id and connection-bound RLS.
         $row = $this->connection->fetchAssociative(
@@ -31,11 +64,7 @@ final readonly class AiTokenQuotaService
             ['tenant' => $tenant->getId()->toRfc4122()],
         );
         if (false === $row || null === $row['monthly']) {
-            // tenant-safe: read the current subscription so a live downgrade
-            // is noticed even if an agent run carries an older Tenant instance.
-            $plan = $this->connection->fetchOne('SELECT plan FROM tenants WHERE id = :tenant', ['tenant' => $tenant->getId()->toRfc4122()]);
-
-            return AiTokenLimits::forPlan(\is_string($plan) ? $plan : '');
+            return AiTokenLimits::forPlan($this->plan($tenant));
         }
 
         return new AiTokenLimits(self::integer($row['monthly']), self::integer($row['daily']), self::integer($row['weekly']));
@@ -45,6 +74,10 @@ final readonly class AiTokenQuotaService
     {
         if ('' === trim($reason)) {
             throw new InvalidArgumentException('A reason is required for changing the AI quota.');
+        }
+        $allocation = $this->allocation($tenant);
+        if (null !== $allocation) {
+            $this->global?->setAllocation($tenant->getCode(), $allocation['plan'], $allocation['active'], $allocation['enabled'], $limits, 'tenant-console', $reason);
         }
         $this->connection->transactional(function () use ($tenant, $limits, $reason): void {
             new RlsTenantGuard($this->connection)->reassert($tenant);
