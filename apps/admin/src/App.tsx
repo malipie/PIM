@@ -276,10 +276,6 @@ const ExportWizardPage = lazyPage(
   'ExportWizardPage',
 );
 const AiSettingsPage = lazyPage(() => import('@/features/settings/ai'), 'AiSettingsPage');
-const BillingSettingsPage = lazyPage(
-  () => import('@/features/settings/billing'),
-  'BillingSettingsPage',
-);
 const LocalesSettingsPage = lazyPage(
   () => import('@/features/settings/locales'),
   'LocalesSettingsPage',
@@ -720,7 +716,7 @@ function App() {
                     <Route path="roles/:id/edit" element={<RolesEditorRoute />} />
                     <Route path="api-tokens" element={<ApiTokensSettingsPage />} />
                     <Route path="security" element={<SecuritySettingsPage />} />
-                    <Route path="billing" element={<BillingSettingsPage />} />
+                    <Route path="billing" element={<Navigate to="/settings/tenant" replace />} />
                     <Route path="tenant" element={<TenantSettingsPage />} />
                     <Route path="ai" element={<AiSettingsPage />} />
                     <Route path="sso" element={<SsoSettingsPage />} />

@@ -31,6 +31,7 @@ test.describe('NUI-01 — settings subtree in main sidebar', () => {
     await expect(usersLink).toHaveAttribute('aria-current', 'page');
     // The disabled audit mock was removed from the sidebar in 8ed70525.
     await expect(subtree.getByText(/audyt zmian|audit log/i)).toHaveCount(0);
+    await expect(subtree.locator('a[href="/settings/billing"]')).toHaveCount(0);
 
     // Navigating to another settings page keeps the subtree. DP-03 (#2033)
     // moved Channels/Locales to /modeling, so hop to Roles instead.
@@ -41,6 +42,18 @@ test.describe('NUI-01 — settings subtree in main sidebar', () => {
     // Outside /settings the subtree unmounts.
     await page.goto('/dashboard');
     await expect(page.getByTestId('nav-settings-subtree')).toHaveCount(0);
+  });
+
+  test('legacy subscription link redirects to tenant settings', async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto('/settings/billing');
+    await expect(page).toHaveURL(/\/settings\/tenant$/);
+    const subtree = page.getByTestId('nav-settings-subtree');
+    await expect(subtree).toBeVisible();
+    await expect(subtree.locator('a[href="/settings/billing"]')).toHaveCount(0);
+    await expect(page.getByText(/pełna integracja billingu|full billing integration/i)).toHaveCount(
+      0,
+    );
   });
 
   test('clicking "Ustawienia" toggles the subtree without navigating (#2616)', async ({ page }) => {
