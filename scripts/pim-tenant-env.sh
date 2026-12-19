@@ -122,6 +122,7 @@ minio_password="$(read_shared MINIO_ROOT_PASSWORD)"
 mailer_dsn="$(read_shared MAILER_DSN)"
 mailer_from="$(read_shared MAILER_FROM)"
 ai_budget_dsn="$(read_shared AGENT_CLOUD_BUDGET_DSN)"
+api_limits_dsn="$(read_shared API_LIMITS_REDIS_DSN)"
 # Obraz aplikacji jest wspólny dla wszystkich instancji — pochodzi z wdrożenia,
 # nie z tego skryptu (instancja go nie buduje).
 api_image="$(read_shared PIM_API_IMAGE)"
@@ -178,6 +179,7 @@ AGENT_CLOUD_ENABLED=0
 AGENT_CLOUD_TENANT_CODE=
 AGENT_CLOUD_API_KEY=
 AGENT_CLOUD_BUDGET_DSN=${ai_budget_dsn}
+API_LIMITS_REDIS_DSN=${api_limits_dsn}
 
 MEILI_URL=http://meilisearch:7700
 MEILI_MASTER_KEY=${meili_key}

@@ -303,6 +303,16 @@
       "recent_col_audit": "Audit ID",
       "outcome_success": "Wykonano",
       "outcome_denied": "Odrzucono"
+    },
+    "api_limits": {
+      "title": "Limity API",
+      "choose": "Wybierz instancję",
+      "inherit": "Puste pole przywraca limit planu. Wartość obok etykiety to obowiązujący limit na godzinę.",
+      "tenant": "Wspólna pula klienta",
+      "user": "Użytkownik (JWT i tokeny)",
+      "machine": "Klucz, token i profil",
+      "expensive": "Kosztowne operacje",
+      "unavailable": "Rejestr limitów API jest niedostępny lub nie skonfigurowano współdzielonego rejestru."
     }
   },
   "settings": {
@@ -471,7 +481,9 @@
         "acknowledge": "Zapisałem(am) token w bezpiecznym miejscu.",
         "error_validation": "Dane formularza nie przeszły walidacji.",
         "error_forbidden": "Brak uprawnień do tworzenia tokenów.",
-        "error_generic": "Nie udało się utworzyć tokenu."
+        "error_generic": "Nie udało się utworzyć tokenu.",
+        "hourly_limit": "Limit zapytań na godzinę",
+        "hourly_limit_help": "Obowiązuje również limit planu, użytkownika i całej instancji."
       },
       "scope_own": "Moje tokeny",
       "scope_tenant": "Wszystkie (tenant)",

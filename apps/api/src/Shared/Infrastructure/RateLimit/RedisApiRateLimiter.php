@@ -36,7 +36,7 @@ final class RedisApiRateLimiter
 
     private ?Redis $redis = null;
 
-    public function __construct(private readonly string $dsn, private readonly string $namespace)
+    public function __construct(private readonly string $dsn, private readonly string $namespace, private readonly string $sharedDsn = '')
     {
     }
 
@@ -53,14 +53,53 @@ final class RedisApiRateLimiter
             return $result;
         } catch (Throwable $exception) {
             $this->redis = null;
-            throw new RuntimeException('API rate-limit storage unavailable.', 0, $exception);
+            throw new ApiRateLimitStorageUnavailable('API rate-limit storage unavailable.', $exception);
+        }
+    }
+
+    public function shared(): bool
+    {
+        return '' !== $this->sharedDsn;
+    }
+
+    /** @return array<string, string> */
+    public function settings(string $code): array
+    {
+        try {
+            $values = $this->connection()->hGetAll($this->namespace.'settings:'.$code);
+            if (!\is_array($values)) {
+                throw new RuntimeException('Invalid API rate-limit settings.');
+            }
+
+            $settings = [];
+            foreach ($values as $key => $value) {
+                $settings[(string) $key] = $value;
+            }
+
+            return $settings;
+        } catch (Throwable $exception) {
+            $this->redis = null;
+            throw new ApiRateLimitStorageUnavailable('API rate-limit storage unavailable.', $exception);
+        }
+    }
+
+    /** @param array<string, string|int> $settings */
+    public function writeSettings(string $code, array $settings): void
+    {
+        try {
+            if (!$this->connection()->hMset($this->namespace.'settings:'.$code, $settings)) {
+                throw new RuntimeException('API rate-limit settings write failed.');
+            }
+        } catch (Throwable $exception) {
+            $this->redis = null;
+            throw new ApiRateLimitStorageUnavailable('API rate-limit storage unavailable.', $exception);
         }
     }
 
     private function connection(): Redis
     {
         if (!$this->redis instanceof Redis || !$this->redis->isConnected()) {
-            $connection = RedisAdapter::createConnection($this->dsn, ['class' => Redis::class, 'timeout' => 1.0, 'read_timeout' => 2.0]);
+            $connection = RedisAdapter::createConnection('' !== $this->sharedDsn ? $this->sharedDsn : $this->dsn, ['class' => Redis::class, 'timeout' => 1.0, 'read_timeout' => 2.0]);
             if (!$connection instanceof Redis) {
                 throw new RuntimeException('API rate limits require a standalone Redis connection.');
             }

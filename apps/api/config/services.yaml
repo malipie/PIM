@@ -150,6 +150,14 @@ services:
         arguments:
             $dsn: '%env(METRICS_REDIS_DSN)%'
             $namespace: 'pim:api-rate:v1:%kernel.environment%:%env(default::TEST_TOKEN)%:'
+            $sharedDsn: '%env(API_LIMITS_REDIS_DSN)%'
+
+    App\Shared\Application\Auth\ApiProfileLimitProvider:
+        alias: App\ApiConfigurator\Application\ApiProfileLimitProvider
+
+    App\Identity\Presentation\Controller\PlatformApiLimitsController:
+        arguments:
+            $environment: '%kernel.environment%'
 
     App\Shared\Infrastructure\RateLimit\ApiRequestLimitPolicy:
         arguments:

@@ -68,6 +68,7 @@ export function CreateTokenWizard({ open, onOpenChange, onSuccess }: CreateToken
   const [name, setName] = useState('');
   const [scopeTemplate, setScopeTemplate] = useState<string>('read-only');
   const [ttlDays, setTtlDays] = useState<string>('30');
+  const [hourlyLimit, setHourlyLimit] = useState('1000');
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<CreateResponse | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
@@ -76,6 +77,7 @@ export function CreateTokenWizard({ open, onOpenChange, onSuccess }: CreateToken
     setName('');
     setScopeTemplate('read-only');
     setTtlDays('30');
+    setHourlyLimit('1000');
     setResult(null);
     setAcknowledged(false);
     setSubmitting(false);
@@ -96,6 +98,7 @@ export function CreateTokenWizard({ open, onOpenChange, onSuccess }: CreateToken
         body: {
           name: name.trim(),
           scopes: [scopeTemplate],
+          rate_limit_per_hour: Number(hourlyLimit),
           ttl_days: ttlDays === '' ? null : Number(ttlDays),
         },
         accept: 'application/json',
@@ -219,6 +222,25 @@ export function CreateTokenWizard({ open, onOpenChange, onSuccess }: CreateToken
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="token-hourly-limit">
+                  {t('settings.api_tokens.create.hourly_limit')}
+                </Label>
+                <Input
+                  id="token-hourly-limit"
+                  type="number"
+                  min={1}
+                  max={100000}
+                  step={1}
+                  required
+                  value={hourlyLimit}
+                  onChange={(event) => setHourlyLimit(event.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t('settings.api_tokens.create.hourly_limit_help')}
+                </p>
               </div>
 
               <div className="space-y-1.5">

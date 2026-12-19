@@ -11122,6 +11122,58 @@
                 "x-cortex-permission": "platform.tenants.manage"
             }
         },
+        "/api/admin/tenants/api-limits": {
+            "get": {
+                "operationId": "api_admin_tenants_api_limits_get",
+                "tags": [
+                    "admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "summary": "Api admin tenants api limits",
+                "description": "Custom controller route.",
+                "parameters": [],
+                "security": [
+                    {
+                        "JWT": []
+                    }
+                ],
+                "x-pim-source": "custom-route",
+                "x-cortex-permission": "platform.tenants.manage"
+            }
+        },
+        "/api/admin/tenants/api-limits/policy": {
+            "post": {
+                "operationId": "api_admin_tenants_api_limits_policy_post",
+                "tags": [
+                    "admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "summary": "Api admin tenants api limits policy",
+                "description": "Custom controller route.",
+                "parameters": [],
+                "security": [
+                    {
+                        "JWT": []
+                    }
+                ],
+                "x-pim-source": "custom-route",
+                "x-cortex-permission": "platform.tenants.manage"
+            }
+        },
         "/api/admin/tenants/provisioning/{jobId}": {
             "get": {
                 "operationId": "api_admin_tenants_provisioning_jobid_get",

@@ -32,6 +32,7 @@ final readonly class ApiKeyUser implements ApiKeyPrincipal
         public Uuid $tenantId,
         public string $keyPrefix,
         public array $scopes,
+        private int $hourlyLimit = 1000,
     ) {
     }
 
@@ -56,6 +57,11 @@ final readonly class ApiKeyUser implements ApiKeyPrincipal
     public function keyId(): Uuid
     {
         return $this->apiKeyId;
+    }
+
+    public function rateLimitPerHour(): int
+    {
+        return $this->hourlyLimit;
     }
 
     public function tenantId(): Uuid

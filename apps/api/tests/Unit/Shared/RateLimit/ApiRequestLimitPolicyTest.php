@@ -25,6 +25,7 @@ final class ApiRequestLimitPolicyTest extends TestCase
         $key = $this->createStub(ApiKeyPrincipal::class);
         $keyId = Uuid::v7();
         $key->method('keyId')->willReturn($keyId);
+        $key->method('rateLimitPerHour')->willReturn(1000);
         $request = Request::create('/api/products');
         $jwt = $policy->buckets($tenant, $user, $request);
         self::assertSame([$prefix.'tenant' => 60000, $prefix.'user:'.$userId->toRfc4122() => 12000], $jwt);

@@ -59,6 +59,8 @@ class ApiToken
 
     private DateTimeImmutable $createdAt;
 
+    private int $rateLimitPerHour;
+
     /**
      * @param list<string> $scopes
      */
@@ -71,6 +73,7 @@ class ApiToken
         array $scopes,
         ?DateTimeImmutable $expiresAt = null,
         ?Uuid $id = null,
+        int $rateLimitPerHour = 1000,
     ) {
         $this->id = $id ?? Uuid::v7();
         $this->tenantId = $tenantId;
@@ -81,6 +84,7 @@ class ApiToken
         $this->scopes = $scopes;
         $this->expiresAt = $expiresAt;
         $this->createdAt = new DateTimeImmutable();
+        $this->rateLimitPerHour = $rateLimitPerHour;
     }
 
     public function getId(): Uuid
@@ -124,6 +128,11 @@ class ApiToken
     public function hasScope(string $scope): bool
     {
         return \in_array($scope, $this->scopes, true);
+    }
+
+    public function getRateLimitPerHour(): int
+    {
+        return $this->rateLimitPerHour;
     }
 
     public function getExpiresAt(): ?DateTimeImmutable

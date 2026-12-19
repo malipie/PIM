@@ -97,6 +97,7 @@ x-tenant-env: &tenant_env
   # 404 na poziomie routingu, niezależnie od uprawnień: wywołane w instancji
   # klienta założyłyby drugiego tenanta w JEGO bazie.
   PIM_INSTANCE_ROLE: tenant
+  API_LIMITS_REDIS_DSN: ${API_LIMITS_REDIS_DSN:-}
   AGENT_CLOUD_ENABLED: ${AGENT_CLOUD_ENABLED:-0}
   AGENT_CLOUD_TENANT_CODE: ${AGENT_CLOUD_TENANT_CODE:-}
   AGENT_CLOUD_API_KEY: ${AGENT_CLOUD_API_KEY:-}
