@@ -1,6 +1,5 @@
 import {
   Building2,
-  CreditCard,
   Globe,
   Key,
   KeyRound,
@@ -71,14 +70,6 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
   {
     id: 'tenant',
     labelKey: 'settings.nav_group_tenant',
-    items: [
-      { to: '/settings/tenant', icon: Building2, labelKey: 'settings.nav.tenant' },
-      {
-        to: '/settings/billing',
-        icon: CreditCard,
-        labelKey: 'settings.nav.billing',
-        ownerOnly: true,
-      },
-    ],
+    items: [{ to: '/settings/tenant', icon: Building2, labelKey: 'settings.nav.tenant' }],
   },
 ] as const;
