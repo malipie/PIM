@@ -110,16 +110,6 @@ framework:
             limit: 30
             interval: '1 hour'
 
-        # Public API surface for X-API-Key callers (#94). Per-key
-        # budget reuses the request key's `keyPrefix` so a partner
-        # cannot exhaust budget for another partner. 1000/h is the
-        # default; ApiProfile.rateLimitPerHour overrides per profile
-        # in a follow-up — this is the floor.
-        api_key:
-            policy: 'sliding_window'
-            limit: 1000
-            interval: '1 hour'
-
         # AUD-030 (W2-12) — password-reset request anti-spam / anti-enumeration.
         # The endpoint is PUBLIC_ACCESS and always-200 (account-enumeration
         # prevention), which made it a free spam + timing-oracle target with no

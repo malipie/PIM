@@ -12,6 +12,7 @@ use App\ApiConfigurator\Domain\Repository\ApiKeyRepositoryInterface;
 use App\ApiConfigurator\Domain\Repository\ApiProfileRepositoryInterface;
 use App\Shared\Application\TenantContext;
 use App\Shared\Domain\Tenant;
+use App\Shared\Infrastructure\RateLimit\RedisApiRateLimiter;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -38,6 +39,30 @@ final class ApiKeyAuthApiTest extends ApiConfiguratorApiTestCase
         self::assertResponseIsSuccessful();
         $body = $response->toArray();
         self::assertGreaterThanOrEqual(1, $body['totalItems'] ?? 0);
+    }
+
+    #[Test]
+    public function exhaustedKeyReturnsProblemWithRetryAfter(): void
+    {
+        $rawKey = $this->seedKeyWithScope('storefront');
+        $key = self::getContainer()->get(ApiKeyRepositoryInterface::class)->findByKeyPrefix(substr($rawKey, 0, 12));
+        self::assertNotNull($key);
+        $tenant = $key->getTenant();
+        self::assertNotNull($tenant);
+        $limiter = self::getContainer()->get(RedisApiRateLimiter::class);
+        $bucket = $tenant->getId()->toRfc4122().':key:'.$key->getId()->toRfc4122();
+        for ($i = 0; $i < 999; ++$i) {
+            self::assertSame(0, $limiter->consume([$bucket => 1000]));
+        }
+        $client = static::createClient();
+        $headers = ['X-API-Key' => $rawKey];
+        $client->request('GET', '/api/api_profiles', ['headers' => $headers]);
+        self::assertResponseIsSuccessful();
+        $response = $client->request('GET', '/api/api_profiles', ['headers' => $headers]);
+        self::assertResponseStatusCodeSame(429);
+        self::assertResponseHeaderSame('content-type', 'application/problem+json');
+        self::assertGreaterThan(0, (int) $response->getHeaders(false)['retry-after'][0]);
+        self::assertSame(429, $response->toArray(false)['status']);
     }
 
     #[Test]
