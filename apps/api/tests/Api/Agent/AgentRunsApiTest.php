@@ -134,6 +134,25 @@ final class AgentRunsApiTest extends ApiTestCase
     }
 
     #[Test]
+    public function prometheusUsageContainsTokenCountersWithoutInternalMoney(): void
+    {
+        $client = $this->authenticatedClient();
+        $response = $client->request('GET', '/api/agent/cost?format=prometheus');
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('agent_ai_tokens_month 0', $response->getContent(false));
+        self::assertStringNotContainsString('usd', strtolower($response->getContent(false)));
+    }
+
+    #[Test]
+    public function byokTenantCannotRequestCloudPackagesOrGrantThem(): void
+    {
+        $client = $this->authenticatedClient();
+        $body = ['id' => Uuid::v7()->toRfc4122(), 'tokens' => 1000000];
+        self::assertSame(403, $client->request('POST', '/api/agent/token-packages/request', ['json' => $body])->getStatusCode());
+        self::assertSame(403, $client->request('POST', '/api/admin/tenants/ai-billing/package-grant', ['json' => $body])->getStatusCode());
+    }
+
+    #[Test]
     public function blankIntentIsA400(): void
     {
         $this->seedByokKey();

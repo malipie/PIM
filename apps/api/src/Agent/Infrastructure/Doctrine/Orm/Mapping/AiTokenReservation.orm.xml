@@ -21,6 +21,8 @@
         <field name="resolution" type="text" nullable="true"/>
         <field name="reconciliationReason" type="text" column="reconciliation_reason" nullable="true"/>
         <field name="pricingSnapshot" type="json" column="pricing_snapshot" nullable="true"><options><option name="jsonb">true</option></options></field>
+        <field name="packageHolds" type="json" column="package_holds" nullable="true"><options><option name="jsonb">true</option></options></field>
+        <field name="packageConsumed" type="json" column="package_consumed" nullable="true"><options><option name="jsonb">true</option></options></field>
         <field name="globalSyncPending" type="boolean" column="global_sync_pending"><options><option name="default">false</option></options></field>
     </entity>
 </doctrine-mapping>

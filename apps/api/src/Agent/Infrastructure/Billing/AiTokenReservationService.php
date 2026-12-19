@@ -17,6 +17,7 @@ use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use LogicException;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Uid\Uuid;
 use Throwable;
@@ -39,6 +40,8 @@ final readonly class AiTokenReservationService
         private ?LoggerInterface $logger = null,
         private ?AiQuotaAlertService $alerts = null,
         private ?PlatformUsagePublisher $publisher = null,
+        private ?AiTokenPackages $packages = null,
+        private ?ClockInterface $clock = null,
     ) {
     }
 
@@ -55,7 +58,7 @@ final readonly class AiTokenReservationService
         $id = Uuid::v7();
         $this->connection->transactional(function () use ($tenant, $model, $inputBound, $maxOutput, $funding, $attribution, $maximum, $id, $pricing): void {
             $this->lock($tenant);
-            $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+            $now = ($this->clock?->now() ?? new DateTimeImmutable())->setTimezone(new DateTimeZone('UTC'));
             $tenantId = $tenant->getId()->toRfc4122();
             $userId = $attribution?->userId->toRfc4122();
             // tenant-safe: explicit tenant_id and connection-bound RLS.
@@ -68,11 +71,13 @@ final readonly class AiTokenReservationService
             if (null !== $userId) {
                 $this->assertUserBudget($tenantId, $userId, $inputBound + $maxOutput, $now);
             }
+            $packageHolds = [];
             if ('cloud' === $funding) {
                 $budget = $this->quotas->snapshot($tenant, $now);
                 if ($maximum > $budget->availableMicrotokens()) {
                     throw AgentLimitExceededException::budget($budget->retryAtFor($maximum));
                 }
+                $packageHolds = $this->packages?->hold($tenant, $now, max(0, $maximum - $budget->month->availableMicrotokens())) ?? [];
             }
             // tenant-safe: explicit tenant ID, protected by RLS and advisory lock.
             $this->connection->insert('agent_token_reservations', [
@@ -89,6 +94,7 @@ final readonly class AiTokenReservationService
                 'expires_at' => $now->modify('+15 minutes')->format('Y-m-d H:i:s'),
                 'state' => 'active',
                 'pricing_snapshot' => $pricing,
+                'package_holds' => [] === $packageHolds ? null : json_encode($packageHolds, JSON_THROW_ON_ERROR),
             ]);
         });
 
@@ -113,7 +119,7 @@ final readonly class AiTokenReservationService
             $this->lock($tenant);
             $parameters = ['tenant' => $tenant->getId()->toRfc4122(), 'id' => $id->toRfc4122()];
             // tenant-safe: explicit tenant_id and RLS. The provider receipt and reservation transition are atomic.
-            $reservation = $this->connection->fetchAssociative('SELECT state, model, funding, pricing_snapshot FROM agent_token_reservations WHERE tenant_id = :tenant AND id = :id', $parameters);
+            $reservation = $this->connection->fetchAssociative('SELECT state, model, funding, pricing_snapshot, reserved_microtokens, package_holds FROM agent_token_reservations WHERE tenant_id = :tenant AND id = :id', $parameters);
             if (false === $reservation || $reservation['model'] !== $model || $reservation['funding'] !== $funding) {
                 throw new LogicException('AI reservation does not match the provider response.');
             }
@@ -122,7 +128,8 @@ final readonly class AiTokenReservationService
             }
             $tariff = $this->receiptTariff($model, $response, $reservation['pricing_snapshot']);
             $inserted = $this->ledger->record($tenant, $model, $response, $attribution, $funding, $recordedAt, $tariff, $this->receiptPlan($reservation['pricing_snapshot']));
-            $this->connection->executeStatement('UPDATE agent_token_reservations SET state = :state, resolution = :provider, global_sync_pending = :pending, reconciliation_reason = :reason WHERE tenant_id = :tenant AND id = :id', $parameters + ['state' => $inserted ? 'settled' : 'released', 'provider' => $inserted ? $response->providerMessageId : 'Duplicate provider response', 'reason' => $reason, 'pending' => 'cloud' === $funding && null !== $this->global ? 'true' : 'false']);
+            $packageConsumed = $inserted && 'released' !== $reservation['state'] ? AiTokenPackages::settle($reservation['package_holds'], self::integer($reservation['reserved_microtokens']), $tariff->billingMicrotokens($response)) : [];
+            $this->connection->executeStatement('UPDATE agent_token_reservations SET package_consumed = CAST(:packages AS jsonb), state = :state, resolution = :provider, global_sync_pending = :pending, reconciliation_reason = :reason WHERE tenant_id = :tenant AND id = :id', $parameters + ['packages' => [] === $packageConsumed ? null : json_encode($packageConsumed, JSON_THROW_ON_ERROR), 'state' => $inserted ? 'settled' : 'released', 'provider' => $inserted ? $response->providerMessageId : 'Duplicate provider response', 'reason' => $reason, 'pending' => 'cloud' === $funding && null !== $this->global ? 'true' : 'false']);
         });
         if ('cloud' === $funding) {
             if (null !== $this->global) {

@@ -97,6 +97,10 @@ services:
         factory: ['App\Agent\Infrastructure\Billing\UsageLedgerConnectionFactory', 'create']
         arguments: ['@doctrine.dbal.default_connection']
 
+    App\Agent\Infrastructure\Billing\AiTokenPackages:
+        arguments:
+            $connection: '@pim.agent.ledger_connection'
+
     App\Agent\Infrastructure\Billing\AiTokenQuotaService:
         arguments:
             $connection: '@pim.agent.ledger_connection'
@@ -192,10 +196,16 @@ when@test:
                 $apiKey: '%env(AGENT_CLOUD_API_KEY)%'
                 $global: null
 
+        App\Agent\Infrastructure\Billing\AiTokenPackages:
+            arguments:
+                $connection: '@doctrine.dbal.default_connection'
+                $global: '@App\Agent\Infrastructure\Billing\CloudGlobalBudget'
+
         App\Agent\Infrastructure\Billing\AiTokenQuotaService:
             public: true
             arguments:
                 $connection: '@doctrine.dbal.default_connection'
+                $packages: '@App\Agent\Infrastructure\Billing\AiTokenPackages'
 
         App\Agent\Infrastructure\Billing\AiTokenReservationService:
             public: true
@@ -205,6 +215,7 @@ when@test:
                 $ledger: '@App\Agent\Infrastructure\Billing\UsageLedger'
                 $costs: '@App\Agent\Application\Run\UsageCostCalculator'
                 $global: null
+                $packages: '@App\Agent\Infrastructure\Billing\AiTokenPackages'
 
         App\Agent\Infrastructure\Billing\UsageLedger:
             public: true

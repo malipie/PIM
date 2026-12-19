@@ -9,6 +9,7 @@ use App\Agent\Application\Content\BulkGenerateContentHandler;
 use App\Agent\Application\Content\BulkGenerateContentMessage;
 use App\Agent\Application\Content\ContentGroundingService;
 use App\Agent\Application\Content\GroundingGate;
+use App\Agent\Application\Cost\CloudAiFunding;
 use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Llm\AgentLlmClientInterface;
 use App\Agent\Application\Llm\AgentLlmResponse;
@@ -20,7 +21,9 @@ use App\Agent\Domain\AgentRunSurface;
 use App\Agent\Domain\Entity\AgentRun;
 use App\Agent\Domain\Entity\ContentRecipe;
 use App\Agent\Domain\Exception\AgentLimitExceededException;
+use App\Agent\Domain\Exception\AgentUnavailableException;
 use App\Agent\Infrastructure\Anthropic\AgentModelSelector;
+use App\Agent\Infrastructure\Billing\AiTokenQuotaService;
 use App\Catalog\Application\PendingChanges\ContentValueMaterializer;
 use App\Catalog\Application\Validation\AttributeValueValidator;
 use App\Catalog\Contracts\AttributeType;
@@ -41,6 +44,10 @@ use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
+use Symfony\Component\Messenger\Stamp\StampInterface;
 use Symfony\Component\Uid\Uuid;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -195,6 +202,62 @@ final class BulkGenerateContentHandlerTest extends KernelTestCase
         self::assertSame(3, $finished->bulkProgress()['processed'] ?? null);
         self::assertSame(30, $finished->getTokensInput());
         self::assertSame([$ids[0], $ids[1], $ids[1], $ids[2]], $calls);
+    }
+
+    #[Test]
+    public function delayedDeliveryPausesForUnavailableCloudFundingAndResumesInBoundedChunks(): void
+    {
+        [$tenant, $em] = $this->fixture();
+        $ids = [Uuid::v7()->toRfc4122(), Uuid::v7()->toRfc4122()];
+        $run = $this->seedRun($em);
+        $runId = $run->getId();
+        $message = new BulkGenerateContentMessage($runId, $tenant->getId(), Uuid::v7(), $ids, 'test_bulk');
+        $dispatches = [];
+        $bus = $this->createStub(MessageBusInterface::class);
+        $bus->method('dispatch')->willReturnCallback(static function (object $message, array $stamps = []) use (&$dispatches): Envelope {
+            /** @var list<StampInterface> $stamps */
+            $stamps = array_values($stamps);
+            $dispatches[] = $stamps;
+
+            return new Envelope($message, $stamps);
+        });
+        $calls = 0;
+        $tool = $this->createStub(AgentToolInterface::class);
+        $tool->method('name')->willReturn('test_bulk');
+        $tool->method('execute')->willReturnCallback(static function () use (&$calls): array {
+            ++$calls;
+            if (1 === $calls) {
+                throw AgentUnavailableException::cloudBudgetUnavailable();
+            }
+            if (3 === $calls) {
+                throw AgentLimitExceededException::contextLimit(100000, 4096);
+            }
+
+            return ['status' => 'materialized'];
+        });
+        $key = $this->createStub(ByokKeyResolverInterface::class);
+        $quotas = self::getContainer()->get(AiTokenQuotaService::class);
+        $off = new CloudAiFunding($quotas, $tenant->getCode(), false, 'sk-ant-fake');
+        $disabled = new BulkGenerateContentHandler($em, [$tool], new AgentFeatureGuard($key, true, $off), 1, $bus);
+        $disabled($message);
+        $paused = $em->find(AgentRun::class, $runId);
+        self::assertInstanceOf(AgentRun::class, $paused);
+        self::assertSame(AgentRunStatus::PausedBudget, $paused->getStatus());
+        self::assertSame(0, $calls);
+        self::assertInstanceOf(DelayStamp::class, $dispatches[0][0] ?? null);
+        $on = new CloudAiFunding($quotas, $tenant->getCode(), true, 'sk-ant-fake');
+        $handler = new BulkGenerateContentHandler($em, [$tool], new AgentFeatureGuard($key, true, $on), 1, $bus);
+        $handler($message);
+        self::assertInstanceOf(DelayStamp::class, $dispatches[1][0] ?? null);
+        $handler($message);
+        self::assertSame([], $dispatches[2]);
+        $handler($message);
+        $finished = $em->find(AgentRun::class, $runId);
+        self::assertInstanceOf(AgentRun::class, $finished);
+        self::assertSame(AgentRunStatus::AwaitingApproval, $finished->getStatus());
+        self::assertSame(2, $finished->getBulkProcessed());
+        self::assertSame(1, $finished->getAffectedCount());
+        self::assertSame(3, $calls);
     }
 
     #[Test]

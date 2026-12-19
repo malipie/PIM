@@ -10,7 +10,9 @@ use App\Agent\Application\Cost\CloudAiFunding;
 use App\Agent\Application\Cost\UsageAttribution;
 use App\Agent\Application\Limits\AiTokenLimits;
 use App\Agent\Application\Llm\AgentLlmResponse;
+use App\Agent\Infrastructure\Billing\AiTokenPackages;
 use App\Agent\Infrastructure\Billing\AiTokenQuotaService;
+use App\Agent\Infrastructure\Billing\CloudGlobalBudget;
 use App\Agent\Infrastructure\Billing\UsageLedger;
 use App\Identity\Contracts\Byok\AgentModel;
 use App\Identity\Contracts\Policy\PermissionGranteesInterface;
@@ -54,7 +56,7 @@ final class AiUsageReportTest extends KernelTestCase
             $thresholds[] = $payload['threshold'] ?? null;
         });
         $alerts = new AiQuotaAlertService($em->getConnection(), $quota, self::getContainer()->get(TenantContext::class), $grantees, $notifier);
-        $reporter = new AiUsageReportService($em->getConnection(), $quota, new CloudAiFunding($quota, 'usage-report', true, 'sk-ant-fake'), $alerts, new NullLogger());
+        $reporter = new AiUsageReportService($em->getConnection(), $quota, new CloudAiFunding($quota, 'usage-report', true, 'sk-ant-fake'), $alerts, new NullLogger(), new AiTokenPackages($em->getConnection(), new CloudGlobalBudget('')), new CloudGlobalBudget(''));
         $ledger->record($tenant, AgentModel::SONNET, new AgentLlmResponse('end_turn', [], 80, 0, providerMessageId: 'cloud-80'), $actor, 'cloud');
         $alerts->evaluate($tenant);
         $alerts->evaluate($tenant);

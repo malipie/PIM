@@ -1,3 +1,4 @@
+import type { AiTokenPackageRequest } from '@/features/agent/api';
 import { jsonFetch } from '@/lib/http';
 
 const PATH = '/api/admin/tenants/ai-billing';
@@ -41,6 +42,14 @@ export interface BillingReport {
     revenue_usd: string | null;
     profit_usd: string | null;
     reserved_tokens: number;
+    package_requests?: AiTokenPackageRequest[];
+    package_grants?: Array<{
+      id: string;
+      tokens: number;
+      source: string;
+      reference: string;
+      expires_at: string;
+    }>;
   }>;
   tariffs: Record<
     string,
