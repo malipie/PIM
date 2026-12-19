@@ -53,6 +53,11 @@ final readonly class ApiKeyUser implements ApiKeyPrincipal
         return $this->keyPrefix;
     }
 
+    public function keyId(): Uuid
+    {
+        return $this->apiKeyId;
+    }
+
     public function tenantId(): Uuid
     {
         return $this->tenantId;

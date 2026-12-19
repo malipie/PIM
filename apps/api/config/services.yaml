@@ -146,6 +146,15 @@ services:
         arguments:
             $workflowCustomDefinitionsEnabled: '%pim.workflow.custom_definitions%'
 
+    App\Shared\Infrastructure\RateLimit\RedisApiRateLimiter:
+        arguments:
+            $dsn: '%env(METRICS_REDIS_DSN)%'
+            $namespace: 'pim:api-rate:v1:%kernel.environment%:%env(default::TEST_TOKEN)%:'
+
+    App\Shared\Infrastructure\RateLimit\ApiRequestLimitPolicy:
+        arguments:
+            $environment: '%kernel.environment%'
+
     App\Shared\Infrastructure\Http\Rfc7807ExceptionListener:
         arguments:
             $debug: '%kernel.debug%'

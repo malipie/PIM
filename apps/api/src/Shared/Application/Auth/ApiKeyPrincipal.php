@@ -17,6 +17,8 @@ interface ApiKeyPrincipal extends UserInterface
 {
     public function tenantId(): Uuid;
 
+    public function keyId(): Uuid;
+
     /**
      * Profile codes this key may scope to (per ADR-0016).
      *
