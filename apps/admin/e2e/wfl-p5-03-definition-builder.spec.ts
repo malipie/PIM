@@ -77,7 +77,7 @@ test('definition builder: custom place shows up on the product without a deploy'
     // From: multi-select 'draft' (options render as buttons inside the
     // component root); To: combobox 'translation'.
     const fromSelect = page.getByTestId('transition-from-1');
-    await fromSelect.locator('[role="button"]').click();
+    await fromSelect.locator('button[aria-haspopup="dialog"]').click();
     // The pickers speak labels now: the starter draft's `draft` place is
     // labelled "Szkic"; `translation` has no label, so it falls back to
     // its machine name.
